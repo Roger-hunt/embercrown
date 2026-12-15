@@ -5387,7 +5387,7 @@ $('buffPop').addEventListener('click', () => closeBuffPop());
 document.addEventListener('pointerdown', e => { if (!$('buffPop').hidden && !$('buffPop').contains(e.target) && !$('buffBar').contains(e.target)) closeBuffPop(); });
 function openUpgrade() {
   collectLoot(0,true);syncBagBadge();
-  game.state = 'upgrade'; ctl.aiming = false; reticle.visible = rangeRing.visible = false; dragEnd();
+  game.state = 'upgrade'; reticle.visible = rangeRing.visible = false; clearInputs();
   const p = player, baseline = {...p,...p.beforeGear};
   const pool = BOONS.filter(b => !b.cond || b.cond(b.instant ? p : baseline)), picks = [];
   while (picks.length < 3 && pool.length) picks.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
@@ -5416,7 +5416,7 @@ function chooseBoon(b) {
     if (hit) hit.count++; else player.boons.push({ boon: b, count: 1 });
   }
   burst(player.x, 1, player.z, 0xffc23d, 22, 6, 0.2, 0.8);
-  show('upgrade', false); game.state = 'playing'; renderBuffs(); startWave(game.wave + 1);
+  show('upgrade', false); game.state = 'playing'; renderBuffs(); syncStickVis(); startWave(game.wave + 1);
 }
 function showOver() {
   if (game.state !== 'playing' && game.state !== 'paused') return;

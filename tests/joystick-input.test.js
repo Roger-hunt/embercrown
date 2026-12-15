@@ -107,6 +107,20 @@ main(async () => {
         assert(await restored(),cancel+' restores buttons');
         assert.deepEqual(await page.locator('#stick').boundingBox(),rect,cancel+' restores movement stick');
       }
+      // Upgrade -> open/close bag -> pick boon must restore the movement stick.
+      await page.evaluate(()=>__arena.openUpgrade());
+      await page.waitForSelector('#upgrade:not([hidden])');
+      assert.equal(await page.locator('#stick').isVisible(),false,'upgrade hides movement stick');
+      await page.click('#upgradeBag'); await page.waitForSelector('#bagPanel:not([hidden])');
+      await page.click('#bagClose'); await page.waitForSelector('#bagPanel',{state:'hidden'});
+      await page.click('#boon-0'); await page.waitForSelector('#upgrade',{state:'hidden'});
+      await frames(page,3);
+      assert.equal(await page.locator('#stick').isVisible(),true,'choosing boon restores movement stick');
+      assert.deepEqual(await page.locator('#stick').boundingBox(),rect,'post-boon stick keeps fixed bounds');
+      await touch('touchStart',[a]); await touch('touchMove',[right]); await frames(page,4);
+      assert((await state()).ml>.9,'post-boon stick still moves');
+      await touch('touchEnd',[]); await frames(page,2);
+      assert.equal((await state()).ml,0,'post-boon stick stops on release');
       assert.deepEqual(errors,[]);
       console.log('PASS joystick real touch: '+cls+' '+viewport.width+'x'+viewport.height+' movement, fixed bounds, multi-touch camera, capture, cancel, pause');
       await ctx.close();

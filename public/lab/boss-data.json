@@ -1,0 +1,491 @@
+{
+  "date": "2026-11-20",
+  "runs": [
+    {
+      "cls": "knight",
+      "wave": 15,
+      "scenario": "enraged",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 10.233,
+      "hp": 162,
+      "minHp": 162,
+      "bossHp": 0,
+      "bossMaxHp": 2960,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "warning",
+          "seconds": 0.05
+        },
+        {
+          "event": "enrage",
+          "seconds": 0.05
+        },
+        {
+          "event": "kill",
+          "seconds": 10.233
+        }
+      ],
+      "summons": 0
+    },
+    {
+      "cls": "knight",
+      "wave": 15,
+      "scenario": "normal",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 11.616,
+      "hp": 185,
+      "minHp": 185,
+      "bossHp": 0,
+      "bossMaxHp": 2960,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "kill",
+          "seconds": 11.616
+        }
+      ],
+      "summons": 0
+    },
+    {
+      "cls": "knight",
+      "wave": 20,
+      "scenario": "normal",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 12.316,
+      "hp": 140,
+      "minHp": 140,
+      "bossHp": 0,
+      "bossMaxHp": 4252,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "kill",
+          "seconds": 12.316
+        }
+      ],
+      "summons": 0
+    },
+    {
+      "cls": "knight",
+      "wave": 20,
+      "scenario": "enraged",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 10.35,
+      "hp": 141,
+      "minHp": 141,
+      "bossHp": 0,
+      "bossMaxHp": 4252,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "warning",
+          "seconds": 0.05
+        },
+        {
+          "event": "enrage",
+          "seconds": 0.05
+        },
+        {
+          "event": "kill",
+          "seconds": 10.35
+        }
+      ],
+      "summons": 0
+    },
+    {
+      "cls": "knight",
+      "wave": 25,
+      "scenario": "normal",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 17.616,
+      "hp": 233,
+      "minHp": 233,
+      "bossHp": 0,
+      "bossMaxHp": 7359,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "kill",
+          "seconds": 17.616
+        }
+      ],
+      "summons": 0
+    },
+    {
+      "cls": "knight",
+      "wave": 25,
+      "scenario": "enraged",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 21.432,
+      "hp": 254,
+      "minHp": 227,
+      "bossHp": 0,
+      "bossMaxHp": 7359,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "warning",
+          "seconds": 0.1
+        },
+        {
+          "event": "enrage",
+          "seconds": 0.1
+        },
+        {
+          "event": "kill",
+          "seconds": 21.432
+        }
+      ],
+      "summons": 3
+    },
+    {
+      "cls": "ranger",
+      "wave": 15,
+      "scenario": "normal",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 7.866,
+      "hp": 195,
+      "minHp": 195,
+      "bossHp": 0,
+      "bossMaxHp": 2960,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "kill",
+          "seconds": 7.866
+        }
+      ],
+      "summons": 0
+    },
+    {
+      "cls": "ranger",
+      "wave": 15,
+      "scenario": "enraged",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 9.149,
+      "hp": 195,
+      "minHp": 195,
+      "bossHp": 0,
+      "bossMaxHp": 2960,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "warning",
+          "seconds": 0.017
+        },
+        {
+          "event": "enrage",
+          "seconds": 0.017
+        },
+        {
+          "event": "kill",
+          "seconds": 9.149
+        }
+      ],
+      "summons": 0
+    },
+    {
+      "cls": "ranger",
+      "wave": 20,
+      "scenario": "normal",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 6.799,
+      "hp": 271,
+      "minHp": 271,
+      "bossHp": 0,
+      "bossMaxHp": 4252,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "kill",
+          "seconds": 6.799
+        }
+      ],
+      "summons": 0
+    },
+    {
+      "cls": "ranger",
+      "wave": 20,
+      "scenario": "enraged",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 7,
+      "hp": 271,
+      "minHp": 271,
+      "bossHp": 0,
+      "bossMaxHp": 4252,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "warning",
+          "seconds": 0.017
+        },
+        {
+          "event": "enrage",
+          "seconds": 0.017
+        },
+        {
+          "event": "kill",
+          "seconds": 7
+        }
+      ],
+      "summons": 0
+    },
+    {
+      "cls": "ranger",
+      "wave": 25,
+      "scenario": "normal",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 17.848,
+      "hp": 378,
+      "minHp": 378,
+      "bossHp": 0,
+      "bossMaxHp": 7359,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "kill",
+          "seconds": 17.848
+        }
+      ],
+      "summons": 3
+    },
+    {
+      "cls": "ranger",
+      "wave": 25,
+      "scenario": "enraged",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 19.732,
+      "hp": 378,
+      "minHp": 378,
+      "bossHp": 0,
+      "bossMaxHp": 7359,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "warning",
+          "seconds": 0.05
+        },
+        {
+          "event": "enrage",
+          "seconds": 0.05
+        },
+        {
+          "event": "kill",
+          "seconds": 19.732
+        }
+      ],
+      "summons": 3
+    },
+    {
+      "cls": "mage",
+      "wave": 15,
+      "scenario": "normal",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 22.282,
+      "hp": 193,
+      "minHp": 193,
+      "bossHp": 0,
+      "bossMaxHp": 2960,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "kill",
+          "seconds": 22.282
+        }
+      ],
+      "summons": 0
+    },
+    {
+      "cls": "mage",
+      "wave": 15,
+      "scenario": "enraged",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 17.232,
+      "hp": 263,
+      "minHp": 263,
+      "bossHp": 0,
+      "bossMaxHp": 2960,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "warning",
+          "seconds": 0.05
+        },
+        {
+          "event": "enrage",
+          "seconds": 0.05
+        },
+        {
+          "event": "kill",
+          "seconds": 17.232
+        }
+      ],
+      "summons": 0
+    },
+    {
+      "cls": "mage",
+      "wave": 20,
+      "scenario": "normal",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 20.698,
+      "hp": 337,
+      "minHp": 337,
+      "bossHp": 0,
+      "bossMaxHp": 4252,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "kill",
+          "seconds": 20.698
+        }
+      ],
+      "summons": 0
+    },
+    {
+      "cls": "mage",
+      "wave": 20,
+      "scenario": "enraged",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 20.316,
+      "hp": 322,
+      "minHp": 322,
+      "bossHp": 0,
+      "bossMaxHp": 4252,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "warning",
+          "seconds": 0.05
+        },
+        {
+          "event": "enrage",
+          "seconds": 0.05
+        },
+        {
+          "event": "kill",
+          "seconds": 20.316
+        }
+      ],
+      "summons": 0
+    },
+    {
+      "cls": "mage",
+      "wave": 25,
+      "scenario": "normal",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 32.399,
+      "hp": 366,
+      "minHp": 366,
+      "bossHp": 0,
+      "bossMaxHp": 7359,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "kill",
+          "seconds": 32.399
+        }
+      ],
+      "summons": 9
+    },
+    {
+      "cls": "mage",
+      "wave": 25,
+      "scenario": "enraged",
+      "seed": 1,
+      "outcome": "kill",
+      "gameSeconds": 35.765,
+      "hp": 366,
+      "minHp": 366,
+      "bossHp": 0,
+      "bossMaxHp": 7359,
+      "events": [
+        {
+          "event": "combatStart",
+          "seconds": 0
+        },
+        {
+          "event": "warning",
+          "seconds": 0.083
+        },
+        {
+          "event": "enrage",
+          "seconds": 0.083
+        },
+        {
+          "event": "kill",
+          "seconds": 35.765
+        }
+      ],
+      "summons": 9
+    }
+  ]
+}

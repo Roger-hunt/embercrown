@@ -38,9 +38,12 @@ let fail = 0; const check = (n, ok, d) => { if (!ok) fail++; console.log((ok ? '
     // crowd toggle
     const crowd = () => page.evaluate(() => { let v = 0, n = 0; window.__lastScene.traverse(o => { if (o.isInstancedMesh && o.count > 100 && o.count < 600) { n++; if (o.visible) v++; } }); return v + '/' + n; });
     await page.evaluate(() => { window.__hold = false; }); await page.keyboard.press('Escape'); await sleep(400);
+    await page.click('#btnSettings');
     const before = await crowd(); await page.click('#btnCrowd'); await frames(page, 3); const off = await crowd();
     const label = await page.textContent('#btnCrowd span');
     check('crowd switch hides the crowd', before === '2/2' && off === '0/2', before + ' -> ' + off + ', label "' + label + '"');
+    await page.click('#btnSettingsBack');
+    check('settings return to match menu', await page.isVisible('#pause') && await page.evaluate(()=>__arena.net.menu));
     await page.reload(); await enter(page); await frames(page, 3);          // 已登录：不再出现口令页，只过登录加载页
     check('crowd setting and login survive a reload', (await crowd()) === '0/2', await crowd());
     await page.evaluate(() => { try { localStorage.removeItem('ec_crowd'); } catch (e) {} });

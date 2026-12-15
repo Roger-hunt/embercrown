@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121918">
+<title>模型对比 · 烬冠竞技场</title>
+<link rel="stylesheet" href="./models.css">
+</head>
+<body>
+<main>
+  <nav><a href="./">← 远征观测台</a><span>EMBERCROWN &nbsp; / &nbsp; MODEL LAB</span><a href="/">进入游戏 ↗</a></nav>
+  <header>
+    <div><small id="category"></small><h1 id="name"></h1></div>
+    <div class="picker"><button id="prev" aria-label="上一个角色">‹</button><select id="actor" aria-label="选择角色"></select><button id="next" aria-label="下一个角色">›</button></div>
+  </header>
+  <section aria-label="角色模型展示" id="stage">
+    <div id="modes" role="group" aria-label="显示版本">
+      <button data-view="0">原低模</button><button data-view="1">程序化升级版</button><button data-view="2">现有 GLB</button><button data-view="all">并排对比</button>
+    </div>
+    <div class="viewport">
+      <canvas tabindex="0" aria-label="拖动或使用方向键旋转角色"></canvas>
+      <div id="captions"><span>原低模<small></small></span><strong>程序化升级版<small></small></strong><span>现有 GLB<small></small></span></div>
+      <div id="status" role="status">准备模型中…</div>
+    </div>
+    <input id="scrub" type="range" min="0" max="1599" value="0" aria-label="动作进度" title="拖动暂停并检查动作">
+    <div class="controls">
+      <div id="poses" role="group" aria-label="动作"><button data-pose="idle" aria-pressed="true">待机</button><button data-pose="run">奔跑</button><button data-pose="attack">攻击</button><button data-pose="cast">蓄力</button></div>
+      <div class="actions"><button id="pause">暂停</button><button id="spin" aria-pressed="false">自动旋转</button><button id="reset">复位</button></div>
+    </div>
+    <details id="wardrobe" open hidden>
+      <summary>装备外观 <span>试穿 · 保存到游戏</span></summary>
+      <div id="outfitEditor"></div>
+    </details>
+    <details id="gear">
+      <summary>升级版部件预览 <span id="partsCount"></span></summary>
+      <div id="parts" role="group" aria-label="切换部件显示"></div>
+    </details>
+  </section>
+  <footer><span>拖动旋转 · 滚轮缩放 · 双击复位</span><span>各版本按待机高度对齐 · 游戏使用程序化升级版</span></footer>
+</main>
+<script src="/vendor/three.min.js"></script><script src="/vendor/gltf-lite.js?v=10255e6ec8cc"></script>
+<script src="./model-reference.js"></script><script src="../models/model-motion.js"></script><script src="../models/model-upgrade.js"></script><script src="../models/equipment.js"></script><script src="./models.js"></script>
+</body></html>

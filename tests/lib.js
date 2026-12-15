@@ -74,6 +74,10 @@ async function openGame(browser, url, opts = {}) {
     const resp = await route.fetch(); const body = await resp.text();
     await route.fulfill({ response: resp, body: body + (opts.render === true ? SHIM_REAL : SHIM_SKIP) });
   });
+  if (opts.documentTransform) await page.route(url, async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: opts.documentTransform(await response.text()) });
+  });
   // 测试实例不该往外发遥测：拦掉单人统计上报
   await page.route('**/telemetry/**', route => route.fulfill({ status: 204, body: '' }));
   if (opts.init) await page.addInitScript(opts.init);

@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('assert/strict');const {summarize,formatTime}=require('../public/lab/evidence');
+const job=(cls,seed,stopReason='target',gameSeconds=100)=>({cls,seed,status:'complete',stopReason,gameSeconds,wave:stopReason==='death'?50:51,errorCount:0,sourceHash:'fixture'});
+const report={model:{},stages:{baseline:{jobs:[job('knight',1,'death'),job('knight',2,'target',300),job('ranger',1),job('mage',1,'death')]},validation:{jobs:['knight','ranger','mage'].map(c=>job(c,1))},'realtime-validation':{jobs:['knight','ranger','mage'].map(c=>job(c,1,'target',120))}}};
+let e=summarize(report);assert(e.allCandidateDone);assert.equal(e.virtualWins,3);assert.equal(e.realWins,3);assert(e.candidateText.includes('正常时钟 3/3'));assert(e.boundary.includes('1 个独立种子'));assert.equal(e.stats[0].wins,1);assert.equal(e.stats[0].medianGameSeconds,300);assert.deepEqual(e.stats[0].deaths,[50]);assert(Math.abs(e.comparisons[0].timeDifference-.2)<1e-9);assert.equal(e.errorCount,0);
+const partial=structuredClone(report);partial.stages['realtime-validation'].jobs[2].status='running';e=summarize(partial);assert(!e.allCandidateDone);assert(e.candidateDone);assert(!e.candidateText.includes('已完成两阶段'));assert(e.candidateText.includes('2/3 局结束'));assert(e.modelStatus.includes('等待正常时钟'));
+const unmatched=structuredClone(report);unmatched.stages['realtime-validation'].jobs[0].seed=2;e=summarize(unmatched);assert.equal(e.comparisons[0].timeDifference,null);assert(!e.comparisons[0].sameSeed);
+const errors=structuredClone(report);errors.stages.validation.jobs[0].errorCount=2;delete errors.stages.validation.jobs[1].errorCount;e=summarize(errors);assert.equal(e.errorCount,2);assert.equal(e.knownErrorRuns,e.completedRuns-1);
+assert(!summarize({}).allCandidateDone);assert.equal(formatTime(1619.52),'27:00');assert.equal(formatTime(undefined),'—');
+console.log('PASS evidence: partial stages cannot claim completion; death at W50 is not a win; pass-only medians, paired-seed clock differences, unknown error counts and rounding');

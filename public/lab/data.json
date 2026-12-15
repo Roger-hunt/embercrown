@@ -1,0 +1,213 @@
+{
+  "date": "2026-11-20",
+  "runs": [
+    {
+      "id": "knight",
+      "name": "铁誓骑士",
+      "color": "#e9b76a",
+      "points": [
+        {
+          "wave": 5,
+          "seconds": 69.04
+        },
+        {
+          "wave": 10,
+          "seconds": 172.22
+        },
+        {
+          "wave": 15,
+          "seconds": 322.94
+        },
+        {
+          "wave": 20,
+          "seconds": 482.13
+        },
+        {
+          "wave": 25,
+          "seconds": 692.15
+        },
+        {
+          "wave": 30,
+          "seconds": 942.42
+        },
+        {
+          "wave": 35,
+          "seconds": 1203.37
+        },
+        {
+          "wave": 40,
+          "seconds": 1506.42
+        },
+        {
+          "wave": 45,
+          "seconds": 1859.44
+        },
+        {
+          "wave": 50,
+          "seconds": 2223.79
+        }
+      ],
+      "kills": 1346,
+      "hp": 317,
+      "eliteKills": 93,
+      "seed": 1,
+      "policy": "predictive-dodge-v2"
+    },
+    {
+      "id": "ranger",
+      "name": "翠林游侠",
+      "color": "#8cceaa",
+      "points": [
+        {
+          "wave": 5,
+          "seconds": 68.22
+        },
+        {
+          "wave": 10,
+          "seconds": 149.97
+        },
+        {
+          "wave": 15,
+          "seconds": 250.79
+        },
+        {
+          "wave": 20,
+          "seconds": 354.02
+        },
+        {
+          "wave": 25,
+          "seconds": 489.37
+        },
+        {
+          "wave": 30,
+          "seconds": 640.91
+        },
+        {
+          "wave": 35,
+          "seconds": 784.7
+        },
+        {
+          "wave": 40,
+          "seconds": 943.24
+        },
+        {
+          "wave": 45,
+          "seconds": 1106.46
+        },
+        {
+          "wave": 50,
+          "seconds": 1280.64
+        }
+      ],
+      "kills": 1360,
+      "hp": 598,
+      "eliteKills": 93,
+      "seed": 1,
+      "policy": "predictive-dodge-v2"
+    },
+    {
+      "id": "mage1",
+      "name": "法师 · 种子 1",
+      "color": "#87bfea",
+      "points": [
+        {
+          "wave": 5,
+          "seconds": 70.55
+        },
+        {
+          "wave": 10,
+          "seconds": 182.11
+        },
+        {
+          "wave": 15,
+          "seconds": 327.59
+        },
+        {
+          "wave": 20,
+          "seconds": 484.1
+        },
+        {
+          "wave": 25,
+          "seconds": 657.41
+        },
+        {
+          "wave": 30,
+          "seconds": 867.48
+        },
+        {
+          "wave": 35,
+          "seconds": 1079.08
+        },
+        {
+          "wave": 40,
+          "seconds": 1285.93
+        },
+        {
+          "wave": 45,
+          "seconds": 1496.42
+        },
+        {
+          "wave": 50,
+          "seconds": 1696.35
+        }
+      ],
+      "kills": 1346,
+      "hp": 150,
+      "eliteKills": 93,
+      "seed": 1,
+      "policy": "mage-kite-v3"
+    },
+    {
+      "id": "mage2",
+      "name": "法师 · 种子 2",
+      "color": "#d6a1c9",
+      "points": [
+        {
+          "wave": 5,
+          "seconds": 62.68
+        },
+        {
+          "wave": 10,
+          "seconds": 185.93
+        },
+        {
+          "wave": 15,
+          "seconds": 346.19
+        },
+        {
+          "wave": 20,
+          "seconds": 497.96
+        },
+        {
+          "wave": 25,
+          "seconds": 657.98
+        },
+        {
+          "wave": 30,
+          "seconds": 856.99
+        },
+        {
+          "wave": 35,
+          "seconds": 1071.05
+        },
+        {
+          "wave": 40,
+          "seconds": 1286.81
+        },
+        {
+          "wave": 45,
+          "seconds": 1538.22
+        },
+        {
+          "wave": 50,
+          "seconds": 1765.43
+        }
+      ],
+      "kills": 1415,
+      "hp": 606,
+      "eliteKills": 93,
+      "seed": 2,
+      "policy": "mage-kite-v3"
+    }
+  ]
+}

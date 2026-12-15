@@ -24,7 +24,7 @@ const RES = {
 };
 const ULT = {
   knight: { k: 'spin', self: 1, dur: 2.4, iv: 0.3, r: 3.4, dmg: 9, zone: { r: 3.4, delay: 0, dmg: 9 } },
-  ranger: { k: 'storm', zone: { r: 6, delay: 0.4, ticks: 8, iv: 0.3, dmg: 13, slow: 1.3 } },
+  ranger: { k: 'blastarrow', arrows: 5, impact: 6, blast: 44, fuse: 0.8, zone: { r: 2.6 } },
   mage:   { k: 'inferno', zone: { r: 6.2, delay: 0.15, ticks: 4, iv: 0.55, dmg: 30, kb: 1.5, slow: 0.9, ramp: [0.55, 0.85, 1.15, 1.45] } },
 };
 const MAGE_FIRE_DMG = 20;

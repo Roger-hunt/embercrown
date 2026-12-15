@@ -106,8 +106,9 @@
       textures.push(tex);
     }
 
-    // Build materials (use MeshToonMaterial with smooth 4-step gradientMap so characters match the arena's lighting equation 1:1)
-    const hqGrad = new T.DataTexture(new Uint8Array([140, 192, 232, 255]), 4, 1, T.LuminanceFormat);
+    // Base-color textures are sRGB; glTF color factors and the lighting ramp are linear.
+    // Keep the same contrast ramp as the game's procedural characters.
+    const hqGrad = new T.DataTexture(new Uint8Array([105, 165, 222, 255]), 4, 1, T.LuminanceFormat);
     hqGrad.minFilter = hqGrad.magFilter = T.NearestFilter;
     hqGrad.generateMipmaps = false;
     hqGrad.needsUpdate = true;
@@ -123,6 +124,7 @@
       }
       if (pbr.baseColorTexture && textures[pbr.baseColorTexture.index]) {
         params.map = textures[pbr.baseColorTexture.index];
+        params.map.encoding = T.sRGBEncoding;
       }
       if (md.emissiveFactor) {
         const ef = md.emissiveFactor;
@@ -130,9 +132,12 @@
           params.emissive = new T.Color(ef[0], ef[1], ef[2]);
         }
       }
-      return new T.MeshToonMaterial(params);
+      const material = new T.MeshToonMaterial(params);
+      material.userData.gltfLinearColor = true;
+      return material;
     });
     const defaultMat = new T.MeshToonMaterial({ color: 0xffffff, gradientMap: hqGrad });
+    defaultMat.userData.gltfLinearColor = true;
 
     // Build geometries per mesh primitive
     function buildGeo(prim) {
@@ -253,6 +258,46 @@
     for (const nIdx of sceneDef.nodes || []) {
       root.add(nodeObjs[nIdx]);
     }
+    return prepareMaterials(root);
+  }
+
+  // Apply the same color pipeline to loaded characters, attached props and local
+  // accessories. Clone legacy game materials before converting their hex colors:
+  // a weapon must never modify the arena's shared material cache.
+  function prepareMaterials(root) {
+    const prepared = new Map();
+    root.traverse(o => {
+      if (!o.isMesh || !o.material) return;
+      const prepare = source => {
+        if (source.isShaderMaterial || source.isShadowMaterial) return source;
+        if (prepared.has(source)) return prepared.get(source);
+        let m = source;
+        if (!m.userData.gltfLinearColor) {
+          m = source.clone();
+          if (m.color) m.color.convertSRGBToLinear();
+          if (m.emissive) m.emissive.convertSRGBToLinear();
+          m.userData.gltfLinearColor = true;
+        }
+        if (m.map && m.map.encoding !== T.sRGBEncoding) {
+          m.map.encoding = T.sRGBEncoding; m.map.needsUpdate = true;
+        }
+        // Imported albedo should not be flattened by a second, preview-only filmic curve.
+        m.toneMapped = false;
+        m.onBeforeCompile = (shader, renderer) => {
+          // The existing game keeps a legacy linear output for its procedural world.
+          // Encode only these model materials there. An sRGB renderer does it itself.
+          if (renderer.outputEncoding === T.LinearEncoding) {
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <encodings_fragment>', 'gl_FragColor = LinearTosRGB( gl_FragColor );'
+            );
+          }
+        };
+        m.customProgramCacheKey = () => 'gltf-albedo-srgb-v1';
+        if (!m.userData.gltfColorPrepared) { m.needsUpdate = true; m.userData.gltfColorPrepared = true; }
+        prepared.set(source, m);return m;
+      };
+      o.material = Array.isArray(o.material) ? o.material.map(prepare) : prepare(o.material);
+    });
     return root;
   }
 
@@ -312,5 +357,6 @@
     },
     parse: parseGLB,
     cloneSkinned,
+    prepareMaterials,
   };
 })(window);

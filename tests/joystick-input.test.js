@@ -1,0 +1,116 @@
+'use strict';
+const assert = require('assert/strict');
+const {startServer, launch, openGame, frames, main} = require('./lib');
+// Full-page captures can stall Chromium while a touch is held. Only collect them on request.
+const screenshots = process.env.EC_JOYSTICK_SCREENSHOTS === '1';
+
+main(async () => {
+  const srv = await startServer(3991); let browser;
+  try {
+    browser = await launch();
+    for (const cls of ['ranger','mage']) for (const viewport of [{width:844,height:390}, {width:390,height:844}, {width:2560,height:1440}]) {
+      const {ctx,page,errors} = await openGame(browser,srv.url,{
+        context:{viewport,hasTouch:true,isMobile:true},
+        init:()=>localStorage.setItem('ec_autoatk','0'),
+        documentTransform:s => s.replace('window.__arenaCtl = ctl;', `
+          window.__joyTest = {
+            setup(){setTouch();forceLand=true;resize();},
+            point(x,y){return rot90?{x:rawW-y*uiS,y:x*uiS}:{x:x*uiS,y:y*uiS};},
+            state(){return {id:stick.id,dx:stick.dx,dz:stick.dz,ml:ctl.ml,gameState:game.state,yaw:ctl.camYaw,rot90,viewW,viewH,uiS,drag:uDrag?{cx:uDrag.cx,cy:uDrag.cy,rad:uDrag.rad,out:uDrag.out,cancel:uDrag.cancel}:null};}
+          }; window.__arenaCtl = ctl;`)
+      });
+      await page.click('#hero-'+cls);
+      await page.click('#btnStart');
+      await page.evaluate(()=>{__arena.player.hp=__arena.player.maxHp=1e8;__joyTest.setup();});
+      // Fullscreen/orientation handlers settle through delayed resize callbacks.
+      await page.waitForTimeout(650);
+      await frames(page,3);
+      if (screenshots) await page.screenshot({path:'/tmp/joystick-'+cls+'-'+viewport.width+'.png'});
+      const cdp=await ctx.newCDPSession(page);
+      const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(p=>({...p,radiusX:2,radiusY:2,force:1}))});
+      const rect=await page.locator('#stick').boundingBox();
+      const state=()=>page.evaluate(()=>__joyTest.state());
+      assert(rect && rect.width>=100 && rect.height>=100,JSON.stringify(rect));
+      assert(rect.x>=0 && rect.y>=0 && rect.x+rect.width<=viewport.width && rect.y+rect.height<=viewport.height,JSON.stringify(rect));
+      const a={id:1,x:rect.x+rect.width/2,y:rect.y+rect.height/2};
+      const rotated=(await state()).rot90;
+      const right={...a,x:a.x+(rotated?0:rect.width*.42),y:a.y+(rotated?rect.height*.42:0)};
+      await touch('touchStart',[a]);
+      await touch('touchMove',[right]); await frames(page,4);
+      const moving=await state();
+      assert(moving.dx>.9 && Math.abs(moving.dz)<.03 && moving.ml>.9,JSON.stringify(moving));
+      const before=await page.evaluate(()=>({x:__arena.player.x,z:__arena.player.z}));
+      await frames(page,12);
+      const after=await page.evaluate(()=>({x:__arena.player.x,z:__arena.player.z}));
+      assert(Math.hypot(after.x-before.x,after.z-before.z)>.05,'stick must move the player');
+      // A second finger on the battlefield must not prune the captured pointer ID.
+      const b=await page.evaluate(()=>({...__joyTest.point(__joyTest.state().viewW*.56,__joyTest.state().viewH*.4),id:2}));
+      await touch('touchStart',[right,b]);
+      const b2={...b,x:b.x+(rotated?0:30),y:b.y+(rotated?30:0)};
+      await touch('touchMove',[right,b2]); await frames(page,3);
+      const both=await state();
+      assert(both.dx>.9 && both.ml>.9,JSON.stringify(both));
+      assert(Math.abs(both.yaw-moving.yaw)>.05,'second finger must rotate camera');
+      await touch('touchEnd',[b2]); await frames(page,2);
+      assert((await state()).dx>.9,'lifting camera finger must preserve movement: '+JSON.stringify(await state()));
+      await touch('touchEnd',[]); await frames(page,3);
+      assert.equal((await state()).ml,0);
+      assert.deepEqual(await page.locator('#stick').boundingBox(),rect,'base stays fixed');
+      // Pointer capture continues outside the circle; cancellation stops movement.
+      await touch('touchStart',[a]);
+      await touch('touchMove',[{...right,x:right.x+(rotated?0:100),y:right.y+(rotated?100:0)}]);
+      await frames(page,2); assert((await state()).dx>.9);
+      await touch('touchCancel',[]); await frames(page,3);
+      assert.equal((await state()).ml,0);
+      await touch('touchStart',[a]); await touch('touchMove',[right]);
+      await page.keyboard.press('KeyP'); await frames(page,2);
+      assert.equal((await state()).id,null,'pause clears captured pointer');
+      await touch('touchEnd',[]); await page.keyboard.press('KeyP'); await frames(page,3);
+      assert.equal((await state()).ml,0,'resume must not keep walking');
+      // Hold a dragged ultimate for multiple frames: aim input must not become movement.
+      const ultimate=await page.locator('[data-k="u"]').boundingBox();
+      await page.evaluate(()=>{__arena.player.cds.u=0;__arena.player.res=100;__arena.player.cast=null;});
+      const u={id:3,x:ultimate.x+ultimate.width/2,y:ultimate.y+ultimate.height/2};
+      const hidden=()=>page.evaluate(()=>Array.from(document.querySelectorAll('#skills .slot')).every(el=>getComputedStyle(el).opacity==='0'&&getComputedStyle(el).pointerEvents==='none'));
+      const restored=()=>page.evaluate(()=>Array.from(document.querySelectorAll('#skills .slot')).every(el=>getComputedStyle(el).opacity==='1'));
+      await touch('touchStart',[u]);
+      assert(await hidden(),'aiming immediately hides and disables other action buttons');
+      const aimRect=await page.locator('#stick').boundingBox();
+      assert(aimRect.x>=0&&aimRect.y>=0&&aimRect.x+aimRect.width<=viewport.width&&aimRect.y+aimRect.height<=viewport.height,'aim stick stays within screen');
+      assert(Math.hypot(aimRect.x+aimRect.width/2-u.x,aimRect.y+aimRect.height/2-u.y)<aimRect.width*.3,'aim stick originates at finger');
+      await touch('touchMove',[{...u,x:u.x-(rotated?0:aimRect.width*.4),y:u.y-(rotated?aimRect.height*.4:0)}]);
+      await frames(page,6);
+      assert(await page.evaluate(()=>__arenaCtl.aiming),'dragging ultimate must keep aiming across frames');
+      assert.equal((await state()).ml,0,'aiming must not walk');
+      if (screenshots) await page.screenshot({path:'/tmp/ult-stick-'+cls+'-'+viewport.width+'.png'});
+      await touch('touchEnd',[]); await frames(page,2);
+      assert(await page.evaluate(()=>!__arenaCtl.aiming&&!!__arena.player.cast),'release ultimate must cast: '+JSON.stringify(await page.evaluate(()=>({aiming:__arenaCtl.aiming,cast:!!__arena.player.cast,air:__arena.player.air,dash:__arena.player.dashT,state:__joyTest.state()}))));
+      assert(await restored(),'release restores action buttons');
+      assert.deepEqual(await page.locator('#stick').boundingBox(),rect,'release restores left movement stick');
+      for (const cancel of ['center','ringCenter','touchCancel','pause']) {
+        await page.evaluate(()=>{__arena.player.cast=null;__arena.player.cds.u=0;__arena.player.res=100;});
+        await touch('touchStart',[u]);
+        const drag={...u,x:u.x-(rotated?0:aimRect.width*.4),y:u.y-(rotated?aimRect.height*.4:0)};
+        await touch('touchMove',[drag]); await frames(page,2);
+        assert(await hidden());
+        if (cancel==='center'||cancel==='ringCenter') {
+          const center=cancel==='center'?{...u}:{...u,x:aimRect.x+aimRect.width/2,y:aimRect.y+aimRect.height/2};
+          await touch('touchMove',[center]); await frames(page,2);
+          assert(await page.evaluate(()=>document.body.classList.contains('aim-cancel')),JSON.stringify({state:await state(),aimRect,center,live:await page.locator('#stick').boundingBox()}));
+          await touch('touchEnd',[]);
+        } else if (cancel==='pause') {
+          await page.keyboard.press('KeyP'); await touch('touchEnd',[]);
+          await page.keyboard.press('KeyP');
+        } else await touch('touchCancel',[]);
+        await frames(page,3);
+        assert(await page.evaluate(()=>!__arenaCtl.aiming&&!__arena.player.cast),cancel+' cancels without casting');
+        assert(await restored(),cancel+' restores buttons');
+        assert.deepEqual(await page.locator('#stick').boundingBox(),rect,cancel+' restores movement stick');
+      }
+      assert.deepEqual(errors,[]);
+      console.log('PASS joystick real touch: '+cls+' '+viewport.width+'x'+viewport.height+' movement, fixed bounds, multi-touch camera, capture, cancel, pause');
+      await ctx.close();
+    }
+    return 0;
+  } finally {if(browser)await browser.close();await srv.stop();}
+});

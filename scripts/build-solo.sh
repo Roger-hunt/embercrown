@@ -21,10 +21,11 @@ CF_ORIGIN="${SOLO_CF_ORIGIN:-https://game.needcoffee.icu}"
 OUT_DIR="$REPO/dist"
 NAME="embercrown-solo-v$VER"
 STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
+PACKAGE_DIR=""
+trap 'rm -rf "$STAGE"; if [ -n "$PACKAGE_DIR" ]; then rm -rf "$PACKAGE_DIR"; fi' EXIT
 
 [ -d "$SRC" ] || { echo "源目录不存在: $SRC" >&2; exit 1; }
-for f in index.html vendor/three.min.js greta_yell.mp3 godlike.mp3; do
+for f in index.html vendor/three.min.js models/model-upgrade.js models/model-motion.js models/equipment.js models/run-gear.js greta_yell.mp3 godlike.mp3; do
   [ -f "$SRC/$f" ] || { echo "缺少文件: $SRC/$f" >&2; exit 1; }
 done
 
@@ -35,7 +36,8 @@ if ! grep -q "版本 v$VER" "$SRC/index.html"; then
 fi
 
 DEST="$STAGE/$NAME"
-mkdir -p "$DEST/vendor"
+mkdir -p "$DEST/vendor" "$DEST/models"
+cp "$SRC/models/model-upgrade.js" "$SRC/models/model-motion.js" "$SRC/models/equipment.js" "$SRC/models/run-gear.js" "$DEST/models/"
 # 单机包不带遥测：剥掉 tp 模块 / 调用点 / 关于弹窗里的「数据与隐私」tab
 python3 "$REPO/scripts/strip-telemetry.py" "$SRC/index.html" "$DEST/index.html"
 # 若源页面带口令门（demoToken = ''），单机离线包自动改为免口令初始值（'offline'）
@@ -88,12 +90,12 @@ cat > "$DEST/README.txt" <<EOF
 ============================================================
 
 启动方式：
-1. 完整解压本压缩包（保持 index.html、vendor/、*.mp3 在同一目录）。
+1. 完整解压本压缩包（保持 index.html、vendor/、models/、*.mp3 在同一目录）。
 2. 直接使用现代浏览器（Chrome / Edge / Safari / Firefox）双击打开 index.html 即可游玩单人无尽波次模式。
 3. 如需完整音频解码或蓝牙手柄支持，可通过任意静态 HTTP/HTTPS 服务（例如 python3 -m http.server）访问。
 
 操作说明：
-- WASD 移动（A/D 左右平移）· 右键拖动转向 · 空格跳跃 · Tab 选目标 · C 属性 · Esc 菜单
+- WASD 移动（A/D 左右平移）· 右键拖动转向 · 空格跳跃 · Tab 选目标 · C 属性 · B 装备背包 · Esc 菜单
 - 1-5 技能；轻点 1 切换自动普攻（PC 默认开启），按住 1 照常普攻
 - 暂停菜单里可关闭音效/观众（提升帧率），也可开关「视角跟随」（默认关闭）
 - 支持蓝牙 Xbox 手柄与移动端触控轮盘
@@ -111,8 +113,31 @@ GitHub: https://github.com/Roger-hunt/embercrown
 EOF
 
 mkdir -p "$OUT_DIR"
-rm -f "$OUT_DIR/$NAME.zip"
-( cd "$STAGE" && zip -qrX "$OUT_DIR/$NAME.zip" "$NAME" -x "*.DS_Store" )
+PACKAGE_DIR="$(mktemp -d "$OUT_DIR/.solo-build.XXXXXXXX")"
+ARCHIVE="$PACKAGE_DIR/$NAME.zip"
+if command -v zip >/dev/null 2>&1; then
+  ( cd "$STAGE" && zip -qrX "$ARCHIVE" "$NAME" -x "*.DS_Store" )
+else
+  python3 - "$DEST" "$ARCHIVE" <<'PY'
+import sys, zipfile
+from pathlib import Path
+root = Path(sys.argv[1])
+with zipfile.ZipFile(sys.argv[2], 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+    for file in sorted(root.rglob('*')):
+        if file.is_file() and not file.name.endswith('.DS_Store'):
+            archive.write(file, file.relative_to(root.parent))
+PY
+fi
+python3 - "$ARCHIVE" "$NAME" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    for name in ('index.html', 'vendor/three.min.js', 'models/model-motion.js', 'models/model-upgrade.js', 'models/equipment.js', 'models/run-gear.js', 'CREDITS.md', 'LICENSE'):
+        archive.getinfo(sys.argv[2] + '/' + name)
+    bad = archive.testzip()
+    if bad is not None:
+        raise SystemExit('压缩包校验失败 ' + bad)
+PY
+mv -f "$ARCHIVE" "$OUT_DIR/$NAME.zip"
 
 SIZE="$(wc -c < "$OUT_DIR/$NAME.zip" | tr -d ' ')"
 SHA="$(shasum -a 256 "$OUT_DIR/$NAME.zip" | cut -d' ' -f1)"

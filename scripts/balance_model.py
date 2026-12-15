@@ -60,6 +60,16 @@ def wave_stats(n: int) -> Dict[str, float]:
     wdmg = bal_dmg(n)
     mob_hp_pool = mob_count * avg_hp0 * whp
 
+    # Elite upgrades replace existing cost>=2 mobs; slime children stay normal.
+    elite_count = min(3, 1 + (n - 15) // 5) if n >= 15 else 0
+    elite_pool = [v for v in pool if v["cost"] >= 2]
+    elite_weights = [v["cost"] ** 1.3 for v in elite_pool]
+    if elite_count and elite_pool:
+        elite_base_hp = sum((48 if v is ENEMIES["slime"] else v["hp"]) * w
+                            for v, w in zip(elite_pool, elite_weights)) / sum(elite_weights)
+        mob_hp_pool += elite_count * elite_base_hp * whp * (2.2 / 0.85 - 1)
+    # This is an expected effective HP estimate; boss AI and enrage timing
+    # require browser validation, rather than the stationary DPS model.
     boss_hp = 0.0
     if n % 5 == 0:
         b_idx = ((n // 5 - 1) % 3 + 1) * 5

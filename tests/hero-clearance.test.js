@@ -1,0 +1,105 @@
+'use strict';
+const assert = require('assert/strict');
+const { startServer, launch, main } = require('./lib');
+
+// Check actual deformed triangles, not bone angles or projected screenshots.
+main(async () => {
+  const server = await startServer(3992);
+  let browser;
+  try {
+    browser = await launch();
+    const page = await browser.newPage({reducedMotion:'reduce'});
+    await page.goto(server.url + 'lab/');
+    await page.waitForFunction(() => document.querySelector('#arenaStage').dataset.ready === '3');
+    // Load the original GLB comparison rigs only inside this test.
+    await page.addScriptTag({url:server.url+'vendor/gltf-lite.js'});
+    await page.addScriptTag({url:server.url+'lab/model-reference.js'});
+    const result = await page.evaluate(async () => {
+      const T = THREE, ref = ModelReference;
+      await Promise.all(['Mage', 'Ranger', 'staff', 'bow_withString'].map(async f =>
+        ref.hqCache.set(f, await GLTFLite.load('/assets/models/' + f + '.glb'))));
+      const scene = new T.Scene(), engine = ArenaGameAnimation.create(scene);
+      const mage = engine.makeActor('mage'), ranger = engine.makeActor('ranger');
+      const frostMage = engine.makeActor('mage'), frostRanger = engine.makeActor('ranger');
+      for (const actor of [frostMage, frostRanger]) actor.rig.wear({headwear:'frost',weapon:'frost',armor:'frost',cape:'frost'});
+      const oldMage = ref.glb('mage'), oldRanger = ref.glb('ranger');
+      scene.add(oldMage.root,oldRanger.root);
+      function triangles(mesh) {
+        const g = mesh.geometry, index = g.index, positions = g.attributes.position, vertices = [];
+        for (let i = 0; i < positions.count; i++) {
+          const v = new T.Vector3().fromBufferAttribute(positions, i);
+          if (mesh.isSkinnedMesh) mesh.boneTransform(i, v);
+          vertices.push(v.applyMatrix4(mesh.matrixWorld));
+        }
+        const output = [];
+        for (let i = 0; i < (index ? index.count : positions.count); i += 3) {
+          const points = [0, 1, 2].map(k => vertices[index ? index.getX(i + k) : i + k]);
+          output.push({ triangle: new T.Triangle(...points), box: new T.Box3().setFromPoints(points) });
+        }
+        return output;
+      }
+      function crosses(a, b) {
+        if (!a.box.intersectsBox(b.box)) return false;
+        const t = a.triangle, u = b.triangle;
+        for (const [start, end] of [[t.a, t.b], [t.b, t.c], [t.c, t.a]]) {
+          const direction = end.clone().sub(start), length = direction.length();
+          if (length < 1e-8) continue;
+          const point = new T.Ray(start, direction.normalize()).intersectTriangle(u.a, u.b, u.c, false, new T.Vector3());
+          if (point && point.distanceTo(start) <= length + 1e-6) return true;
+        }
+        return false;
+      }
+      const intersects = (a, b) => a.some(x => b.some(y => crosses(x, y) || crosses(y, x)));
+      // Rigid parts have exact local vertex bounds. For the skinned reference
+      // meshes, compute bounds only after applying the current bone transforms.
+      function checkParts(a, b) {
+        const common = new T.Box3().setFromObject(a).intersect(new T.Box3().setFromObject(b));
+        if (common.isEmpty()) return false;
+        function collect(root) {
+          const out = [];
+          root.traverseVisible(o => {
+            if (o.isMesh) for (const t of triangles(o)) if (t.box.intersectsBox(common)) out.push(t);
+          });
+          return out;
+        }
+        return intersects(collect(a), collect(b));
+      }
+      const hat = [], face = [];
+      const skin = ranger.rig.head.children.find(o => o.isMesh);
+      for (let frame = 0; frame <= 60; frame++) for (const mode of ['attack', 'channel', 'windup', 'idle', 'run', 'runningAttack']) {
+        const time = frame / 10;
+        for (const actor of [mage, ranger]) {
+          actor.atkT = (mode === 'attack' || mode === 'runningAttack') ? actor.atkDur * (1 - frame / 61) : 0;
+          actor.casting = mode === 'channel';
+          actor.windK = mode === 'windup' ? frame / 60 : 0;
+          actor.moving = mode === 'run' || mode === 'runningAttack';
+          actor.walk = time * 8;
+          engine.pose(actor.rig, actor, time);
+          engine.pose(actor === mage ? frostMage.rig : frostRanger.rig, actor, time);
+          ref.pose(actor === mage ? oldMage : oldRanger, actor, time);
+        }
+        scene.updateMatrixWorld(true);
+        scene.traverse(o => { if (o.isSkinnedMesh) o.skeleton.update(); });
+        for (const hatRig of [mage.rig, frostMage.rig]) for (const staffRig of [mage.rig, frostMage.rig]) {
+          if (checkParts(hatRig.sockets.headwear, staffRig.sockets.mainHand))
+            hat.push({ frame, mode, hat:hatRig.outfit.headwear, staff:staffRig.outfit.weapon });
+        }
+        if (checkParts(skin, frostRanger.rig.foreR)) face.push({ frame, mode, frost:true });
+        if (checkParts(skin, ranger.rig.foreR)) face.push({ frame, mode });
+        const weapon = [];
+        oldMage.handR.traverse(o => { if (o.isMesh) weapon.push(...triangles(o)); });
+        if (intersects(triangles(oldMage.root.getObjectByName('Mage_Hat')), weapon)) hat.push({ frame, mode, glb:true });
+        if (intersects(triangles(oldRanger.root.getObjectByName('Ranger_Head')), triangles(oldRanger.root.getObjectByName('Ranger_ArmRight')))) face.push({ frame, mode, glb:true });
+      }
+      engine.dispose();
+      return { hat, face };
+    });
+    assert.deepEqual(result.hat, [], 'staff must clear the deformed hat mesh');
+    assert.deepEqual(result.face, [], 'draw arm must clear the deformed face mesh');
+    console.log('PASS hero clearance: mixed hero outfits and reference meshes clear across 61 samples each of attacks, channels, windups, idle, runs and running attacks');
+    return 0;
+  } finally {
+    if (browser) await browser.close();
+    await server.stop();
+  }
+});

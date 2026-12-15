@@ -19,16 +19,17 @@ const path = require('path');
 const zlib = require('zlib');
 const { spawn, execFileSync } = require('child_process');
 const { WebSocketServer } = require('ws');
+const timelineStatus = require('./src/telemetry/timeline').createTimelineReader(path.join(__dirname, 'data/autoplay-calibration-20261121'));
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const ADMIN_PORT = Number(process.env.ADMIN_PORT) || 3001;
 const ADMIN_HOST = process.env.ADMIN_HOST || '127.0.0.1';
-const CORS_RAW = String(process.env.CORS_ORIGIN || 'https://game.needcoffee.icu').trim();
+const CORS_RAW = String(process.env.CORS_ORIGIN || 'https://embercrown.rogergong.cv').trim();
 const CORS_ORIGINS = CORS_RAW === '*' ? null : new Set(CORS_RAW.split(',').map(s => s.trim()).filter(Boolean));
 const SSL_CERT = String(process.env.SSL_CERT || '').trim();
 const SSL_KEY = String(process.env.SSL_KEY || '').trim();
-const HTTP_REDIRECT_URL = String(process.env.HTTP_REDIRECT_URL || 'https://game.needcoffee.icu').trim().replace(/\/+$/, '');
+const HTTP_REDIRECT_URL = String(process.env.HTTP_REDIRECT_URL || 'https://embercrown.rogergong.cv').trim().replace(/\/+$/, '');
 // TRUST_PROXY=1：信任任何来源的 X-Forwarded-For；TRUST_PROXY=ip1,ip2：只信任来自这些反向代理的
 const TP_RAW = String(process.env.TRUST_PROXY || '').trim();
 const TRUST_PROXY = TP_RAW !== '' && TP_RAW !== '0';
@@ -534,6 +535,24 @@ const onRequest = (req, res) => {
     return;
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  if (p === '/timeline' || p.startsWith('/timeline/') || p === '/lab') {
+    const suffix = p.startsWith('/timeline/') ? p.slice('/timeline/'.length) : '';
+    const query = new URL(req.url, 'http://localhost').search;
+    res.writeHead(308, { 'Location': '/lab/' + suffix.split('/').map(encodeURIComponent).join('/') + query, 'Cache-Control': 'no-cache' });
+    return res.end();
+  }
+  if (p === '/lab/status') {
+    timelineStatus().then(data => {
+      if (res.destroyed) return;
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(req.method === 'HEAD' ? undefined : JSON.stringify(data));
+    }).catch(() => {
+      if (res.destroyed) return;
+      res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(req.method === 'HEAD' ? undefined : '{"ok":false,"code":"timeline_unavailable"}');
+    });
+    return;
+  }
   if (p === '/version') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     return res.end(JSON.stringify({ ok: true, v: APP_VERSION }));
@@ -719,7 +738,10 @@ function finishCast(room, p) {
   if (c.chan) { room.ev.push({ e: 'atk', id: p.id, k: 'ult', a: r2(p.face) }); return; }
   p.cd.u = c.u; p.res = Math.max(0, p.res - c.cost[3]);
   room.ev.push({ e: 'atk', id: p.id, k: 'ult', a: r2(p.face) });
-  addZone(room, p, u.k, p.castX, p.castZ, u.zone);
+  if (u.k === 'blastarrow') {
+    const a = Math.atan2(p.castX - p.x, p.castZ - p.z), blastHits = new Map();
+    for (let i = 0; i < u.arrows; i++) shoot(room, p, 'blastarrow', a + (i - 2) * .16, { speed: 27, life: c.range / 27, dmg: u.impact, blast: u.blast, fuse: u.fuse, blastR: u.zone.r, blastHits, sk: 1 });
+  } else addZone(room, p, u.k, p.castX, p.castZ, u.zone);
 }
 function damage(room, t, amt, by, o) {
   if (t.dead || t.inv > 0 || t.prot > 0 || (t.fun && t.fun.star > 0) || room.phase !== 'play') return false;
@@ -789,7 +811,7 @@ function aimPoint(p, maxR, ax = p.ax, az = p.az) {
 }
 function addZone(room, p, k, x, z, o) {
   room.zones.push(Object.assign({ k, o: p, x, z, t: 0, done: 0, next: 0, ticks: 1, iv: 0, slow: 0, kb: 0 }, o));
-  room.ev.push({ e: 'z', k, o: p.id, x: r2(x), z: r2(z), r: o.r, d: o.delay, n: o.ticks || 1, iv: o.iv || 0, ...(o.chan ? { ch: 1 } : {}) });
+  room.ev.push({ e: 'z', k, o: p.id, x: r2(x), z: r2(z), r: o.r, d: o.delay, n: o.ticks || 1, iv: o.iv || 0, ...(o.chan ? { ch: 1 } : {}), ...(o.follow ? { f: o.follow.id } : {}) });
 }
 function foes(room, p) { return room.players.filter(o => o !== p && !o.dead); }
 
@@ -843,7 +865,7 @@ function skill(room, p, slot) {
   } else if (p.cls === 'ranger') {
     const t = aimPoint(p, 15);
     room.ev.push({ e: 'atk', id: p.id, k: 'shoot', a: r2(a) });
-    addZone(room, p, 'rain', t.x, t.z, { r: 4.5, delay: 0.35, ticks: 6, iv: 0.3, dmg: 13, slow: 1.2 });
+    addZone(room, p, 'rain', t.x, t.z, { r: 4.5, delay: 0.35, ticks: 6, iv: 0.3, dmg: 13 });
   } else if (!slot) {
     room.ev.push({ e: 'atk', id: p.id, k: 'nova', a: r2(a) });
     for (const o of foes(room, p)) if (Math.hypot(o.x - p.x, o.z - p.z) < 5.8 + PR) damage(room, o, 26, p, { freeze: 1.45, sk: 1 });
@@ -1001,6 +1023,7 @@ function updateProj(room) {
         if (Math.hypot(t.x - pr.x, t.z - pr.z) > 0.4 + PR) continue;
         pr.hit.add(t);
         if (pr.grp) { const n = pr.grp.get(t.id) || 0; if (n >= 2) continue; pr.grp.set(t.id, n + 1); }
+        if (pr.kind === 'blastarrow') pr.follow = t;
         damage(room, t, pr.dmg, pr.o, { kb: 3.5, fx: pr.x - pr.vx, fz: pr.z - pr.vz, slow: pr.slow, sk: pr.sk });
         hit = 1;
         if (pr.splash || pr.pierce-- <= 0) gone = true;
@@ -1016,6 +1039,7 @@ function updateProj(room) {
     }
     pr.life -= DT; if (pr.life <= 0) gone = true;
     if (gone) {
+      if (pr.kind === 'blastarrow') addZone(room, pr.o, 'blastarrow', pr.x, pr.z, { r: pr.blastR, delay: pr.fuse, dmg: pr.blast, follow: pr.follow, blastHits: pr.blastHits });
       if (pr.splash) {
         for (const t of room.players) {
           if (t === pr.o || t.dead || pr.hit.has(t)) continue;
@@ -1029,10 +1053,15 @@ function updateProj(room) {
   }
 }
 function blast(room, z) {
+  const count = z.k === 'blastarrow' ? room.players.filter(t => t !== z.o && !t.dead && Math.hypot(t.x-z.x,t.z-z.z) < z.r+PR).length : 0;
   for (const t of room.players) {
     if (t === z.o || t.dead) continue;
     if (Math.hypot(t.x - z.x, t.z - z.z) < z.r + PR) {
       let dmg = z.dmg;
+      if (z.k === 'blastarrow') {
+        const n = z.blastHits.get(t) || 0; if (n >= 2) continue;
+        z.blastHits.set(t, n + 1); dmg *= (n ? .5 : 1) * Math.min(1, 8 / Math.max(1, count));
+      }
       if (z.ramp) { if (!z.hits) z.hits = new Map(); const n = z.hits.get(t) || 0; z.hits.set(t, n + 1); dmg = Math.round(dmg * (z.ramp[Math.min(n, z.ramp.length - 1)] || 1)); }
       damage(room, t, dmg, z.o, { kb: z.kb, fx: z.x, fz: z.z, slow: z.slow, stun: z.stun, sk: 1 });
     }
@@ -1043,6 +1072,7 @@ function updateZones(room) {
   const zs = room.zones;
   for (let i = zs.length - 1; i >= 0; i--) {
     const z = zs[i]; z.t += DT;
+    if (z.follow && !z.follow.dead) { z.x = z.follow.x; z.z = z.follow.z; }
     if (z.chan && (z.o.dead || z.o.cast <= 0)) { zs.splice(i, 1); continue; }
     if (z.done === 0) { if (z.t >= z.delay) { blast(room, z); z.done = 1; z.next = z.delay + z.iv; } }
     else if (z.done < z.ticks && z.t >= z.next) { blast(room, z); z.done++; z.next += z.iv; }

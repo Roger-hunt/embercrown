@@ -83,10 +83,24 @@ const PAD_INIT = () => {
         await page.waitForFunction(() => window.__arena.game.state === 'mp' && window.__arena.net.me, null, { timeout: 10000 });
         if (how === 'pad') { await page.evaluate(() => { window.__padOn = true; window.__padBtn(0, true); }); await frames(page, 3); await page.evaluate(() => window.__padBtn(0, false)); await frames(page, 3); }
         await gameWait(page, 0.8);
-        await pressUlt(page, how); const aimed = (await stat(page)).aiming;
-        await pressUlt(page, how); await gameWait(page, 2.2);
-        const cd = await page.evaluate(() => window.__arena.net.cd[3]);
-        check('MP ' + how + ': ready ult aims on 1st press and casts on 2nd', aimed && cd > 10, 'aiming after 1st=' + aimed + ', server cooldown=' + cd);
+        let aimed, cd;
+        if (how === 'pad') {
+          // Gamepad aiming is hold-to-aim and release-to-fire. Inspect while RB is
+          // still down so the release handler cannot clear aiming before the check.
+          await page.evaluate(() => { window.__padOn = true; window.__padBtn(5, true); });
+          await frames(page, 3);
+          aimed = (await stat(page)).aiming;
+          await page.evaluate(() => window.__padBtn(5, false));
+          await frames(page, 4);
+          await gameWait(page, 2.2);
+          cd = await page.evaluate(() => window.__arena.net.cd[3]);
+          check('MP pad: holding ult aims and releasing casts', aimed && cd > 10, 'aiming while held=' + aimed + ', server cooldown=' + cd);
+        } else {
+          await pressUlt(page, how); aimed = (await stat(page)).aiming;
+          await pressUlt(page, how); await gameWait(page, 2.2);
+          cd = await page.evaluate(() => window.__arena.net.cd[3]);
+          check('MP key: ready ult aims on 1st press and casts on 2nd', aimed && cd > 10, 'aiming after 1st=' + aimed + ', server cooldown=' + cd);
+        }
         await gameWait(page, 0.9);
         const barHidden = await page.evaluate(() => document.getElementById('castBar').hidden);
         check('MP ' + how + ': channel castBar hides after completion', barHidden, 'hidden=' + barHidden);

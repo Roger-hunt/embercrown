@@ -1072,7 +1072,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <button type="button" class="login-enter" id="btnEnterGame" disabled>进入游戏</button>
     </div>
     <div class="login-foot">
-      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.0.0（最近更新）</button>
+      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.1.0（最近更新）</button>
       <div class="login-links">
         <button type="button" class="mini-btn" id="btnAbout">关于</button>
       </div>
@@ -1081,14 +1081,14 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 
   <div id="verModal" class="screen center login-modal" hidden>
     <div class="plate card login-card">
-      <h2 id="verTitle">版本 v2.0.0 · 最近更新</h2>
+      <h2 id="verTitle">版本 v2.1.0 · 最近更新</h2>
       <p id="verStale" class="ver-stale" hidden><span id="verStaleText"></span></p>
       <ul id="verList">
-        <li>单人装备与评分（GS）系统：闯关中按 B 或点右上角背包暂停比较与穿戴，支持板甲/皮甲/布甲、五档品质、随机前缀、史诗/传说独立铭刻与六种怪物主题散件混搭；支持 GS 评分、一键清理与撤销，主菜单 3D 模型直接展示续关穿戴外观（联机不计装备属性）。</li>
-        <li>第 15 波起精英怪与首领狂暴：第 15/20/25 波精英增至 1/2/3 只（银盾标识、减伤并必掉药水）；首领持续战斗 90 秒后软狂暴（提前 10 秒预警）。</li>
-        <li>游侠大招重做与战斗反馈：游侠大招改为 5 发扇形「爆裂箭雨」，命中或落地后延时引爆；优化开场号角、旋风斩、弧光跟随、暴击与群攻视听反馈。</li>
-        <li>独立设置菜单与操作优化：画质、音效、观众、全屏、语言与操作选项集中至「暂停菜单 → 设置」，按 Esc 逐级返回，并进一步完善模型细节与触屏/手柄体验。</li>
-        <li>上一版 v1.7.0patch3：联机房间空闲自动回收、骑士 5 号冲锋锁定/贯穿手感、破釜沉舟半透明能量罩特效、房间列表按当前服隔离及开源/素材声明。</li>
+        <li>全新 PvE 副本《眠月遗迹》：率领 2 名 NPC 队友闯入陷落的精灵王城，挑战枯枝卫队长、失声咏者与大祭司瑟芮娅；包含破魂钉、月纹避挽歌、金线引葬花、可选支线无名碑林与双版本破晓结局（附英文语音与字幕）。</li>
+        <li>跨模式共享仓库、职业套装与锻造：无尽闯关与副本共用永久装备仓库与三职业独立配装，新增白枝卫队/逐月猎手/沉星祭司职业套装与装备强化锻造（联机不计装备属性）。</li>
+        <li>衣橱幻化与四档轮回难度：支持外观幻化与「初晓披风」收藏切换；开放普通/英雄/史诗/传说四档难度解锁与轮回进阶。</li>
+        <li>触屏摇杆与稳定性修复：修复升级或开关背包后左侧虚拟摇杆偶发消失的问题，并新增副本与成长系统回归测试。</li>
+        <li>上一版 v2.0.0：单人装备与 GS 评分系统、第 15 波起精英与首领软狂暴、游侠大招「爆裂箭雨」重做及独立设置菜单。</li>
       </ul>
       <button type="button" class="go" id="btnVerReload" hidden>刷新页面</button>
       <button type="button" class="go" id="btnVerClose">确定</button>
@@ -1105,7 +1105,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <div class="about-pane" id="aboutPaneInfo" role="tabpanel" aria-labelledby="aboutTabInfo">
       <p id="aboutDesc">低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。</p>
       <p id="aboutServerNote" style="color:var(--gold)">正在读取官服到期时间…</p>
-      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.0.0/embercrown-solo-v2.0.0.zip" target="_blank" rel="noopener noreferrer">v2.0.0 单机离线版 (ZIP)</a></p>
+      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0/embercrown-solo-v2.1.0.zip" target="_blank" rel="noopener noreferrer">v2.1.0 单机离线版 (ZIP)</a></p>
       <p>GitHub：<a href="https://github.com/Roger-hunt/embercrown" target="_blank" rel="noopener noreferrer">https://github.com/Roger-hunt/embercrown</a></p>
       <p id="aboutThanks">致谢：<a href="https://linux.do/" target="_blank" rel="noopener noreferrer">linux.do</a> 社区</p>
       </div>
@@ -3257,7 +3257,7 @@ const game = {
 };
 /* 页面自认为的版本。与 wrangler.jsonc 的 vars.APP_VERSION、package.json 的 version 三处保持一致。
    加载后若服务器上的版本比它新，左下角版本按钮变成「待更新」——只改文案，不弹窗、不打断。 */
-const APP_VER = 'v2.0.0';
+const APP_VER = 'v2.1.0';
 let verStale = false, verNew = '', verProbedAt = 0;
 /* 非侵入式版本检查：只拉一个字符串，版本不同才把左下角文案换成「待更新」。
    不弹窗、不打断、不写遥测；失败静默（离线版 file:// 与没有 /version 的官服会自动忽略）。
@@ -3298,7 +3298,7 @@ function inpMode() {
 /* ================= 单人难度遥测（每局一包，POST /telemetry/solo） =================
    目的：给 BALANCE-SOLO.md 的难度曲线提供真实数据（每波耗时/受伤/残血、小怪击杀构成、
    首领 TTK、死亡波次、祝福组合）。单机离线版（file://）只写本地 localStorage 不上报。   */
-const TP_BUILD = 'v2.0.0', TP_KEY = 'ec_solo_log_v1';
+const TP_BUILD = 'v2.1.0', TP_KEY = 'ec_solo_log_v1';
 // 上报一律走「页面自己的源」：CF 版由 Workers 收下写进 D1，官服版由 server.js 写进本地 sqlite。
 // 2026-11-23 官服到期后只剩 CF 这条链路，所以这里不能写死绝对地址。
 function tpUrl() { return '/telemetry/solo'; }
@@ -7019,23 +7019,23 @@ function applyI18n() {
   if ($('verStale')) $('verStale').hidden = !verStale;
   if ($('btnVerReload')) $('btnVerReload').hidden = !verStale;
   setH('#verList',
-    '<li>单人装备与评分（GS）系统：闯关中按 B 或点右上角背包暂停比较与穿戴，支持板甲/皮甲/布甲、五档品质、随机前缀、史诗/传说独立铭刻与六种怪物主题散件混搭；支持 GS 评分、一键清理与撤销，主菜单 3D 模型直接展示续关穿戴外观（联机不计装备属性）。</li>' +
-    '<li>第 15 波起精英怪与首领狂暴：第 15/20/25 波精英增至 1/2/3 只（银盾标识、减伤并必掉药水）；首领持续战斗 90 秒后软狂暴（提前 10 秒预警）。</li>' +
-    '<li>游侠大招重做与战斗反馈：游侠大招改为 5 发扇形「爆裂箭雨」，命中或落地后延时引爆；优化开场号角、旋风斩、弧光跟随、暴击与群攻视听反馈。</li>' +
-    '<li>独立设置菜单与操作优化：画质、音效、观众、全屏、语言与操作选项集中至「暂停菜单 → 设置」，按 Esc 逐级返回，并进一步完善模型细节与触屏/手柄体验。</li>' +
-    '<li>上一版 v1.7.0patch3：联机房间空闲自动回收、骑士 5 号冲锋锁定/贯穿手感、破釜沉舟半透明能量罩特效、房间列表按当前服隔离及开源/素材声明。</li>',
-    '<li>Solo Equipment & Gear Score (GS): press B or tap the bag icon to pause, compare, and equip plate/leather/cloth drops across 5 rarities, random prefixes, epic/legendary inscriptions, and 6 monster-themed mix-and-match pieces; includes GS bulk-clean with undo and live main-menu 3D preview (PvP unaffected).</li>' +
-    '<li>Elites & Boss Enrage (Wave 15+): waves 15/20/25 spawn 1/2/3 silver-shielded elites with damage reduction and guaranteed potion drops; bosses soft-enrage after 90s of combat (10s warning).</li>' +
-    '<li>Ranger Ultimate Rework & Combat Feedback: Ranger ultimate now fires a 5-arrow fan of Explosive Volley arrows that detonate after impact; improved horn, Whirlwind, arc follow, crit, and AoE audio-visual feedback.</li>' +
-    '<li>Dedicated Settings Menu & Controls: quality, audio, crowd, fullscreen, language, and control options are unified under Pause → Settings with step-by-step Esc navigation, upgraded models, and touch/gamepad polish.</li>' +
-    '<li>Previous v1.7.0patch3: idle MP room reclamation, Knight Charge lock-on/skewer feel, Last Stand energy dome VFX, per-realm room list isolation, and open-source/credits updates.</li>'
+    '<li>全新 PvE 副本《眠月遗迹》：率领 2 名 NPC 队友闯入陷落的精灵王城，挑战枯枝卫队长、失声咏者与大祭司瑟芮娅；包含破魂钉、月纹避挽歌、金线引葬花、可选支线无名碑林与双版本破晓结局（附英文语音与字幕）。</li>' +
+    '<li>跨模式共享仓库、职业套装与锻造：无尽闯关与副本共用永久装备仓库与三职业独立配装，新增白枝卫队/逐月猎手/沉星祭司职业套装与装备强化锻造（联机不计装备属性）。</li>' +
+    '<li>衣橱幻化与四档轮回难度：支持外观幻化与「初晓披风」收藏切换；开放普通/英雄/史诗/传说四档难度解锁与轮回进阶。</li>' +
+    '<li>触屏摇杆与稳定性修复：修复升级或开关背包后左侧虚拟摇杆偶发消失的问题，并新增副本与成长系统回归测试。</li>' +
+    '<li>上一版 v2.0.0：单人装备与 GS 评分系统、第 15 波起精英与首领软狂暴、游侠大招「爆裂箭雨」重做及独立设置菜单。</li>',
+    '<li>New PvE Dungeon — Moonfall Ruins: lead 2 NPC allies into the fallen elven capital against Captain of the Withered Bough, The Voiceless Cantor, and High Priestess Serya; features Amethyst Spires, Moon Rune dirge mechanics, Funeral Bloom kiting, optional Nameless Steles sidequest, and dual dawn endings with English voice lines.</li>' +
+    '<li>Shared Stash, Class Sets & Forge: endless waves and Moonfall Ruins share a permanent gear stash and per-class loadouts, adding class sets (Withered Guard / Moonstalker / Sunken Star) and gear forging (PvP unaffected).</li>' +
+    '<li>Wardrobe Transmog & 4 Difficulty Cycles: customize unlocked looks including the Cloak of First Dawn, with Normal/Heroic/Epic/Legendary cycle progression.</li>' +
+    '<li>Touch Joystick & Stability: fixed the virtual stick occasionally disappearing after wave upgrades or bag toggles, plus full PvE and progression test suites.</li>' +
+    '<li>Previous v2.0.0: Solo Equipment & GS system, Wave 15+ elites & boss enrage, Ranger Explosive Volley ultimate rework, and dedicated Settings menu.</li>'
   );
   setQ('#aboutTitle', '关于烬冠竞技场', 'About Embercrown Arena');
   setQ('#aboutDesc', '低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。', 'A low-poly dark fantasy arena featuring endless solo waves and 8-player online FFA.');
   setQ('#aboutServerNote', '联机服务器还有6天到期。', 'Notice: The multiplayer server expires in 6 days.');
   setH('#aboutDownload',
-    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.0.0/embercrown-solo-v2.0.0.zip" target="_blank" rel="noopener noreferrer">v2.0.0 单机离线版 (ZIP)</a>',
-    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.0.0/embercrown-solo-v2.0.0.zip" target="_blank" rel="noopener noreferrer">v2.0.0 Offline Solo (ZIP)</a>'
+    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0/embercrown-solo-v2.1.0.zip" target="_blank" rel="noopener noreferrer">v2.1.0 单机离线版 (ZIP)</a>',
+    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0/embercrown-solo-v2.1.0.zip" target="_blank" rel="noopener noreferrer">v2.1.0 Offline Solo (ZIP)</a>'
   );
   setQ('#btnVerClose', '确定', 'Close');
   setQ('#btnAboutClose', '确定', 'Close');

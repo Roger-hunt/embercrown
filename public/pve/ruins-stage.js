@@ -1,0 +1,681 @@
+'use strict';
+// Static stonework is batched per room. Reuse the same simple meshes for each frame's telegraphs.
+window.MoonStage = function (host,companion,makeModel) {
+  const {T,scene,P,Gp,bake,pillars,occluders,addOccluder,arena,camera,ctl,$}=host;
+  const pi=Math.PI, tau=2*pi, gold=0xe9be6e, ivory=0xd5e5ec, jade=0x159a95;
+  const mint=0x60ffde, red=0xff6458, violet=0xd592ff, ink=0x272345;
+  const bg=scene.background, fog=scene.fog, materials=new Map();
+  const map=$('ruinsMap').getContext('2d');
+  const terrain=document.createElement('canvas');
+  terrain.width=terrain.height=220;
+  const view=new T.Vector3();
+  let current,skyline,detail,overpass,tree,exhibit,rope;
+  let root,flag,keeper,gift,water,foliage,oldPillars,oldOcc,hidden,leaves,clapper,portal,portalCore,portalRim,portalHalo,portalOrbits=[],portalSkulls=[],portalTier=0;
+  const perimeter=[], crystals=[], actors=[];
+  const owned=[], pools=new Map();
+  const portalColors=[0x6df1c6,0x68c9ff,0xb68aff,0xff6570];
+  function setPortalTier(tier=0){
+    portalTier=Math.max(0,Math.min(3,tier|0));
+    if(!portalCore)return;
+    const color=portalColors[portalTier];portalRim.material=bright(color,.95);portalHalo.material=bright(color,.5);
+    for(const [i,orbit] of portalOrbits.entries())for(const mesh of orbit.children)mesh.material=bright(i%2?0xbfeaff:color,.76);
+    portalSkulls.forEach((skull,i)=>{skull.visible=i<portalTier*2;});
+  }
+  function makeSkull(parent,x,y,z,lean){
+    const skull=Gp(parent,x,y,z);skull.rotation.z=lean;
+    const bone=0xe9e1cf,shade=0x10172b;
+    P(skull,'ico',[.19,0],bone,0,.015,0).scale.set(.88,1,.58);
+    P(skull,'box',[.22,.105,.12],bone,0,-.145,.025);
+    for(const side of [-1,1]){
+      P(skull,'sph',[.052,7,5],shade,side*.068,.025,.148);
+      P(skull,'cone',[.045,.19,5],bone,side*.22,-.005,0,0,0,-side*.68);
+      P(skull,'box',[.035,.055,.026],0x293148,side*.045,-.15,.09);
+    }
+    P(skull,'cone',[.04,.09,3],shade,0,-.055,.15,Math.PI/2);
+    return skull;
+  }
+  function makePortal(radius,tier=0){
+    portal=Gp(root,0,2.35,-radius-1.12);
+    const color=portalColors[Math.max(0,Math.min(3,tier|0))];
+    portalCore=P(portal,'circle',[1.15,40],bright(0x09172a,.84));portalCore.position.z=0;
+    portalRim=P(portal,'torus',[1.18,.075,8,40],bright(color,.95));portalRim.position.z=.055;
+    portalHalo=P(portal,'torus',[1.34,.026,6,40],bright(color,.5));portalHalo.position.z=-.035;portalHalo.rotation.x=.17;
+    portalOrbits=[];
+    for(const [rad,from,to,offset] of [[.78,0,Math.PI*1.42,.09],[.49,Math.PI*.15,Math.PI*1.28,.13]]){
+      const orbit=Gp(portal);orbit.position.z=offset;
+      const arc=P(orbit,'ring',[rad,rad+.075,40,from,to],bright(color,.78));arc.renderOrder=5;portalOrbits.push(orbit);
+    }
+    const motes=Gp(portal);motes.position.z=.16;portalOrbits.push(motes);
+    for(let i=0;i<8;i++){
+      const a=i*tau/8,m=P(motes,'oct',[.065],bright(i%2?0xe6d7ff:color,.95),Math.cos(a)*.92,Math.sin(a)*.92,0);
+      m.scale.set(.72,1.35,.7);
+    }
+    portalSkulls=[];
+    for(const deg of [-72,-43,-14,14,43,72]){
+      const a=deg*pi/180;portalSkulls.push(makeSkull(portal,Math.sin(a)*1.48,Math.cos(a)*1.48,.11,(a-pi/2)*-.3));
+    }
+    portal.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.renderOrder=4;}});
+    portalRim.renderOrder=5;setPortalTier(tier);
+  }
+  function animatePortal(time){
+    if(!portal)return;
+    portalCore.material.opacity=.8+.06*Math.sin(time*2);
+    portalOrbits[0].rotation.z=time*(portalTier%2?-.72:.72);
+    portalOrbits[1].rotation.z=-time*1.12;portalOrbits[2].rotation.z=time*.2;
+    portalRim.scale.setScalar(.96+.05*Math.sin(time*3.4));
+  }
+  function bright(color,opacity=1){
+    const key=color+'/'+opacity;
+    if(!materials.has(key)) materials.set(key,new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,opacity,depthWrite:false}));
+    return materials.get(key);
+  }
+  function batch(g){
+    const m=bake(g,{recursive:true,receiveShadow:true});
+    if(m) owned.push(m.geometry);
+  }
+  function clear(){
+    if(!root)return;
+    $('ruinsHUD').classList.remove('overhead');
+    if(skyline)skyline.geometry.dispose();
+    current=skyline=overpass=tree=foliage=detail=exhibit=rope=null;
+    perimeter.length=crystals.length=actors.length=0;
+    scene.remove(root); root=null;
+    for(const geo of owned.splice(0))geo.dispose();
+    for(const o of occluders.splice(0))for(const mat of o.fadeMats||[])mat.dispose();
+    pillars.length=0; pools.clear(); flag=keeper=gift=water=clapper=portal=portalCore=portalRim=portalHalo=null;portalOrbits.length=portalSkulls.length=0;
+  }
+  function leave(){
+    clear(); if(!hidden)return;
+    pillars.push(...oldPillars);occluders.push(...oldOcc);
+    for(const [obj,v] of hidden)obj.visible=v;
+    hidden=null;host.syncCrowd(false);scene.background=bg;scene.fog=fog;
+  }
+  function arch(g,x,z,a){
+    const door=Gp(g,x,0,z);door.rotation.y=a;
+    for(const s of [-1,1]){
+      P(door,'cyl',[.36,.55,4,7],ivory,s*2,2,0);
+      P(door,'cone',[.55,2.2,6],jade,s*2,5,0);
+      for(const y of [.35,3.8,4.15])P(door,'cyl',[.58,.6,.16,8],gold,s*2,y,0);
+      P(door,'box',[.4,3.2,.55],ivory,s,5,0,0,0,s*.77);
+      P(door,'box',[.13,3.2,.6],gold,s,4.63,0,0,0,s*.77);
+    }
+    P(door,'oct',[.58],gold,0,6,0).scale.y=1.8;
+    P(door,'torus',[.84,.08,5,20,pi*1.6],gold,0,4.4,0,0,0,pi*.7);
+  }
+  // Twelve inset leaves form a compass rose, with a separate broken border of stone tiles.
+  function colors(room){
+    const palette={well:[0x1d3651,0x325875,0x85c1d2],tower:[0x403762,0x65577b,0xbaa3ba],
+      grove:[0x23454e,0x40696a,0x90cdb1],west:[0x38395a,0x515580,0xb99bb4],east:[0x285064,0x42667b,0xa6d9d8]};
+    return palette[room]||[0x2e405d,0x435c77,0x82a8bc];
+  }
+  function mosaic(g,R,room){
+    const [base,slate,trim]=colors(room);
+    P(g,'cyl',[R+.3,R-.5,1.4,64],base,0,-.7,0);
+    for(let j=0;j<4;j++)for(let i=0;i<32;i++){
+      const a=(i+j*.5)*tau/32,lo=2.58+j*(R-3.6)/4;
+      P(g,'ring',[lo,lo+(R-3.6)/4-.052,3,a,.192],(i*17+j*13)%5?slate:base,0,.009,0,-pi/2);
+    }
+    for(let i=0;i<12;i++){
+      const a=i*tau/12,petal=Gp(g);petal.rotation.y=a;
+      const len=i%2?3.4:5.7;
+      P(petal,'oct',[1],trim,0,.022,len*.55).scale.set(.56,.008,len*.45);
+      P(petal,'oct',[1],base,0,.033,len*.55).scale.set(.45,.006,len*.4);
+      P(petal,'oct',[1],i%2?jade:gold,0,.043,len*.71).scale.set(.13,.005,.42);
+      for(const side of [-1,1]){
+        P(petal,'ring',[2.55,2.61,16,side===1?0:pi-.89,.89],trim,side*-2.55,.035,6.2,-pi/2);
+        P(petal,'box',[.055,.014,2.5],trim,side*.36,.024,R-2.65,0,side*.3);
+      }
+      P(petal,'oct',[.55],trim,0,.025,R-4).scale.set(.6,.02,1.6);
+    }
+    for(const radius of [.95,1.08,2.3,2.6,6,6.12,R-1,R-.6,R])P(g,'ring',[radius-.056,radius,64],radius>R-1||radius<1?gold:trim,0,.05,0,-pi/2);
+  }
+  function atBridge(a,half){
+    return current?.layout.links.some(o=>Math.cos(a-o.a)>Math.cos(half));
+  }
+  function outskirts(g,R,room){
+    const grove=room==='grove',cold=room==='well'||room==='tower';
+    // Recessed garden beds and faceted hanging lanterns face inward.
+    for(let i=0;i<24;i++){
+      if(i%6===0||atBridge(i*tau/24,.29))continue;
+      const a=i*tau/24,x=Math.sin(a)*(R+1),z=Math.cos(a)*(R+1);
+      const bed=Gp(root,x,0,z);bed.rotation.y=a;
+      P(bed,'box',[3.9,1.1,1.6],0x344265,0,-.12,0);
+      P(bed,'box',[3.94,.14,1.68],gold,0,.36,0);
+      for(let j=0;j<7;j++){
+        const h=.5+Math.abs(Math.sin(j*17+i))*(grove?2:1);
+        P(bed,'ico',[.56,0],j%2?(cold?0x695e9e:0x217879):0x173e55,(j-3)*.57,.5,Math.cos(j)*.38).scale.set(1,h,1);
+        P(bed,'oct',[.19],j%3?0xe9b579:ivory,(j-3)*.58,.54+h*.5,-.31).scale.y=1.6;
+      }
+      if(i%2){
+        P(bed,'cyl',[.34,.51,2.2,6],0x24395a,0,1,0);
+        for(const y of [.53,1.9,2.2])P(bed,'cyl',[.57,.49,.13,6],gold,0,y,0);
+        const gem=P(bed,'oct',[.36],bright(cold?0xdcacff:0x80fff5),0,2.99,0);gem.scale.y=1.8;crystals.push(gem);
+        for(const k of [-1,1])P(bed,'cone',[.15,1.47,4],gold,k*.5,2.54,0,0,0,-k*.21);
+      }
+      batch(bed);perimeter.push(bed);
+    }
+    for(let i=0;i<36;i++){
+      const a=i*tau/36,h=4+Math.sin(i*14)*6,d=current?83:36,x=Math.sin(a)*d,z=Math.cos(a)*d;
+      if(atBridge(a,.4))continue;
+      P(g,'cyl',[1.6,3.1,26+h,7],0x405379,x,h/2-9,z);
+      P(g,'cone',[2.45,7,7],0x326883,x,7.4+h,z);
+      if(!cold)P(g,'ico',[4,0],i%2?0x5ab1b3:0x799fca,x*.82,h,z*.82).scale.y=.6;
+    }
+    // Carved branches and split crystalline leaves around the two inner columns.
+    for(const o of pillars){
+      const b=Gp(root,o.x,0,o.z);
+      for(let i=0;i<6;i++){
+        const a=i*tau/6,x=Math.cos(a),z=Math.sin(a);
+        P(b,'oct',[.23],gold,x*.71,2.2,z*.71).scale.y=4.5;
+        P(b,'oct',[.32],i%2?jade:0x60c7be,x*.8,.6,z*.8,.4*x,0,.65*z).scale.y=2.2;
+      }
+      for(const s of [-1,1]){
+        P(b,'cone',[.22,3.4,5],gold,s*.94,4.7,0,0,0,-s*.43);
+        for(let j=0;j<4;j++)P(b,'oct',[.22],j%2?ivory:jade,s*(1+j*.24),5+j*.19,0,0,0,-s*1.14).scale.y=2.4;
+      }
+      batch(b);addOccluder(b);
+    }
+  }
+  function bridge(g,start,end){
+    const dx=end.x-start.x,dz=end.z-start.z,dy=end.y-start.y;
+    const span=Math.hypot(dx,dz)-start.radius-end.radius;
+    const axis=Gp(g,start.x,start.y,start.z);
+    axis.rotation.y=Math.atan2(dx,dz);
+    const deck=Gp(axis,0,0,start.radius);
+    deck.rotation.x=-Math.atan2(dy,span);
+    const length=Math.hypot(span,dy);
+    P(deck,'box',[4.3,.72,length+.3],0x546388,0,-.4,length/2);
+    P(deck,'box',[3.8,.12,length],ivory,0,-.08,length/2);
+    const steps=end.id==='well'?14:detail==='low'?0:8;
+    for(let i=0;i<steps;i++){
+      const tread=P(deck,'box',[3.75,.22,length/steps],i%2?0x91b0c1:ivory,0,.015,length*(i+.5)/steps);
+      tread.rotation.x=-deck.rotation.x;
+    }
+    for(const side of [-1,1]){
+      P(deck,'box',[.24,.42,length],gold,side*2,.08,length/2);
+      P(deck,'box',[.12,.06,length],mint,side*1.56,.15,length/2);
+      for(const u of [.23,.77]){
+        P(deck,'cyl',[.32,.64,4,5],jade,side*2,-1,length*u);
+        P(deck,'oct',[.36],gold,side*2,1.32,length*u).scale.y=1.65;
+      }
+    }
+  }
+  // Distant platforms have no collision, actors, animation or shadow pass.
+  // Bake them and all visible spans into one mesh, including on a quality change.
+  function buildSkyline(){
+    if(skyline){root.remove(skyline);skyline.geometry.dispose();}
+    detail=host.quality;
+    const g=Gp(),{sites}=current.layout;
+    const visible=Object.values(sites).filter(o=>!o.d||o.linked||o.d<=(detail==='high'?90:detail==='med'?60:0));
+    for(const o of visible){
+      if(o.from&&visible.includes(sites[o.from]))bridge(g,sites[o.from],o);
+      if(!o.d)continue;
+      const land=Gp(g,o.x,o.y,o.z),R=o.radius;
+      const [base,slate,trim]=colors(o.id),sides=detail==='low'?12:24;
+      P(land,'cyl',[R,1,16,sides],base,0,-9.2,0);
+      P(land,'cyl',[R,R,1.4,sides],slate,0,-.7,0);
+      P(land,'ring',[R-.65,R,sides],gold,0,.04,0,-pi/2);
+      P(land,'ring',[5.2,5.6,sides],trim,0,.04,0,-pi/2);
+      const count=detail==='low'?4:detail==='med'?8:12;
+      for(let i=0;i<count;i++){
+        const a=(i+.5)*tau/count,x=Math.sin(a)*(R-1),z=Math.cos(a)*(R-1);
+        const h=3+(i%3)*1.4;
+        P(land,'cyl',[.65,1.2,h+4,5],ivory,x,h/2-2,z);
+        P(land,'cone',[.88,2.8,5],jade,x,h+1.4,z);
+        if(detail==='high')P(land,'oct',[.4],gold,x,h+2.9,z);
+      }
+      if(o.id==='tower'||o.id==='hall'){
+        const h=o.id==='tower'?12:7;
+        for(const s of [-1,1])P(land,'cyl',[.75,1.25,h,6],ivory,s*3.2,h/2,0);
+        P(land,'cone',[5,5,8],jade,0,h+2.5,0);
+        P(land,'cyl',[1.1,2.5,3.6,8],gold,0,h-2,0);
+        P(land,'oct',[.72],gold,0,h-4,0);
+      }else if(o.id==='well'){
+        P(land,'torus',[4,.45,6,18],gold,0,10,0,pi/2);
+        P(land,'cone',[3.5,8,8],mint,0,6,0,pi);
+      }else if(o.id==='grove'){
+        P(land,'cyl',[1,3,12,6],0x958ca3,0,5,0);
+        for(let i=-1;i<=1;i++)P(land,'ico',[5,0],i?0x70d4ca:ivory,i*4,11-Math.abs(i)*2,0).scale.y=.65;
+      }else if(o.id==='stairs'){
+        for(let i=0;i<6;i++)P(land,'box',[6,.85,2],ivory,0,.8*i,5-i*2);
+      }else{
+        for(const s of [-1,1]){
+          P(land,'cyl',[.15,.25,9,5],gold,s*4,4,0);
+          P(land,'box',[2.4,4,.15],o.id==='west'?0xb698ee:o.id==='east'?0x66dfea:jade,s*4+1.2,6.5,0);
+        }
+      }
+    }
+    skyline=bake(g,{recursive:true,castShadow:false});
+    skyline.name='ruins-vista';root.add(skyline);
+  }
+  function backdrop(){
+    if(current){
+      if(detail!==host.quality)buildSkyline();
+      // Three.js fog uses depth along the view axis. Keep even the farthest
+      // point on the playable floor clear throughout the entire zoom.
+      camera.getWorldDirection(view);
+      scene.fog.near=Math.max(8,current.radius*Math.hypot(view.x,view.z)-camera.position.dot(view)+1);
+      scene.fog.far=scene.fog.near+(detail==='high'?78:detail==='low'?48:62);
+      const overhead=camera.position.y>=18;
+      $('ruinsHUD').classList.toggle('overhead',overhead);
+      if(overpass)overpass.visible=!overhead;
+      if(portal)portal.visible=camera.position.z>-current.radius;
+      if(tree)tree.visible=camera.position.z>-current.radius-2&&!overhead;
+      if(water)water.visible=!overhead;
+    }
+    // Outer spires between the camera and the player are cut away, including in overhead view.
+    for(const o of perimeter)o.visible=o.position.x*camera.position.x+o.position.z*camera.position.z<120;
+    for(const [i,c] of crystals.entries()){
+      c.position.y=3+Math.sin(host.game.time*2+i)*.16;c.rotation.y=host.game.time;
+    }
+    animatePortal(host.game.time);
+  }
+  function preview(classes,dawn,tier=0){
+    if(!actors.length)build({room:'gate',radius:14,stones:[],done:{}});
+    setPortalTier(tier);
+    portraitBoss(null);
+    if(keeper){keeper.root.visible=false;rope.visible=false;}
+    for(const rig of actors)root.remove(rig.root);actors.length=0;
+    for(const [i,key] of classes.entries()){
+      const rig=i?companion(key):host.makeRig(key,false);actors.push(rig);root.add(rig.root);
+      if(i===0){const outfit=GearStash.outfit(key,GearStash.fresh(key),rig.outfit);if(dawn)outfit.cape='dawn';rig.wear(outfit);}
+      rig.root.position.set([0,-1.65,1.65][i],0,i?-.76:.49);rig.root.rotation.y=[0,.24,-.24][i];
+    }
+  }
+  function portraitBoss(kind){
+    if(exhibit)root.remove(exhibit.rig.root);
+    exhibit=null;
+    for(const rig of actors)rig.root.visible=!kind;
+    if(!kind)return;
+    const rig=makeModel(kind);
+    root.add(rig.root);rig.root.scale.setScalar(kind==='seraya'?1.3:1.17);
+    if(kind==='captain')rig.root.position.x=-.32;
+    exhibit={rig,style:kind==='captain'?'melee':'cast',phase:2,seed:1,atkT:0,atkDur:.32};
+  }
+  function portrait(){
+    if(!actors.length)return false;
+    if(exhibit){
+      const {rig}=exhibit,dist=5.6*Math.max(1,1.64/camera.aspect);
+      rig.root.rotation.y=-.25+.16*Math.sin(host.game.time*.8);
+      host.poseHumanoid(rig,exhibit);
+      const x=-camera.aspect*dist*Math.tan(camera.fov*pi/360)*.48;
+      const height=rig.modelKey==='captain'?1.4:1.72;
+      camera.position.set(x,height+.12,dist);camera.lookAt(x,height,0);backdrop();return true;
+    }
+    actors.forEach((rig,i)=>host.poseHumanoid(rig,{seed:i,style:host.CLASSES[rig.modelKey]?.style||'cast'}));
+    const shift=camera.aspect*.156;
+    camera.position.set(-shift*7,1.8,6.5);camera.lookAt(-shift*7,1.24,0);backdrop();return true;
+  }
+  // Split trunk, silver canopy and the suspended well seen through it.
+  function silverTree(r,R){
+    tree=Gp(root);
+    foliage=Gp(root,0,0,-R-10);
+    for(const s of [-1,1]){
+      P(tree,'cyl',[1.4,3,19,7],0x8f809d,s*4,7,-R-10,0,0,s*.17);
+      for(let j=0;j<5;j++){
+        P(tree,'cyl',[.16,.88,10,6],gold,s*(4+j),11+j*.7,-R-9,0,0,-s*(.45+j*.23));
+        P(foliage,'ico',[4+j*.45,1],j%2?0x8aded9:ivory,s*(j*3),16+j%2,j%3).scale.y=.57;
+      }
+      if(r.done.court && (s<0||r.done.tower))P(tree,'box',[.24,16,.26],bright(mint),s*4,7,-R-7,0,0,s*.17);
+    }
+    for(let i=0;i<26;i++){
+      const x=Math.cos(i*3.7)*(5+i%9),y=7+i%7;
+      P(foliage,'ico',[2+i%3,0],i%3?0x88c9ce:0xc9e5df,x,y,Math.sin(i)*5).scale.y=.53;
+      P(foliage,'cone',[.15,4,4],gold,x,y-2,0,pi);
+    }
+    batch(foliage);
+    P(tree,'torus',[3,.27,6,32],gold,0,8,-R-8,pi/2);
+    P(tree,'cone',[2.9,5,12],0x63b7d8,0,5.6,-R-8,pi);
+    batch(tree);tree.add(foliage);
+  }
+  function build(r,end=false){
+    clear();
+    current=r.layout?r:null;
+    if(!hidden){
+      hidden=arena.map(o=>[o,o.visible]);oldPillars=pillars.splice(0);oldOcc=occluders.splice(0);
+    }
+    for(const [o] of hidden)o.visible=false;
+    scene.background=new T.Color(end?0xffd8a0:r.room==='well'?0x483765:0x244672);
+    scene.fog=new T.Fog(scene.background,15,host.quality==='low'?56:46);
+    root=Gp(scene); const g=Gp(root), R=r.radius, room=r.room;
+    mosaic(g,R,room);
+    for(let i=0;i<32;i++){
+      const a=i*tau/32,s=Math.sin(a),c=Math.cos(a),tile=Gp(g,s*(R-.35),0,c*(R-.35));tile.rotation.y=a;
+      P(tile,'box',[R*.18,.12,.65],i%2?ivory:jade,0,0,0);
+      P(tile,'oct',[.17],gold,0,.02,-1).scale.set(1,.2,2.5);
+
+      if(i%4&&!atBridge(a,.48)){
+        const height=room==='well'?14:3+(i*7%9);
+        const tower=Gp(root,s*(R+4),0,c*(R+4));
+        P(tower,'cyl',[1,1.7,height+6,6],0x6f789e,0,height/2-3,0);
+        P(tower,'cone',[1.28,3.4,6],jade,0,height+1.7,0);
+        P(tower,'oct',[.32],gold,0,height+3.4,0);
+        for(const y of [height-.8,height])P(tower,'cyl',[1.15,1.13,.22,6],gold,0,y,0);
+        P(tower,'oct',[.34],0x9ce3da,-s*1.15,height-2.6,-c*1.15).scale.y=3.6;
+        batch(tower);perimeter.push(tower);
+      }
+    }
+    for(const a of current?r.layout.links.map(o=>o.a):[0,pi/2,-pi/2,pi]){
+      const gate=Gp(root,Math.sin(a)*(R+1),0,Math.cos(a)*(R+1));arch(gate,0,0,a);batch(gate);perimeter.push(gate);
+    }
+    if(room==='gate'&&!end)makePortal(R,r.difficulty||0);
+    if(['gate','west','east','court','stairs'].includes(room)) for(const s of [-1,1]){
+      const x=s*(R*.52),z=room==='court'?3:1.5,col=Gp(root,x,0,z);
+      pillars.push({x,z,r:.88});
+      P(col,'cyl',[.63,.88,3.6,8],ivory,0,1.8,0);
+      for(const y of [.25,3.35])P(col,'cyl',[.92,.95,.35,8],gold,0,y,0);
+      P(col,'oct',[.76],jade,0,4.24,0).scale.y=1.6;
+      P(col,'torus',[.73,.09,5,16],ink,0,2,0,1.2);
+      batch(col);addOccluder(col);
+    }
+    outskirts(g,R,room);
+    if(!current||room==='well'||room==='grove')silverTree(r,R);
+    if(room==='gate'||room==='court'){
+      for(const s of [-1,1]){
+        P(g,'cyl',[.075,.14,6,6],gold,s*4,3,-R+1);
+        flag=P(root,'box',[1.65,2.6,.07],0x248577,s*4+.82,4.65,-R+1);
+        P(flag,'oct',[.46],gold,0,0,.06).scale.set(.7,1.7,.15);
+      }
+    }
+    if(room==='gate'){
+      keeper=host.makeRig('skeleton',false);root.add(keeper.root);keeper.root.position.set(3.2,0,-R+2);
+      keeper.root.name='ruins-keeper';
+      keeper.sockets.back.visible=keeper.sockets.offHand.visible=false;
+      rope=P(root,'cyl',[.018,.018,1,6],gold);rope.name='ruins-halyard';
+      if(end){
+        // Use the actual equippable cape, with its sun crest facing the camera.
+        const rig=host.makeRig('ranger',false);
+        rig.wear({...rig.outfit,cape:'dawn'});
+        gift=rig.sockets.cape;root.add(gift);gift.visible=false;
+        keeper.equip('cape',gift.children[0].clone(true));
+      }
+      for(let i=0;i<7;i++)P(g,'box',[5,.6,1.8],ivory,0,-.36,R+i*2.14);
+    }
+    if(room==='hall'||room==='tower'){
+      const bell=Gp(root,0,room==='hall'?4:6,-R+1);
+      P(bell,'cyl',[.8,1.5,2.2,12],jade);P(bell,'torus',[1.5,.18,6,16],gold,0,-1,0,pi/2);
+      clapper=P(bell,'oct',[.52],gold,0,-1.4,0);clapper.visible=!!(r.done.west&&r.done.east);addOccluder(bell);
+    }
+    if(room==='well'){
+      water=Gp(root);
+      for(let i=0;i<24;i++){
+        const a=i*tau/24;
+        perimeter.push(P(water,'cyl',[.32,.08,18,5],bright(0x8adeff,.32),Math.sin(a)*(R+.7),10,Math.cos(a)*(R+.7)));
+      }
+      overpass=P(root,'box',[5,.7,36],ivory,0,20,0);overpass.name='ruins-overpass';
+    }
+    for(const [i,p] of r.stones.entries()){
+      P(g,'box',[1.6,2,.56],ink,p.x,1,p.z);
+      P(g,'ring',[i===0?.36:0,.55,32,pi/2,i===2?tau:pi],ivory,p.x,1.3,p.z+.3);
+    }
+    batch(g);
+    if(current){buildSkyline();paintTerrain(r);}
+    leaves=Array.from({length:28},(_,i)=>P(root,'oct',[.1],i%3?ivory:gold,Math.sin(i*3)*R,0,Math.cos(i*5)*R));
+  }
+  function mark(kind,args,color,x,z,y=.07,alpha=1){
+    const key=kind+args.join(',');let pool=pools.get(key);
+    if(!pool){pool={items:[],used:0};pools.set(key,pool);}
+    let m=pool.items[pool.used++];
+    if(!m){m=P(root,kind,args,bright(color));m.castShadow=false;m.renderOrder=9;pool.items.push(m);}
+    m.material=bright(color,alpha);m.visible=true;m.position.set(x,y,z);m.scale.setScalar(1);m.rotation.set(0,0,0);return m;
+  }
+  function ring(p,r,color,arc=tau,y=.07){
+    const m=mark('ring',[.94,1,48,0,arc],color,p.x,p.z,y);m.rotation.x=-pi/2;m.scale.setScalar(r);return m;
+  }
+  function line(p,q,color,w=.11,y=.08,alpha=1){
+    const m=mark('box',[1,1,1],color,(p.x+q.x)/2,(p.z+q.z)/2,y,alpha);
+    m.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);m.scale.set(w,.024,Math.hypot(q.x-p.x,q.z-p.z));return m;
+  }
+  function partyEffects(n,now){
+    if(n.ward>0&&n.wardUntil>now){
+      const shield=0x73dfff;
+      mark('sph',[1,12,8],shield,n.x,n.z,1.1,.12).scale.set(1,1.32,1);
+      ring(n,.97,shield,pi*1.6,.18).rotation.z=now*2;
+    }
+    if(n===host.player)return;
+    if(n.blockUntil>now)ring(n,.96,gold,pi*.8,.26).rotation.z=n.face-pi*.9;
+    const s=n.cast||n.spell;
+    if(!s||s.until<=now||n.id==='knight')return;
+    const q=s.target,u=1-(s.until-now)/s.dur;
+    if(n.cast){
+      ring(n,.85,mint,pi*1.6,.14).rotation.z=now*5;
+      mark('oct',[1],0xebfff4,n.x,n.z,2.15).scale.setScalar(.08+.15*u);
+    }
+    if(n!==q&&(n.cast||u<.36)){
+      line(n,q,s.color,.055,1.15,.65);
+      const k=n.cast?u:u/.36;
+      mark('oct',[1],s.color,n.x+(q.x-n.x)*k,n.z+(q.z-n.z)*k,1.15).scale.setScalar(.14);
+    }
+    if(!s.heal||q.dead)return;
+    // The bloom follows the recipient even when they dash during a heal.
+    ring(q,.65+.52*u,s.color,pi*1.65,.14).rotation.z=-now*3;
+    for(let i=0;i<3;i++){
+      const a=i*tau/3+u,x=q.x+Math.sin(a)*.67,z=q.z+Math.cos(a)*.67;
+      const y=.42+u*1.95+i*.16,size=.32*Math.sin(pi*u);
+      for(const vertical of [false,true]){
+        const m=mark('box',[1,1,1],s.color,x,z,y);
+        m.quaternion.copy(camera.quaternion);
+        m.scale.set(vertical?size/3:size,vertical?size:size/3,.06);
+      }
+    }
+  }
+  const mapRadius=82;
+  function paintTerrain(r){
+    const c=terrain.getContext('2d'),k=mapRadius/r.radius;
+    c.clearRect(0,0,220,220);c.save();c.translate(110,110);
+    function disc(x,z,radius,fill,stroke,width=2){
+      c.beginPath();c.arc(x,z,radius,0,tau);
+      if(fill){c.fillStyle=fill;c.fill();}
+      c.strokeStyle=stroke;c.lineWidth=width;c.stroke();
+    }
+    const [,slate,trim]=colors(r.room),css=n=>'#'+n.toString(16).padStart(6,'0');
+    disc(0,0,mapRadius,css(slate),'#d6c397',3);
+    disc(0,0,mapRadius-7,null,'#142d47');
+    disc(0,0,6*k,null,css(trim));
+    disc(0,0,2.6*k,'#233954',css(trim));
+    for(let i=0;i<12;i++){
+      c.rotate(pi/6);c.fillStyle='#bcdfe94d';
+      c.fillRect(-1,2.6*k,2,mapRadius-7-2.6*k);
+    }
+    for(const o of r.layout.links){
+      c.save();c.rotate(-o.a);
+      c.fillStyle='#b4c3cc';c.fillRect(-10,76,20,33);
+      c.fillStyle='#516885';c.fillRect(-7,77,14,32);
+      for(const s of [-1,1])disc(11*s,80,4,'#1b2845','#dec48c');
+      c.restore();
+    }
+    for(const o of pillars)disc(o.x*k,o.z*k,o.r*k+1,'#101c33','#e5d7b3',3);
+    for(const m of r.moons)disc(m.x*k,m.z*k,3*k,'#172c4966','#a1b9d5');
+    if(r.room==='stairs'){
+      c.fillStyle='#d9efff';
+      for(let i=0;i<4;i++)c.fillRect(-10,-78-i*5,20,2);
+    }
+    c.restore();
+  }
+  const mapLabels={gate:['门','G'],court:['庭','C'],hall:['廊','H'],east:['东','E'],west:['西','W'],
+    tower:['钟','B'],grove:['碑','G'],stairs:['阶','S'],well:['井','M']};
+  function mapBase(r){
+    const turn=ctl.camYaw-pi;
+    map.clearRect(0,0,220,220);map.save();map.translate(110,110);
+    map.rotate(turn);map.drawImage(terrain,-110,-110);
+    map.textAlign='center';map.textBaseline='middle';map.font='bold 20px sans-serif';
+    for(const o of r.layout.links){
+      const active=r.doors.some(d=>d.to===o.id);
+      map.save();map.rotate(-o.a);
+      if(active){map.fillStyle='#ffe09a';map.fillRect(-4,72,8,22);}
+      map.translate(0,96);map.rotate(o.a-turn);
+      map.beginPath();map.arc(0,0,13,0,tau);
+      map.fillStyle=active?'#ffda88':'#1a2c46';map.fill();
+      map.strokeStyle=active?'#fff1bb':'#859eb5';map.lineWidth=2;map.stroke();
+      map.fillStyle=active?'#172037':'#c1d0df';map.fillText(host.t(...mapLabels[o.id]),0,1);
+      map.restore();
+    }
+    if(r.entry){
+      const k=mapRadius/r.radius;
+      map.fillStyle='#ffd56f';map.fillRect(-6*k,r.line*k-1.5,12*k,3);
+    }
+  }
+  // One cached texture for every pool, including low quality. The lip matches the hit radius.
+  let inkWater;
+  function waterSurface(o,now){
+    if(!inkWater){
+      const sheet=document.createElement('canvas');
+      sheet.width=sheet.height=256;
+      const c=sheet.getContext('2d');c.translate(128,128);
+      const shade=c.createRadialGradient(0,0,0,0,0,128);
+      for(const [at,color] of [[0,'#070614'],[.52,'#150d2d'],[.83,'#362054'],[.94,'#6b357e'],[.98,'#f391dd'],[1,'#77265900']])shade.addColorStop(at,color);
+      c.fillStyle=shade;c.fillRect(-128,-128,256,256);
+      for(let i=0;i<36;i++){
+        const a=i*2.4,r=39+(i*37%78);
+        c.beginPath();c.strokeStyle=['#ea9aff77','#9367d555','#070721aa'][i%3];c.lineWidth=1+i%4;
+        for(let j=0;j<=24;j++){
+          const b=a+j*.04,d=r+Math.sin(5*b+i)*3+j*.24;
+          c.lineTo(Math.cos(b)*d,Math.sin(b)*d);
+        }
+        c.stroke();
+      }
+      // Six submerged petals repeat the amethysts in Seraya's crown.
+      for(let i=0;i<6;i++){
+        c.rotate(pi/3);c.beginPath();c.moveTo(0,7);c.quadraticCurveTo(26,28,0,59);c.quadraticCurveTo(-26,28,0,7);
+        c.fillStyle='#29133c';c.fill();c.strokeStyle='#cc6db6';c.lineWidth=2;c.stroke();
+      }
+      inkWater=new T.MeshBasicMaterial({map:new T.CanvasTexture(sheet),transparent:true,depthWrite:false});
+    }
+    const surface=mark('circle',[1,64],ink,o.x,o.z,.09);
+    surface.material=inkWater;surface.rotation.set(-pi/2,0,now*.24);surface.scale.setScalar(o.r);
+    ring(o,o.r,0xff91cf,pi*.53,.12).rotation.z=-now;
+    if(host.quality==='low')return;
+    for(let i=0;i<6;i++){
+      const a=i*2.4-now*.8,d=o.r*(.84+.09*Math.sin(now*3+i));
+      const drop=mark('oct',[1],0xde88ef,o.x+d*Math.sin(a),o.z+d*Math.cos(a),.13+.37*Math.abs(Math.sin(now*2+i)),.77);
+      drop.scale.set(.055,.13,.055);drop.rotation.z=.6*Math.sin(a);
+    }
+  }
+  function draw(r){
+    const p=host.player,now=r.time;
+    for(const pool of pools.values())pool.used=0;
+    for(const [i,o] of leaves.entries()){
+      o.visible=host.quality!=='low';o.rotation.set(i,now+i,now);o.position.y=10-(now+i*1.6)%10;
+      if(r.room==='hall'&&i<10){o.position.x=0;o.position.z=(now+i)%11;o.position.y=.35;}
+    }
+    if(keeper)keeperPose(now,0,0,0);
+    if(water)water.position.y=-5*((host.game.boss?.phase||1)-1);
+    if(clapper)clapper.rotation.z=Math.max(0,2.4-r.stats.songs*.8);
+    mapBase(r);
+    const k=mapRadius/r.radius;
+    function dot(q,color,size,outline=false){
+      map.beginPath();map.arc(q.x*k,q.z*k,size,0,tau);map.lineWidth=outline?3:2;
+      map.strokeStyle=outline?color:'#10192f';map.stroke();
+      if(!outline){map.fillStyle=color;map.fill();}
+    }
+    if(r.entry)line({x:-6,z:r.line},{x:6,z:r.line},gold,.18);
+    for(const door of r.doors){
+      dot(door,'#ffe09a',1.65*k,true);ring(door,1.65,gold);
+      mark('oct',[1],gold,door.x,door.z,1.5+Math.sin(now*3)*.2).scale.set(.26,.58,.26);
+    }
+    for(const [i,s] of r.stones.entries()){ring(s,1.95,i<r.puzzle?mint:gold);dot(s,i===r.puzzle?'#ffde75':'#9a92b8',8);}
+    for(const pool of r.pools){
+      waterSurface(pool,now);dot(pool,'#241231',pool.r*k);dot(pool,'#ff95da',pool.r*k,true);
+    }
+    for(const m of r.moons){
+      const on=r.song?.safe.includes(m);
+      const rune=on?mint:r.room==='hall'&&!r.done.west&&!r.done.east?0x445678:0x8296ac;
+      ring(m,3,rune);ring(m,1.3,rune,pi*1.45).rotation.z=1.1;
+      if(on){
+        const glow=mark('circle',[1,48],mint,m.x,m.z,.06,.27);
+        glow.rotation.x=-pi/2;glow.scale.setScalar(3);
+        ring(m,3*r.song.left/r.song.dur,mint,tau,.1);dot(m,'#63ffda',3*k,true);
+        if(host.game.boss)line(host.game.boss,m,mint,.046,.13,.55);
+      }
+    }
+    for(const e of host.game.enemies){
+      dot(e,e.kind==='pin'?'#eba4ff':'#ff796c',e.kind==='pin'?9:e.boss?8:5);
+      if(e.kind==='pin'&&r.drain){
+        const d=r.drain,c=d.left<=3?red:violet;
+        ring(e,1.4,c);ring(e,1.4*d.left/d.dur,c,tau,.1);
+        if(host.game.boss)line(host.game.boss,e,violet,.085,1.32,.77);
+      }
+      if(e.solo){
+        dot(e,'#ff315d',10,true);
+        mark('cone',[.19,.36,4],0xff315d,e.x,e.z,e.h+.97).rotation.x=pi;
+      }
+      if(e.lightUntil>now)ring(e,e.r+.23,0xffef9c,pi*1.55,.11).rotation.z=now*2;
+      if(e===r.focus)mark('oct',[.22],gold,e.x,e.z,e.h+.98);
+      if(e.pin&&!e.pin.dead){ring(e,1,violet,pi*1.55);line(e,e.pin,violet,.13,.28);}
+      if(e.kind==='shield' && !(e.open>0))ring(e,1.2,gold,pi).rotation.z=e.face-pi;
+      const w=e.warn;if(!w)continue;
+      if(w.kind==='heal')line(e,w.target,violet,.14,1);
+      else if(w.kind==='echo')ring(w,2.6,red);
+      else if(w.kind==='slash'){
+        const fan=mark('ring',[0,1,32,0,2*w.half],red,e.x,e.z,.08,.5);fan.rotation.set(-pi/2,0,w.a-pi/2-w.half);fan.scale.setScalar(w.len);
+      }else for(const a of w.angles){
+        const q={x:e.x+Math.sin(a)*w.len,z:e.z+Math.cos(a)*w.len};
+        line(e,q,red,w.width*2,.09,.46);line(e,q,red,.08,.12);
+      }
+    }
+    if(r.flower){
+      const {target,goal,rim,left,dur}=r.flower,center={x:0,z:0};
+      const outside=Math.hypot(target.x,target.z)>=rim;
+      const color=outside?gold:0xf889dc;
+      // Draw the boundary just outside the threshold, so crossing the line is always enough.
+      const boundary=mark('ring',[rim,rim+.18,96],gold,0,0,.09);
+      boundary.rotation.x=-pi/2;
+      ring(target,2.8,0xf889dc);ring(target,2.8*left/dur,color,tau,.12);
+      mark('oct',[1],color,target.x,target.z,3.15+.12*Math.sin(now*5)).scale.set(.24,.49,.24);
+      dot(center,'#ffdc83',rim*k,true);dot(target,'#ff85df',2.8*k,true);
+      if(target===p&&!outside){
+        line(p,goal,gold,.1,.14,.85);ring(goal,1.1,gold);dot(goal,'#ffdc83',6);
+      }
+    }
+    if(!p.dead)partyEffects(p,now);
+    for(const b of r.bones){ring(b,.86,violet);line(b,b.pin,violet);for(let i=0;i<4;i++)mark('oct',[.28],ivory,b.x+Math.sin(i)*.36,b.z+Math.cos(i)*.36,.22);}
+    for(const n of r.party){
+      const color=n.id==='knight'?gold:mint;
+      dot(n,n.dead?'#968aa7':n.id==='knight'?'#ffd859':'#8af6ff',5);ring(n,.71,n.dead?gold:color);
+      if(!n.dead)partyEffects(n,now);
+    }
+    map.translate(p.x*k,p.z*k);map.rotate(-p.face);
+    map.beginPath();map.moveTo(0,11);map.lineTo(-8,-8);map.lineTo(0,-5);map.lineTo(8,-8);map.closePath();
+    map.strokeStyle='#09172d';map.lineWidth=4;map.stroke();map.fillStyle='#fff';map.fill();
+    map.restore();
+    for(const pool of pools.values())for(let i=pool.used;i<pool.items.length;i++)pool.items[i].visible=false;
+  }
+  const hand=new T.Vector3(),toward=new T.Vector3(),up=new T.Vector3(0,1,0);
+  function keeperPose(time,turn,salute,release){
+    // Left hand tends the halyard. The right hand crosses the breast only when named.
+    const k=keeper,sway=Math.sin(time*2.1);
+    k.root.rotation.y=.95-.83*turn;
+    k.head.rotation.set(-.13+.045*sway+.31*salute,-.25*turn,0);
+    k.armL.rotation.set(-.72+.18*release+.024*sway,0,.12);
+    k.foreL.rotation.x=-1.32+.69*release;
+    k.armR.rotation.set(-.14-.77*salute,.38*salute,-.11+.53*salute);
+    k.foreR.rotation.set(-.29-1.16*salute,0,1.24*salute);
+    k.handL.getWorldPosition(hand);
+    toward.set(3.87,5.98,flag.position.z).sub(hand);
+    rope.position.copy(hand).addScaledVector(toward,.5);
+    rope.scale.y=toward.length();rope.quaternion.setFromUnitVectors(up,toward.normalize());
+    rope.visible=release<.08;
+  }
+  function ending(time,named){
+    const ease=T.MathUtils.smoothstep;
+    const turn=named?ease(time,4,4.65):0;
+    const salute=turn*(1-ease(time,5.15,5.72));
+    flag.position.y=4.65-3.35*ease(time,named?4.85:4,6.35);
+    const release=ease(time,6.18,7.32);
+    keeper.root.position.y=release*1.6;keeper.root.scale.setScalar(1-release);
+    keeperPose(time,turn,salute,release);
+    gift.visible=release>0;
+    gift.position.set(3.2,1.9+Math.sin(time*3)*.06,-11.8);
+    gift.rotation.y=pi+.16+.28*Math.sin(time*3);gift.scale.setScalar(1.7*release);
+    for(const [i,leaf] of leaves.entries()){
+      const a=i*2.4+time;
+      leaf.position.set(3.2+Math.cos(a)*(.45+release),.2+(time*.62+i*.28)%3.6,-12+Math.sin(a)*.57);
+      leaf.scale.setScalar(.7*T.MathUtils.smoothstep(time,4.5,6.7));leaf.rotation.y=a;
+    }
+    const close=ease(time,1,5.25);
+    foliage.scale.y=Math.min(1,.55+time*.06);
+    camera.position.set(5-close*1.15,3.8-close*1.95,1-close*7.3);
+    camera.lookAt(3.45,1.9-close*1.02,-11.9);
+  }
+  return {build,draw,leave,ending,backdrop,preview,portrait,portraitBoss};
+};

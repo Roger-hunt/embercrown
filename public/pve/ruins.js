@@ -1,0 +1,1286 @@
+'use strict';
+window.MoonRuins = function (h) {
+  const {game:g,ctl,$,t,BOONS,CLASSES,scene,show,tone}=h;
+  const {lines,journal}=window.MoonStory;
+  const line=id=>t(...lines[id]);
+  const makeModel=window.MoonModels(h);
+  const companion=id=>id==='priest'?makeModel(id):h.makeRig(id,false);
+  const panel=$('ruinsPanel'),card=panel.firstElementChild;
+  const SAVE='ec_ruins_v1', COLLECTION='ec_ruins_collection_v1';
+  const tiers=[
+    {title:['普通','Normal'],hp:1,damage:1},
+    {title:['英雄','Heroic'],hp:1.12,damage:1.1},
+    {title:['史诗','Epic'],hp:1.25,damage:1.2},
+    {title:['传说','Legendary'],hp:1.4,damage:1.3}
+  ];
+  const cycles=[['一周目','Cycle I'],['二周目','Cycle II'],['三周目','Cycle III'],['无尽竞技场','Endless']];
+  const cycleName=i=>t(...cycles[i]);
+  const tierName=i=>t(...tiers[i??0].title);
+  let difficulty=0,selectedCycle=null;
+  function clearedWave(){
+    const n=read('embercrown-best-cleared');
+    return Number.isSafeInteger(n)&&n>0?n:0;
+  }
+  const passed=(c,i)=>Object.keys(CLASSES).some(cls=>Number.isFinite(c.records[i]?.[cls])&&c.records[i][cls]>0);
+  // Pre-cycle characters keep every difficulty they had already opened.
+  function path(c=collection()){
+    const j=GearStash.journey();
+    const highest=passed(c,2)||passed(c,3)?3:passed(c,1)?2:passed(c,0)?1:0;
+    const open=i=>i<=j.legacyTier||i<highest||(i===highest&&(i===3||j.waves[i]>=15));
+    return {...j,highest,open,cycle:Math.min(selectedCycle??highest,highest)};
+  }
+  function objective(i,j,cls){
+    if(i===3)return t('个人最佳 · ','Best · ')+(j.endless[cls]||0)+t(' 波',' waves');
+    return (j.open(i)?'✓ ':j.waves[i]+'/15  →  ')+tierName(i)+t('眠月遗迹',' Moonfall');
+  }
+  function syncPath(){
+    const j=path();
+    $('cycleButton').textContent=cycleName(j.cycle)+'   ·   '+objective(j.cycle,j,h.cls)+'   ›';
+    $('btnStart').textContent=j.cycle===3?t('无尽挑战','Endless'):t('单人闯关','Solo Waves');
+  }
+  function chooseCycle(){
+    const j=path();
+    $('menu').inert=true;
+    dialog(t('竞技场征途','Arena journey'),t('每周目 15 波，通关对应副本后开启下一程。装备继承，祝福重选。','Clear 15 waves and the matching dungeon. Keep gear and pick new blessings.'));
+    card.querySelector('small').textContent='◆  E M B E R C R O W N  ◆';
+    const list=add(card,'div','');list.className='ruinsTiers';
+    function close(){show('ruinsPanel',false);$('menu').inert=false;syncPath();$('cycleButton').focus();}
+    cycles.forEach((_,i)=>{
+      const btn=button('cycle-'+i,'',()=>{selectedCycle=i;close();},list);
+      btn.classList.add('ruins-tier');btn.disabled=i>j.highest;btn.setAttribute('aria-pressed',i===j.cycle);
+      add(btn,'b',cycleName(i));
+      add(btn,'span',btn.disabled?t('通关','Beat ')+tierName(i-1)+t('副本',' Moonfall'):objective(i,j,h.cls));
+      add(btn,'em',t(...[
+        ['白昼 · 基础装备','Daylight · Starter gear'],['黄昏 · 紫色套装','Dusk · Epic sets'],
+        ['血月 · 传说装备','Blood moon · Legendary gear'],['仅竞技场 · 挑战个人纪录','Arena only · Set a record']
+      ][i]));
+    });
+    button('ruinsBack',t('返回','Back'),close);
+    $('cycle-'+j.cycle).focus();
+  }
+  $('cycleButton').onclick=chooseCycle;
+  function waveNotice(wave){
+    if(g.cycle===3||g.cycle==null)return '';
+    return wave===15?t('征途完成 · ','Arena cleared · ')+tierName(g.cycle)+t('眠月遗迹',' Moonfall'):
+      wave===10?t('再清 5 波挑战','5 waves to ')+tierName(g.cycle)+t('副本',' Moonfall'):'';
+  }
+  function finishArena(retry){
+    if(retry){
+      dialog(t('进度未保存','Could not save'),t('请检查浏览器存储空间。重试成功后将开放副本。','Check browser storage and retry to unlock the dungeon.'));
+      button('retryBank',t('重试保存','Retry save'),retry,card,true);
+      button('ruinsBack',t('放弃本波奖励并返回','Leave without saving'),h.toMenu);
+      return;
+    }
+    const i=g.cycle;
+    dialog(cycleName(i)+t(' · 竞技场凯旋',' · Arena cleared'),t('装备已入库。进入眠月遗迹，重新选择祝福。','Gear banked. Choose new blessings in Moonfall.'));
+    card.querySelector('small').textContent='◆  15 / 15  ◆';
+    add(card,'p',t('持有余烬碎片 · ','Ember balance · ')+GearStash.embers());
+    button('journeyDungeon',t('前往','Enter ')+tierName(i)+t('眠月遗迹',' Moonfall'),()=>{h.toMenu();openLobby(i);},card,true);
+    button('ruinsBack',t('返回主菜单','Main menu'),h.toMenu);
+  }
+  const rooms={gate:['落叶城门','Fallen Gate'],court:['白枝卫庭','Whitebough Court'],hall:['沉星回廊','Starfall Hall'],
+    west:['西庭','West Court'],east:['东庭','East Court'],grove:['无名碑林','Nameless Grove'],tower:['无声钟楼','Silent Belfry'],
+    stairs:['树心阶梯','Heartwood Steps'],well:['倒悬月井','Inverted Moonwell']};
+  const next={gate:'court',court:'hall',east:'hall',west:'hall',tower:'stairs',stairs:'well'};
+  const jobs={knight:['洛铎 · 守卫','Lodor · Guard'],ranger:['弥叶 · 游侠','Miya · Ranger'],
+    mage:['星澜 · 法师','Stella · Mage'],priest:['泠纱 · 医者','Lingsha · Healer']};
+  // Roll once for the preview. Class changes and wardrobe toggles must not reroll it.
+  const rollPartner=()=>crypto.getRandomValues(new Uint8Array(1))[0]&1?'mage':'ranger';
+  let partner=rollPartner();
+  const team=(cls,damageDealer)=>[cls==='knight'&&damageDealer==='mage'?'mage':cls==='knight'?'ranger':'knight','priest'];
+  const name=id=>t(...rooms[id]),label=cls=>h.clsText(CLASSES[cls]).tag;
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), angle=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
+  // Fixed world positions. Rotate the scenery into each encounter's local
+  // coordinates so combat, spawn points and the gold entry line stay aligned.
+  const platforms={
+    gate:{x:-58,z:58,y:0},court:{x:-29,z:29,y:1,from:'gate',radius:13},
+    hall:{x:0,z:0,y:2,from:'court'},west:{x:-41,z:0,y:3,from:'hall'},
+    east:{x:41,z:0,y:3,from:'hall'},grove:{x:0,z:41,y:1,from:'hall'},
+    tower:{x:0,z:-41,y:4,from:'hall'},stairs:{x:0,z:-82,y:5,from:'tower'},
+    well:{x:0,z:-123,y:9,from:'stairs',radius:15}
+  };
+  function layout(room){
+    const center=platforms[room];
+    const yaw=room==='hall'?0:room==='gate'?angle(platforms.court,center):angle(center,platforms[center.from]);
+    const sites={};
+    for(const [id,o] of Object.entries(platforms)){
+      const a=angle(center,o)-yaw,d=dist(center,o);
+      sites[id]={id,a,d,x:d*Math.sin(a),z:d*Math.cos(a),y:o.y-center.y,radius:o.radius||14,from:o.from,
+        linked:o.from===room||center.from===id};
+    }
+    return {yaw,sites,links:Object.values(sites).filter(o=>o.linked)};
+  }
+  const stage=window.MoonStage(h,companion,makeModel);
+  const closest=(a,list)=>list.reduce((best,b)=>!best||dist(a,b)<dist(a,best)?b:best,null);
+  const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+  const pins=()=>g.enemies.filter(e=>e.kind==='pin');
+  const living=()=>[p,...r.party].filter(n=>!n.dead);
+  let r,p,checkpoint,film,selection,dawn=false,storageWarning=false;
+  function read(key){
+    try{return JSON.parse(localStorage.getItem(key));}catch{return {broken:true};}
+  }
+  function collection(){
+    let c=read(COLLECTION);
+    if(c?.v!==1||!c.best||typeof c.best!=='object')c={v:1,best:{}};
+    if(!Array.isArray(c.records))c.records=[c.best];
+    const last=c.last;
+    if(last&&(!Object.hasOwn(CLASSES,last.cls)||!last.stats||!Number.isFinite(last.time)||!validTier(last.difficulty)))delete c.last;
+    return c;
+  }
+  function validTier(i){return i===undefined||Number.isInteger(i)&&i>=0&&i<tiers.length;}
+  function migrate(solo,claims){
+    // A completed wave receipt is evidence even after its checkpoint is gone.
+    // The old "best" field also counts waves reached on defeat, so never use it here.
+    let best=clearedWave();
+    if(solo?.cleared===true&&Number.isSafeInteger(solo.wave))best=Math.max(best,solo.wave);
+    for(const wave of Object.values(claims))if(Number.isSafeInteger(wave))best=Math.max(best,wave);
+    if(best>clearedWave())localStorage.setItem('embercrown-best-cleared',best);
+    const old=read(SAVE);
+    if(valid(old))GearStash.migrate('ruins',old);
+    const c=collection();
+    const legacy=best>0||valid(old)||(solo&&solo.cycle==null)||c.last||Object.keys(c.best).length;
+    if(legacy){
+      const tier=best>=30&&passed(c,2)?3:best>=20&&passed(c,1)?2:best>=10?1:0;
+      GearStash.migrateJourney(best,Math.max(tier,valid(old)?old.difficulty||0:0));
+    }
+    if(c.last&&!c.last.reward)GearStash.finishRuins(c);
+    GearStash.migrateStyles(c.records);
+  }
+  function valid(d){
+    return d?.v===1&&validTier(d.difficulty)&&Object.hasOwn(CLASSES,d.cls)&&Object.hasOwn(rooms,d.room)&&d.done&&typeof d.done==='object'&&
+      Number.isFinite(d.time)&&Number.isInteger(d.seed)&&Number.isInteger(d.puzzle)&&d.puzzle>=0&&d.puzzle<=3&&Array.isArray(d.boons)&&d.boons.length<=2&&d.boons.every(i=>Number.isInteger(i)&&BOONS[i]&&!BOONS[i].instant)&&
+      (!d.pending||Array.isArray(d.pending)&&d.pending.length===3&&d.pending.every(i=>Number.isInteger(i)&&BOONS[i]))&&
+      Array.isArray(d.party)&&d.party.length===2&&d.party.every(n=>Number.isFinite(n?.hp))&&d.stats&&Array.isArray(d.stats.fights)&&
+      Number.isFinite(d.hp)&&d.hp>0&&Number.isFinite(d.res)&&d.cds&&d.cdMax&&['atk','q','e','u','dodge'].every(k=>Number.isFinite(d.cds[k])&&Number.isFinite(d.cdMax[k]))&&d.gear&&Array.isArray(d.gear.bag);
+  }
+  // Only copy serializable state. The immutable JSON snapshot also handles retries when storage is disabled.
+  function save(){
+    if(!r||r.combat||r.finished||r.song||!p||p.dead)return;
+    const {cls,seed,room,done,time,stats,pending,dawn,puzzle}=r;
+    const {hp,res,cds,cdMax,gear,calm}=p;
+    const data={v:1,runId:r.runId,difficulty:r.difficulty,cls,seed,room,done,time,stats,pending,dawn,puzzle,hp,res,cds,cdMax,gear,calm,
+      boons:p.boons.flatMap(b=>Array(b.count).fill(BOONS.indexOf(b.boon))),
+      partner:r.party[0].id,party:r.party.map(({hp,res,healCD,wardCD,tauntCD,lightCD})=>({hp,res,healCD,wardCD,tauntCD,lightCD}))};
+    checkpoint=JSON.stringify(data);
+    try{const payout=GearStash.save('ruins',data,r.rewards);r.rewards=null;return payout;}
+    catch{storageWarning=true;h.showErr(t('无法写入本地存档','Local save unavailable'));}
+  }
+  function add(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;}
+  function dialog(title,desc){
+    card.replaceChildren();show('ruinsPanel',true);panel.classList.remove('film','roster','report','journal');card.scrollTop=0;
+    add(card,'small','☽   ·   P V E   /   '+t('眠月遗迹','MOONFALL RUINS')).className='ruins-eyebrow';
+    add(card,'h2',title).id='ruinsTitle';$('ruinsTitle').classList.add('ruins-title');
+    add(card,'p',desc).className='ruins-intro';
+  }
+  function button(id,title,click,parent=card,primary=false){
+    const el=add(parent,'button',title);el.id=id;el.className=primary?'go mint primary':'go alt';el.onclick=click;
+    if(primary)el.focus({preventScroll:true});return el;
+  }
+  function back(){if(standalone){location.href='index.html';return;}if(r)leave();else{film=null;stage.leave();}h.restoreMenu();show('ruinsPanel',false);show('menu',true);$('menu').inert=false;$('btnRuins').focus();}
+  function chooseTier(){
+    const c=collection(),j=path(c);
+    dialog(t('选择难度','Difficulty'),cycleName(j.highest)+'  /  '+label(selection));
+    const list=add(card,'div','');list.className='ruinsTiers';
+    tiers.forEach(({hp,damage},i)=>{
+      const btn=button('ruinsTier'+i,'',()=>{difficulty=i;lobby();$('ruinsDifficulty').focus();},list);
+      btn.classList.add('ruins-tier');
+      btn.disabled=!j.open(i);btn.setAttribute('aria-pressed',difficulty===i);
+      add(btn,'b',tierName(i));
+      const best=c.records[i]?.[selection];
+      const status=btn.disabled?t('未解锁','Locked'):best?t('最快 ','Best ')+clock(best):t('已解锁','Open');
+      add(btn,'span',status);
+      const goal=i===3?t('通关史诗副本','Beat Epic Moonfall'):cycleName(i)+t(' · 清完 15 波',' · Clear 15 waves');
+      add(btn,'em',btn.disabled?goal:'✓ '+tierName(i)+t('眠月遗迹',' Moonfall'));
+      if(i===3)add(btn,'em',best?t('✓ 蚀月守誓已收藏','✓ Eclipse Oath collected'):t('职业首通 · 蚀月守誓全套幻化','First class clear · Eclipse Oath outfit')).className='eclipse-reward';
+      if(i)add(btn,'em',t('敌人生命 ','Enemy HP ')+Math.round(hp*100)+'%  ·  '+t('攻击 ','Attack ')+Math.round(damage*100)+'%  ·  '+t('基础掉落 +','Base loot +')+i);
+    });
+    button('ruinsBack',t('返回选队','Party selection'),lobby);
+    $('ruinsTier'+difficulty).focus();
+  }
+  function openJournal(){
+    dialog(t('遗迹手册','Field journal'),'');
+    panel.classList.add('journal');
+    const title=$('ruinsTitle'),lore=card.querySelector('.ruins-intro');
+    const nav=add(card,'nav','');nav.setAttribute('aria-label',t('手册章节','Chapters'));
+    card.insertBefore(nav,title);
+    const epithet=add(card,'div','');epithet.className='journal-epithet';card.insertBefore(epithet,lore);
+    const clues=add(card,'dl','');
+    const tabs=new Map();
+    function page(id){
+      const entry=journal[id];
+      for(const [key,tab] of tabs)tab.setAttribute('aria-pressed',key===id);
+      title.textContent=t(...entry.title);epithet.textContent=t(...entry.epithet);
+      lore.textContent=t(...entry.lore);clues.replaceChildren();
+      for(const [name,desc] of entry.clues){
+        add(clues,'dt',t(...name));add(clues,'dd',t(...desc));
+      }
+      stage.portraitBoss(id==='gate'?null:id);
+      card.scrollTop=0;
+    }
+    for(const [id,zh,en] of [['gate','王城','City'],['captain','卫队长','Captain'],['singer','咏者','Cantor'],['seraya','瑟芮娅','Seraya']]){
+      tabs.set(id,button('journal-'+id,t(zh,en),()=>page(id),nav));
+    }
+    button('ruinsBack',t('返回选队','Back to party'),()=>{lobby();$('ruinsJournal').focus();});
+    page('gate');tabs.get('gate').focus({preventScroll:true});
+  }
+  function lobby(){
+    const old=read(SAVE),c=collection(),resume=valid(old)&&old.seed!==c.last?.seed;
+    warm('gate');
+    if(resume){
+      if(old.pending)warm(old.room==='court'?'courtClear':'towerClear');
+      else if(old.room==='hall')warm('hall','whole');
+      else if(intros.includes(old.room))warm(old.room);
+    }
+    if(c.last)warm('farewell',c.last.named?'named':'unnamed');
+    $('menu').inert=true;show('menu',false);
+    dialog(t('眠月遗迹','Moonfall Ruins'),line('intro'));
+    const squad=team(selection,partner);
+    panel.classList.add('roster');stage.preview([selection,...squad],dawn,resume?old.difficulty:difficulty);
+    const top=card.querySelector('.ruins-eyebrow');
+    button('ruinsJournal',t('遗迹手册','Field journal'),openJournal,top);
+    if(resume)button('ruinsContinue',t('继续副本','Continue')+' · '+tierName(old.difficulty)+' · '+label(old.cls)+' / '+name(old.room),()=>start(old),card,true).classList.add('ruins-continue');
+    else if(old&&!valid(old))add(card,'p',t('副本进度损坏，请重新开始。','Damaged checkpoint. Start a new expedition.'));
+    const row=add(card,'div','');row.className='ruinsClasses';
+    for(const cls of Object.keys(CLASSES)){
+      const btn=button('ruins-'+cls,label(cls),()=>{selection=cls;lobby();$('ruins-'+cls).focus();},row);
+      btn.classList.add('hero-row','ruins-class');
+      btn.setAttribute('aria-pressed',selection===cls);
+    }
+    add(card,'p',squad.map(k=>t(...jobs[k])).join('   /   ')).className='ruins-team';
+    add(card,'p',selection==='knight'?
+      t('你负责拉怪。破釜沉舟同时嘲讽 7 米内的敌人。','You are the tank. Last Stand also taunts enemies within 7 m.'):
+      t('等洛铎拉稳首领，和泠纱站在首领背后，避开顺劈。','Let Lodor turn the boss away. Stand with Lingsha behind it to avoid cleaves.')).className='ruins-tactics';
+    const j=path(c);
+    const bestTier=tiers.findLastIndex((_,i)=>j.open(i));
+    const picker=button('ruinsDifficulty',t('难度 · ','Difficulty · ')+tierName(difficulty)+'  ›',chooseTier);
+    picker.classList.add('ruins-difficulty');
+    add(picker,'span',bestTier<0?t('一周目清完 15 波','Clear Cycle I · 15 waves'):t('可选至','Up to ')+tierName(bestTier));
+    if(difficulty===3)add(picker,'span',c.records[3]?.[selection]?t('✓ 蚀月守誓','✓ Eclipse Oath'):t('首通 · 蚀月守誓','First clear · Eclipse Oath')).className='eclipse-reward';
+    const launch=button('ruinsStart',j.open(difficulty)?t('开始新副本','New expedition'):t('尚未解锁 · 查看条件','Locked · Requirements'),()=>{
+      if(!j.open(difficulty))return chooseTier();
+      if(!resume)return start();
+      dialog(t('覆盖副本进度？','Replace checkpoint?'),label(old.cls)+' · '+name(old.room));
+      button('ruinsBack',t('保留进度','Keep checkpoint'),lobby,card,true);
+      button('ruinsReplace',t('覆盖并开始','Replace and start'),()=>start());
+    },card,!resume);launch.classList.add('ruins-start');
+    if(c.last)button('ruinsDawn',(dawn?'◆ ':'◇ ')+t('副本外观 · 初晓','Dawn look · PvE'),()=>{dawn=!dawn;lobby();}).classList.add('ruins-dawn');
+    if(c.last)button('ruinsReplay',t('回看结局与奖励','Ending & loot'),()=>playFilm(c.last,true)).classList.add('ruins-replay');
+    button('ruinsBack',t('返回','Back'),back).classList.add('ruins-back');
+  }
+  const standalone=document.documentElement.classList.contains('pve');
+  function openLobby(preferred){
+    const j=path();
+    difficulty=preferred??Math.max(0,tiers.findLastIndex((_,i)=>j.open(i)));
+    selection=h.cls;h.openDungeon();lobby();
+  }
+  $('btnRuins').onclick=()=>openLobby();
+  function ready(){
+    if(!standalone||!h.ready||g.state!=='login')return;
+    document.title=t('眠月遗迹 · 烬冠竞技场','Moonfall Ruins · Embercrown');
+    const cls=new URLSearchParams(location.search).get('class');
+    selection=Object.hasOwn(CLASSES,cls)?cls:h.cls;
+    const j=path();
+    difficulty=Math.max(0,tiers.findLastIndex((_,i)=>j.open(i)));
+    h.openDungeon();lobby();
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&r&&g.state==='playing')h.togglePause();});
+  function start(data){
+    h.enter();$('menu').inert=false;
+    if(!data&&!path().open(difficulty))return chooseTier();
+    const run=data||{cls:selection,dawn,difficulty,runId:RunGear.newId(),seed:crypto.getRandomValues(new Uint32Array(1))[0],room:'gate',time:0,boons:[],done:{},puzzle:0,
+      stats:{player:0,npc:0,songs:0,pins:0,rescues:0,fights:[]}};
+    run.difficulty??=0;
+    const savedParty=run.party;
+    h.mount(run);r=run;p=h.player;r.collide=collide;r.taunt=taunt;
+    if(data)Object.assign(p,{hp:Math.min(p.maxHp,data.hp),res:data.res,calm:data.calm,cds:data.cds,cdMax:data.cdMax});
+    r.party=team(r.cls,data?data.partner:partner).map((id,i)=>{
+      const rig=companion(id),maxHp=id==='knight'?325:170;
+      const resource=CLASSES[id]?.res||'mana',saved=savedParty?.[i];
+      const res=Number.isFinite(saved?.res)?Math.min(100,Math.max(0,saved.res)):h.RES[resource].start;
+      scene.add(rig.root);
+      return {maxHp,hp:maxHp,healCD:0,wardCD:0,tauntCD:0,lightCD:0,inv:0,cd:0,...saved,resource,res,
+        id,rig,root:rig.root,r:.44,style:id==='priest'?'cast':CLASSES[id].style,seed:i,atkDur:.32,walk:0,atkT:0,windK:0};
+    });
+    $('ruinsParty').replaceChildren();show('ruinsParty',true);
+    for(const n of r.party)n.frame=partyFrame(n);
+    enter(run.room);
+    if(run.pending)h.openUpgrade(run.pending);
+    if(!data){h.noise(1.9,.11,600,1,'bandpass',200,.4);tone(340,.19,'triangle',.09);}
+  }
+  function leave(){
+    h.stopDialogue();
+    for(const n of r.party)scene.remove(n.root);
+    stage.leave();show('ruinsHUD',false);show('ruinsParty',false);show('ruinsPanel',false);$('menu').inert=false;
+    g.ruins=r=p=film=null;
+  }
+  // Stable script IDs select the English recording independently of subtitle language.
+  const intros=['gate','court','tower','stairs','well'];
+  const voice=id=>'assets/voice/en/'+id+'.mp3';
+  function warm(...ids){
+    for(const id of ids)h.prepareVoice(voice(id));
+  }
+  function say(text,extra='',id){
+    if(r.recent[text]>r.time)return;
+    if(id)h.playDialogue(voice(id));
+    r.recent[text]=r.time+5;r.message=text+extra;r.until=r.time+4;
+  }
+  function speak(id,extra=''){say(line(id),extra,id);}
+  function doors(){
+    const d=r.done,R=r.radius-2;r.doors=[];
+    const door=to=>r.doors.push({to,...offset({x:0,z:0},r.layout.sites[to].a,R)});
+    if(r.room==='hall'){
+      if(!d.west)door('west');
+      if(!d.east)door('east');
+      if(!d.grove)door('grove');
+      if(d.west&&d.east){r.doors.push({to:'lesson',x:0,z:-3});if(d.lesson)door('tower');}
+    }else if(r.room==='grove')door('hall');
+    else if(d[r.room]&&next[r.room])door(next[r.room]);
+  }
+  function enter(room){
+    h.stopDialogue();
+    h.resetFight();h.clearInputs();
+    const previous=r.room,plan=layout(room),radius=plan.sites[room].radius;
+    const hub=room==='hall'||room==='grove';
+    Object.assign(r,{room,layout:plan,radius,line:radius-5,entry:!hub&&!r.done[room],combat:false,elapsed:0,recent:{},until:0,
+      bones:[],pools:[],song:null,drain:null,flower:null,lastMarked:null,manual:null,focus:null,second:false,grace:0,down:0,reviving:null,rescued:false,progress:0,
+      moons:['hall','tower','well'].includes(room)?[0,1,2].map(i=>({x:7*Math.sin(i*2*Math.PI/3),z:7*Math.cos(i*2*Math.PI/3)})):[],
+      stones:room==='grove'?[{x:-6,z:0},{x:6,z:0},{x:0,z:-7}]:[]});
+    doors();stage.build(r);
+    const arrival=room==='hall'?(plan.links.find(o=>o.id===previous)||plan.sites.court).a:0;
+    const spawn=offset({x:0,z:0},arrival,room==='hall'?8:room==='grove'?5:radius-2.7);
+    const face=room==='hall'&&arrival===plan.sites.court.a?Math.PI:arrival+Math.PI;
+    Object.assign(p,{...spawn,y:0,air:false,kx:0,kz:0,vy:0,face});
+    p.root.position.set(p.x,0,p.z);h.position();r.autoPitch=ctl.pitch;
+    r.party.forEach((n,i)=>{
+      const pos=offset(offset(p,arrival,1),arrival+Math.PI/2,i?-1.7:1.7);
+      Object.assign(n,{...pos,raised:false,ward:0,face:p.face,evade:null,spell:null,cast:null,windK:0,blockUntil:0});
+      n.root.position.set(n.x,0,n.z);
+    });
+    // Warm the next cues while exploring, without loading the dungeon in arena matches.
+    if(room==='gate')warm('pin','court');
+    if(room==='court')warm('pin','rise','courtClear','hall');
+    if(room==='hall')warm('iwen','whole','song','tower');
+    if(room==='tower')warm('song','towerClear','stairs');
+    if(room==='stairs')warm('well');
+    if(room==='well')warm('pin','twins','last','song','farewell',r.done.grove?'named':'unnamed');
+    if(!r.pending&&intros.includes(room))speak(room);
+    if(room==='hall'&&!r.done.lesson){
+      const pieces=Number(!!r.done.west)+Number(!!r.done.east);
+      if(pieces===1)say(line('half'));else speak(pieces?'whole':'hall');
+    }
+    save();hud();stage.draw(r);
+  }
+  function reward(id){
+    const heroic=r.difficulty>=1,epic=r.difficulty>=2;
+    const item={
+      gate:['weapon',3,'frost'],court:['armor',heroic?6:5,'jade'],
+      west:epic?['headwear',7,'dawn']:['headwear',3+r.seed%3,'skeleton'],
+      east:['weapon',4+r.seed%2,'dawn'],grove:['cape',5,'jade'],tower:['weapon',7,heroic?'frost':'lich']
+    }[id];
+    if(!item)return;
+    const [slot,rank,style]=item;
+    const result=RunGear.receive(p.gear,{slot,rank:Math.min(9,rank+r.difficulty),style,special:'execution',source:'ruins:'+id},true);
+    if(!result)return;
+    r.rewards=[result.item];
+    if(result.stored){h.syncBagBadge();tone(988,.6,'sine');}
+    const label=result.stored?t('已收取 · ','Looted · '):t('已保留更强或同级装备 · ','Equal or better item kept · ');
+    const message=label+RunGear.name(r.cls,result.item,t);
+    say(message);
+    return message;
+  }
+  function upgrade(picks){
+    r.pending=picks.map(b=>BOONS.indexOf(b));
+    const id=r.room==='court'?'courtClear':'towerClear';
+    $('upSub').textContent=line(id);h.playDialogue(voice(id));
+    h.clearInputs();
+    const payout=save();
+    if(payout)$('upSub').textContent+=t(' · 余烬碎片 +',' · Embers +')+payout;
+  }
+  function chosen(){r.pending=null;h.clearInputs();save();}
+  function explore(dt){
+    if(r.song)return;
+    if(r.entry&&p.z<r.line){
+      save();r.entry=false;r.combat=true;r.started=r.time;r.before={...r.stats};
+      encounter();return;
+    }
+    if(r.room==='grove'&&!r.done.grove){
+      const i=r.stones.findIndex(s=>dist(p,s)<=1.95);
+      if(i!==r.standing){r.standing=i;r.progress=0;}
+      if(i>=0&&(r.progress+=dt)>=1){
+        if(i===r.puzzle){
+          tone(440+r.puzzle*110,.6,'sine');r.puzzle++;
+          if(r.puzzle===3){
+            r.done.grove=true;
+            const loot=reward('grove');
+            speak('iwen','  '+loot);
+          }
+          save();
+        }else if(i>r.puzzle)say(line('stones'));
+      }
+    }
+    const door=r.doors.find(d=>dist(p,d)<1.65);
+    if(!door){r.blocked=false;return;}
+    if(r.blocked)return;
+    if(door.to==='lesson'){r.blocked=true;sing(4,true);return;}
+    if(door.to==='tower'&&!r.done.grove){
+      g.state='ruinsChoice';h.clearInputs();r.blocked=true;
+      dialog(t('尚有一块无名碑','A name remains lost'),line('skip'));
+      function resume(){show('ruinsPanel',false);g.state='playing';h.clearInputs();}
+      button('ruinsBack',t('返回回廊','Stay in the hall'),resume,card,true);
+      button('ruinsSkip',t('进入钟楼','Enter belfry'),()=>{resume();enter('tower');});return;
+    }
+    r.blocked=false;enter(door.to);
+  }
+  // Display names, rig, health, speed, damage. Boss clocks never use the wave system.
+  const roster={
+    guard:['骷髅卫兵','Bone guard','skeleton',430,3.25,10],archer:['骷髅弓手','Bone archer','skeleton',345,3,10],
+    shield:['骷髅盾卫','Bone bulwark','skeleton',580,2.75,16],binder:['亡灵缚魂师','Soul binder','cultist',710,3,8],
+    ghost:['哀鸣幽魂','Wailing shade','cultist',520,3.6,11],hunter:['亡灵逐月者','Moon hunter','skeleton',950,4,17],
+    stalker:['索命影','Deathstalker','skeleton',185,4.85,12],
+    pin:['紫晶魂钉','Crystal soul pin','skeleton',405,0,0],captain:[...journal.captain.title,'skeleton',8200,3.45,15],
+    singer:[...journal.singer.title,'cultist',10500,2.35,19],seraya:[...journal.seraya.title,'cultist',14400,2.65,17]
+  };
+  function spawn(kind,x,z,pin=null,summon=false){
+    const [zh,en,model,baseHp,speed,baseDmg]=roster[kind],boss=['captain','singer','seraya'].includes(kind);
+    const tier=tiers[r.difficulty],hp=Math.round(baseHp*tier.hp),dmg=Math.round(baseDmg*tier.damage);
+    if(!boss&&kind!=='pin'&&g.enemies.filter(e=>!e.boss&&e.kind!=='pin').length+r.bones.length>=8)return;
+    const e=h.spawnEnemy(model,x,z,{rig:makeModel(kind)});
+    Object.assign(e,{kind,pin,summon,boss,hp,maxHp:hp,speed,dmg,cd:1,age:0,phase:1,threshold:0,threat:new Map(),
+      mass:boss||kind==='pin'?1e6:3,baseS:boss?1.7:1,h:boss?3.9:2.25,r:boss?1:.56,
+      solo:kind==='stalker',d:{...e.d,name:t(zh,en),ai:enemyAI},style:['guard','shield','hunter','stalker','captain'].includes(kind)?'melee':e.style,
+      songAt:8,swipeAt:7,fireAt:3,spikeAt:9,pinAt:8,flowerAt:12,stagger:0,
+      waveAt:2.5,waves:kind==='singer'?1:0});
+    if(boss){
+      g.boss=e;scene.remove(e.bar.g);e.bar=null;show('bossBar',true);
+      $('bossName').textContent=e.d.name;
+      add($('bossName'),'small',t(...journal[kind].epithet));
+    }
+    return e;
+  }
+  function encounter(){
+    switch(r.room){
+      case 'gate':for(const x of [-3,0,3])spawn('guard',x,-2);break;
+      case 'court':spawn('captain',0,-4);for(const x of [-3,3])spawn('guard',x,-2);break;
+      case 'west':for(const x of [-2,2])spawn('shield',x,-1);spawn('binder',0,-7);break;
+      case 'east':for(const x of [-4,4]){spawn('archer',x,-5);spawn('ghost',x,-1);}break;
+      case 'tower':spawn('singer',0,-2);break;
+      case 'stairs':spawn('hunter',-4,-5);break;
+      case 'well':spawn('seraya',0,-2);break;
+    }
+    if(['west','east','stairs'].includes(r.room)){
+      spawn('stalker',r.room==='east'?-6:6,3);
+      say(line('stalker'));
+    }
+  }
+  function reinforce(x,kinds,summon=true){
+    const pin=spawn('pin',x,-6);
+    kinds.forEach((k,i)=>spawn(k,x-1+i*2,-4,pin,summon));
+    // A pair of crystals shares one pulse. Breaking both cancels it, even on the last frame.
+    const dur=pins().length>1?14:10;
+    r.drain={left:dur,dur,percent:25};
+    speak(r.room==='well'&&g.boss?.phase===2?'twins':'pin');
+    tone(185,.7,'triangle',.11,640);
+  }
+  function priority(actor){
+    const reach=actor.def.id==='knight'?3.2:22;
+    const inRange=e=>dist(actor,e)<reach+(reach<5?e.r:0);
+    return g.enemies.find(e=>e.solo&&inRange(e))||closest(actor,pins().filter(inRange));
+  }
+  function damage(e,v,o){
+    const src=o.ally||p;
+    if(e.solo&&o.ally)return 0;
+    if(o.ally)v=o.amount;
+    if(e.kind==='shield'&&!(e.open>0)&&Math.cos(angle(e,src)-e.face)>0)v*=.3;
+    if(e.kind==='captain'&&pins().length)v*=.25;
+    if(e.kind==='seraya'&&e.phase===2)v*=1-.4*pins().length;
+    if(e.stagger>0)v*=1.25;
+    if(e.lightUntil>r.time)v*=1.08;
+    v=Math.max(1,Math.round(v));
+    if(e.kind==='seraya'&&e.phase<3){
+      const limit=e.maxHp*(e.phase===1?.7:.35);
+      if(e.hp-v<=limit){v=e.hp-limit;e.immune=true;e.transition=1.5;e.warn=null;e.windK=0;}
+    }
+    v=Math.min(e.hp,v);
+    r.stats[src===p?'player':'npc']+=v;
+    if(!e.solo){
+      const multiplier=src===p?(r.cls==='knight'?1.5:1):src.id==='knight'?10:1;
+      e.threat.set(src,(e.threat.get(src)||0)+v*multiplier);
+      if(src===p&&r.manual===e&&ctl.target===e){r.focus=e;r.focusUntil=r.time+5;}
+    }
+    if(!e.boss&&(o.freeze||o.stun)){e.warn=null;e.windK=0;}
+    return v;
+  }
+  function killed(e,ally){
+    if(e.boss){r.victory=true;return;}
+    if(e.kind==='pin'){
+      r.stats.pins++;r.bones=r.bones.filter(b=>b.pin!==e);
+      for(const foe of g.enemies)if(foe.pin===e)foe.pin=null;
+      tone(640,.22,'triangle',.13,140);
+      const boss=g.boss;
+      if(!pins().length){
+        r.drain=null;
+        say(line('broken'));
+      }
+      if(boss&&!pins().length&&(boss.kind==='captain'||boss.phase===2)){
+        boss.stagger=boss.phase===2?5:4;boss.warn=null;boss.windK=0;
+      }
+    }else{
+      if(e.pin&&!e.pin.dead&&!e.revived)r.bones.push({kind:e.kind,pin:e.pin,x:e.x,z:e.z,left:4});
+      if(!ally&&!e.summon&&!e.revived&&p.killHeal)h.healKill(p.killHeal);
+    }
+  }
+  function hit(n,amount,src,exact=false){
+    if(n.dead||r.victory||(!exact&&(r.grace>0||n.inv>0)))return;
+    if(!exact&&n.ward>0){const used=Math.min(n.ward,amount);amount-=used;n.ward-=used;if(!amount)return;}
+    if(n===p&&!exact){h.hurtPlayer(amount,src.x,src.z,2);}
+    else{
+      const armor=n.id!=='knight'?1:n.blockUntil>r.time?.2:n.hp<n.maxHp*.4?.42:.72;
+      const value=exact?amount:Math.round(amount*armor);
+      n.hp=Math.max(0,n.hp-value);n.inv=.42;
+      h.floatText(n.x,2,n.z,'−'+Math.ceil(value),'hurt');
+      if(!n.hp){if(n===p)h.killPlayer();else n.dead=true;}
+    }
+    if(n.dead){
+      for(const e of g.enemies){
+        e.threat.delete(n);
+        if(e.forced===n){e.forced=null;e.taunt=0;}
+        if(n===p&&e.solo){e.warn=null;e.windK=0;}
+      }
+      n.ward=0;n.inv=0;n.progress=0;
+      if(n!==p){n.cast=n.spell=null;n.windK=n.blockUntil=n.atkT=0;}
+      if(n===p){r.cause=src.sourceKind||src.kind;r.down=8;r.progress=0;}
+    }
+  }
+  function collide(shot){
+    if(dist(shot,{x:0,z:0})>r.radius)return true;
+    for(const n of living())if(dist(n,shot)<n.r+shot.r){hit(n,shot.dmg,shot);return true;}
+    return false;
+  }
+  // Each room has at most two isolated pillars. Select a tangent on the nearer obstruction.
+  function move(n,q,speed,dt,stop=0){
+    const distance=dist(n,q);if(distance<=stop+.01)return;
+    let a=angle(n,q),near=Infinity;
+    const avoid=n.id&&!r.song?[...h.pillars,...r.pools]:h.pillars;
+    for(const o of avoid){
+      const delta=angle(n,o)-angle(n,q),d=dist(n,o),along=d*Math.cos(delta),rad=o.r+n.r+.16;
+      if(along<=0||along>=distance||d>=near||Math.abs(d*Math.sin(delta))>=rad)continue;
+      near=d;a=angle(n,o)+(Math.sin(delta)>0?-1:1)*Math.asin(Math.min(1,rad/d));
+    }
+    const step=Math.min(speed*dt,distance-stop);
+    n.x+=Math.sin(a)*step;n.z+=Math.cos(a)*step;n.face=a;n.moving=true;n.walk+=step*2.3;h.confine(n);
+  }
+  function away(n,q,d=5){const a=angle(q,n);return {x:n.x+Math.sin(a)*d,z:n.z+Math.cos(a)*d};}
+  // Catch up to the current leader instead of stacking a permanent lead on every cast.
+  // Existing telegraphs and scripted boss mechanics retain their locked targets.
+  function taunt(tank){
+    let count=0;
+    for(const e of g.enemies){
+      if(e.solo||e.immune||e.kind==='pin'||dist(e,tank)>7)continue;
+      const lead=Math.max(0,...living().filter(m=>m!==tank).map(m=>e.threat.get(m)||0));
+      e.threat.set(tank,Math.max(e.threat.get(tank)||0,lead+(e.boss?260:90)));
+      if(!e.boss){e.forced=tank;e.taunt=r.time+3;}
+      h.floatText(e.x,e.h+.32,e.z,e.boss?t('仇恨提升','Threat up'):t('嘲讽','Taunted'),'note');
+      count++;
+    }
+    if(count)h.burst(tank.x,1,tank.z,0xffd859,8);
+    return count;
+  }
+  function target(e){
+    if(e.solo)return p.dead?null:p;
+    const list=living();
+    if(e.taunt>r.time&&!e.forced.dead)return e.forced;
+    const score=n=>(e.threat.get(n)||0)-dist(n,e)*4+(e.kind==='hunter'&&n.id==='priest'?65:0);
+    return list.sort((a,b)=>score(b)-score(a))[0];
+  }
+  function warn(e,kind,q,left,len=0,width=.6){
+    const a=angle(e,q);e.face=a;
+    e.warn={kind,left,dur:left,len,width,a,x:q.x,z:q.z,target:q,half:e.boss?Math.PI*5/18:.94,
+      angles:kind==='spikes'?[a-.5,a,a+.5]:[a]};
+  }
+  // A dodge and a hit use the same locked shape. Only the dodge adds clearance.
+  function threatened(e,n,pad=0,w=e.warn){
+    if(!w||w.kind==='heal')return false;
+    if(w.kind==='echo')return dist(n,w)<=2.6+pad;
+    const d=dist(e,n),a=angle(e,n);
+    if(w.kind==='slash')return d<=w.len+pad&&Math.cos(a-w.a)>=Math.cos(w.half+pad/Math.max(1,d));
+    return w.angles.some(b=>{
+      const along=d*Math.cos(a-b);
+      return along>=-pad&&along<=w.len+pad&&Math.abs(d*Math.sin(a-b))<=w.width+pad;
+    });
+  }
+  // Pick a firing lane before telegraphing it. Keep aggro on ties, and vary the second wave.
+  function aimWave(e,q){
+    const team=living();
+    const score=n=>{
+      const a=angle(e,n);
+      return team.filter(m=>{
+        const b=angle(e,m)-a;
+        return Math.cos(b)>0&&Math.abs(dist(e,m)*Math.sin(b))<1.25;
+      }).length+(n===q?.25:0)-(n===e.lastWave?.5:0);
+    };
+    const pick=team.sort((a,b)=>score(b)-score(a))[0];
+    e.lastWave=pick;warn(e,'wave',pick,1.4,30,1.25);
+  }
+  function offset(q,a,d){return {x:q.x+Math.sin(a)*d,z:q.z+Math.cos(a)*d};}
+  // Move in short bouts between casts. Bound retreats so melee players can catch up.
+  function bossFootwork(e,q,speed,dt){
+    if(e.atkT>0)return;
+    const d=dist(e,q),captain=e.kind==='captain';
+    if(captain&&d>2.1){move(e,q,speed,dt,1.85);return;}
+    if(captain&&e.cd<=0)return;
+    if(!e.step||e.age>=e.step.until){
+      const pin=e.phase===2&&closest(q,pins());
+      const a=angle(e,q),side=e.strafe;
+      let goal;
+      if(pin)goal=offset(pin,angle(pin,q)+side*.65,2.8);
+      else if(captain)goal=offset(q,a+Math.PI+side*.79,1.85);
+      else if(d>9)goal=offset(q,a+Math.PI+side*.4,6.7);
+      else goal=offset(e,a+side*(d<3.5?2.21:1.47),3.35);
+      if(Math.hypot(goal.x,goal.z)>r.radius-2)goal=offset(e,Math.atan2(-e.x,-e.z)+side*.46,3.4);
+      e.step={goal,until:e.age+(captain?1.25:2.6),stop:e.age+(captain?.64:1.26)};
+      e.strafe=-side;
+    }
+    if(e.age<e.step.stop){
+      move(e,e.step.goal,speed*(captain?.76:1),dt,.2);
+      e.face=angle(e,q);
+    }
+  }
+  function pool(q,dur,kind){
+    if(r.song)return;
+    r.pools.push({x:q.x,z:q.z,r:kind==='flower'?2.8:2.6,left:dur,tick:kind==='flower'?1:0,kind});
+  }
+  function release(e,w){
+    e.warn=null;e.windK=0;e.atkT=e.atkDur;e.cd=2;
+    if(w.kind==='heal'){
+      if(!w.target.dead)w.target.hp=Math.min(w.target.maxHp,w.target.hp+.2*w.target.maxHp);e.cd=5;
+    }else if(w.kind==='echo'){pool(w,4,'echo');e.cd=5;}
+    else if(w.kind==='arrow'){
+      const bolt=e.kind==='binder';
+      const shot=h.spawnProj({team:1,sourceKind:e.kind,kind:bolt?'orb':'earrow',x:e.x,z:e.z,a:w.a,r:.27,speed:15,dmg:e.dmg});
+      if(bolt)shot.mesh.scale.setScalar(.75);
+    }
+    else{
+      for(const n of living())if((!e.solo||n===p)&&threatened(e,n,0,w))hit(n,e.dmg,e);
+      if(w.kind==='rush'){e.x+=Math.sin(w.a)*w.len;e.z+=Math.cos(w.a)*w.len;h.confine(e);e.rest=1.5;e.cd=4;}
+      if(e.kind==='shield'){e.open=2;e.rest=2;}
+    }
+  }
+  function enemyAI(e,dt){
+    if(e.kind==='pin'||e.immune||r.victory)return;
+    if(e.solo&&p.dead){e.warn=null;e.windK=0;return;}
+    e.age+=dt;e.cd-=dt;e.open=(e.open||0)-dt;e.rest=(e.rest||0)-dt;
+    if(e.stagger>0||e.rest>0||r.grace>0||r.song){e.windK=0;return;}
+    if(e.warn){
+      const w=e.warn;w.left-=dt;e.windK=1-w.left/w.dur;
+      if(w.left<=0)release(e,w);return;
+    }
+    const q=target(e);if(!q)return;
+    const d=dist(e,q),speed=e.speed*(e.slow>0?.55:1);e.face=angle(e,q);
+    if(e.boss){
+      if(e.kind==='captain'){
+        if(e.age>=e.swipeAt&&d<=4.65){warn(e,'slash',q,1.2,5);e.swipeAt=e.age+7;return;}
+        if(e.cd<=0&&d<=2.1){warn(e,'slash',q,.7,3.1);return;}
+      }
+      bossFootwork(e,q,speed,dt);return;
+    }
+    if(e.kind==='binder'&&e.cd<=0){
+      const weak=g.enemies.filter(m=>m!==e&&!m.solo&&m.kind!=='pin'&&!m.boss&&m.hp<m.maxHp).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+      if(weak){warn(e,'heal',weak,3);return;}
+    }
+    if(['archer','binder','ghost'].includes(e.kind)){
+      if(d>13)move(e,q,speed,dt);else if(e.cd<=0){
+        if(e.kind==='ghost')warn(e,'echo',q,1.5);else warn(e,'arrow',q,1,24,.3);
+      }else if(d<5)move(e,away(e,q),speed,dt);
+    }else if(e.kind==='hunter'&&e.cd<=0)warn(e,'rush',q,1.2,Math.min(d+2,18),1.15);
+    else if(d>2.1)move(e,q,speed,dt);
+    else if(e.cd<=0)warn(e,'slash',q,.7,3.1);
+  }
+  function raise(n,ratio){
+    n.dead=false;n.hp=n.maxHp*ratio;n.inv=2;n.root.rotation.x=0;n.root.visible=true;
+    r.stats.rescues++;h.burst(n.x,1,n.z,0x62ffdf,15);tone(740,.5,'sine');
+  }
+  // Restrict blocking to the short, tank-targeted swing. Long cleaves and
+  // scripted attacks still use the same escape logic as the rest of the party.
+  function blockable(e,n){
+    return e.warn?.kind==='slash'&&e.warn.len<=3.1&&e.warn.target===n;
+  }
+  function danger(q,pad,actor=q){
+    const mark=r.flower;
+    let cost=mark&&actor!==mark.target&&(dist(q,mark.target)<3.3+pad||dist(q,mark.goal)<3.3+pad)?3:0;
+    for(const o of r.pools)if(dist(q,o)<o.r+pad)cost+=4;
+    for(const e of g.enemies){
+      if(actor.blockUntil>r.time&&blockable(e,actor))continue;
+      if((!e.solo||q===p)&&threatened(e,q,pad))cost+=e.warn.left<.5?3:2;
+    }
+    for(const shot of g.projectiles){
+      if(shot.team!==1||shot.life<=0)continue;
+      const dx=q.x-shot.x,dz=q.z-shot.z;
+      const t=(dx*shot.vx+dz*shot.vz)/(shot.speed*shot.speed);
+      if(t>=0&&t<.45&&Math.hypot(dx-t*shot.vx,dz-t*shot.vz)<shot.r+.44+pad)cost+=3;
+    }
+    return cost;
+  }
+  // Compare exits from overlapping hazards, including the path and room boundary.
+  // Commit briefly to the chosen side so tiny changes do not reverse a dodge.
+  function escapePoint(n){
+    if(n.evade?.until>r.time&&dist(n,n.evade)>.24&&!danger(n.evade,.32,n))return n.evade;
+    let best,score=Infinity;
+    const other=r.party.find(m=>n!==m&&!m.dead);
+    const boss=n.id==='knight'&&!p.dead&&!g.boss?.immune&&g.boss;
+    const back=boss&&backLine(n,boss);
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8;
+      for(const d of [1.65,3.6,5]){
+        const q=offset(n,a,d);
+        if(Math.hypot(q.x,q.z)>r.radius-.66||h.pillars.some(o=>dist(o,q)<o.r+.6))continue;
+        const mid=offset(n,a,d*.5);
+        // Prefer a sidestep on the tank's side. Never trade a safe exit for facing.
+        const flank=boss?4*frontRisk(back,angle(boss,q))+Math.abs(dist(boss,q)-1.85)+(dist(boss,mid)<1.2?5:0):0;
+        const cost=d+danger(q,.52,n)*30+danger(mid,.18,n)*3+flank+
+          (other&&dist(q,other)<1.4?1:0)+dist(q,p)*(p.dead?.64:.1);
+        if(cost<score){best=q;score=cost;}
+      }
+    }
+    n.evade={...(best||{x:0,z:0}),until:r.time+.35};return n.evade;
+  }
+  function action(n,q,label,color,dur=.82,heal=false){
+    n.spell={label,color,target:q,until:r.time+dur,dur,heal};
+  }
+  function priestCast(n,q,label,color,heal=false){
+    n.atkT=n.atkDur;n.cd=Math.max(n.cd,.82);
+    action(n,q,label,color,.82,heal);
+    if(n!==q)n.face=angle(n,q);
+    h.burst(q.x,1,q.z,color,7);
+  }
+  function guard(n){
+    const boss=g.boss;
+    // Save the opening taunt for the boss, even when its escorts arrive first.
+    if(n.tauntCD<=0&&(!boss||boss.immune||dist(boss,n)<=7)&&taunt(n)){
+      n.tauntCD=12;n.res=Math.min(100,n.res+20);
+      action(n,n,t('群体嘲讽','Taunt'),0xffd859);
+    }
+    if(n.res>=20&&!(n.blockUntil>r.time)&&g.enemies.some(e=>blockable(e,n)&&threatened(e,n))){
+      n.res-=20;n.blockUntil=r.time+.85;
+      action(n,n,t('盾牌格挡','Block'),0xffd859,.85);
+    }
+  }
+  function support(n){
+    if(n.id==='knight')return guard(n);
+    if(n.id!=='priest')return;
+    const team=living(),weak=team.sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+    const urgent=weak.hp<weak.maxHp*.46;
+    if(n.wardCD<=0&&n.res>=24&&(urgent||team.some(m=>danger(m,.05)>=3))){
+      n.wardCD=18;n.res-=24;
+      priestCast(n,n,t('圣佑屏障','Sanctuary'),0x73dfff);
+      for(const m of team){m.ward=m.maxHp*.15;m.wardUntil=r.time+5;h.burst(m.x,1,m.z,0x73dfff,5);}
+      tone(523,.45,'sine',.08);
+    }
+    // Re-evaluate the lowest health on release. A death or a rescue during
+    // the wind-up must never spend mana on a corpse.
+    if(weak.hp>=weak.maxHp*.8||n.healCD>0||n.res<18){n.cast=null;return;}
+    const label=t('月泉愈合','Moonwell Heal'),color=0x60ffab;
+    if(!n.cast)n.cast={label,color,dur:.65,until:r.time+.65};
+    n.cast.target=weak;
+    if(!urgent&&n.cast.until>r.time)return;
+    n.cast=null;n.healCD=5;n.res-=18;
+    const amount=Math.min(weak.maxHp-weak.hp,weak.maxHp*.23);
+    weak.hp+=amount;
+    h.floatText(weak.x,2.35,weak.z,'+'+Math.round(amount),'heal');
+    priestCast(n,weak,label,color,true);
+    tone(660,.28,'sine',.08);tone(988,.42,'sine',.06,0,.11);
+  }
+  // Score possible fronts against both allies. A split party needs a side
+  // angle, while a stacked party wants the boss facing directly away.
+  function backLine(n,boss){return living().filter(m=>m!==n).map(m=>angle(boss,m));}
+  function frontRisk(back,a){return Math.max(-1,...back.map(v=>Math.cos(a-v)));}
+  function tankPosition(n,boss,dt){
+    const a=angle(boss,n),d=dist(n,boss);
+    const back=backLine(n,boss);
+    let best=a,score=Infinity;
+    for(let i=0;i<16;i++){
+      const b=a+i*Math.PI/8,q=offset(boss,b,1.85);
+      if(Math.hypot(q.x,q.z)>r.radius-.5||h.pillars.some(o=>dist(o,q)<o.r+.55))continue;
+      const cost=frontRisk(back,b)+danger(q,.28,n)*4+(i?.05:0)+.06*(1-Math.cos(b-a));
+      if(cost<score){score=cost;best=b;}
+    }
+    // Take a short arc instead of crossing the boss or dragging it out of melee.
+    const turn=Math.atan2(Math.sin(best-a),Math.cos(best-a));
+    const next=a+Math.max(-.84,Math.min(.84,turn));
+    // Flank on approach before the captain can lock his first close-range swing.
+    const wide=d>2.1&&frontRisk(back,a)>.1&&Math.abs(turn)>.84;
+    const goal=offset(boss,next,wide?3.35:1.85);
+    if(d>3.6||!danger(goal,.25,n))move(n,goal,7.6,dt,.12);
+  }
+  function engage(n,dt){
+    const tank=n.id==='knight',range=tank?2.3:13;
+    const foes=g.enemies.filter(e=>!e.immune&&!e.solo&&e.kind!=='pin');
+    const melee=closest(n,foes.filter(e=>e.style==='melee'));
+    const boss=tank&&foes.find(e=>e.boss);
+    const loose=tank&&!boss&&closest(n,foes.filter(e=>target(e)!==n&&dist(e,n)<10));
+    const q=boss||r.focus||loose||closest(p,pins())||foes.find(e=>e.kind==='binder')||closest(n,foes);
+    if(!q)return;
+    const d=dist(n,q);
+    if(boss)tankPosition(n,boss,dt);
+    else if(!tank&&melee&&dist(n,melee)<4.6){
+      // Backpedal if there is room, otherwise slip along the wall.
+      const a=angle(melee,n),side=n.id==='priest'?1:-1;
+      const goal=[.45,1.35,-1.35,2.2,-2.2].map(turn=>offset(n,a+side*turn,2.4))
+        .find(o=>Math.hypot(o.x,o.z)<r.radius-.6&&!danger(o,.45));
+      if(goal)move(n,goal,4.7,dt);
+    }else if(d>range)move(n,q,6.5,dt,range-.4);
+    else if(q.kind==='shield'&&!(q.open>0)&&Math.cos(angle(q,n)-q.face)>-.15){
+      const side=Math.sin(angle(q,n)-q.face)>0?1:-1;
+      move(n,offset(q,angle(q,n)+side*.83,Math.min(4,tank?2:d)),5,dt,.25);
+    }else if(!tank){
+      const other=r.party.find(m=>m!==n&&!m.dead&&dist(m,n)<1.75);
+      if(other||dist(n,p)<1.45){
+        const goal=offset(n,angle(n,q)+(n.id==='priest'?1:-1)*Math.PI/2,2);
+        if(!danger(goal,.42))move(n,goal,4,dt);
+      }else if(dist(n,p)>10&&d>6)move(n,p,4,dt,8);
+    }
+    if(n.cast||n.id==='priest'&&n.atkT>0)return;
+    n.face=angle(n,q);
+    if(dist(n,q)<=range&&n.cd<=0){
+      const strike=(enemy,amount)=>h.hurtEnemy(enemy,1,{ally:n,amount,fx:n.x,fz:n.z});
+      const cost={knight:0,mage:11,ranger:12,priest:4}[n.id];
+      // Keep enough mana for an emergency shield and heal together.
+      if(n.res<cost+(n.id==='priest'?42:0))return;
+      n.res-=cost;
+      n.cd=1.24;n.atkT=n.atkDur;
+      if(n.id==='priest'){
+        if(n.lightCD<=0){
+          n.lightCD=8;q.lightUntil=r.time+3;
+          priestCast(n,q,t('圣光印记','Light Seal'),0xffef9c);
+        }else priestCast(n,q,t('圣光弹','Light Bolt'),0xfff6df);
+        strike(q,10);
+      }else if(n.id==='mage'){
+        action(n,q,t('火球术','Fireball'),0xff934f);
+        n.cd=1.55;h.burst(q.x,1,q.z,0xff934f,6);
+        strike(q,31);
+        for(const m of foes)if(m!==q&&!m.dead&&dist(m,q)<2.4)strike(m,10);
+      }else if(tank){
+        n.res=Math.min(100,n.res+14);
+        if(!(n.spell?.until>r.time))action(n,q,t('重斩','Slash'),0xffd859,.6);
+        strike(q,21);
+      }else{
+        action(n,q,t('射击','Shot'),0xffe98a);
+        strike(q,26);
+      }
+    }
+  }
+  function allies(dt){
+    if(r.focus?.dead||r.focus?.immune||r.time>=r.focusUntil)r.focus=null;
+    const marked=r.flower?.target;
+    const helping=r.progress>0&&r.helper&&!r.helper.dead&&r.helper!==marked;
+    const helper=p.dead&&!r.rescued?(helping?r.helper:closest(p,living().filter(n=>n!==marked))):null;
+    if(helper!==r.helper){r.helper=helper;r.progress=0;}
+    const down=r.party.find(n=>n.dead&&!n.raised&&dist(n,p)<=2);
+    r.reviving=!p.dead&&!p.cast&&p.dashT<=0&&p.spinUltT<=0&&!['q','e','atk','u','dodge'].some(h.held)&&down;
+    for(const [i,n] of r.party.entries()){
+      if(n.dead){
+        n.root.rotation.x=-1.48;n.progress=r.reviving===n?n.progress+dt:0;
+        if(n.progress>=2){n.raised=true;raise(n,.35);r.reviving=null;}continue;
+      }
+      for(const cd of ['inv','healCD','wardCD','tauntCD','lightCD','cd','atkT'])n[cd]-=dt;
+      if(n.resource!=='rage')n.res=Math.min(100,n.res+dt*(r.combat?h.RES[n.resource].regen:18));
+      else if(!r.combat)n.res=Math.max(0,n.res-dt*h.RES.rage.decay);
+      if(r.time>=n.wardUntil)n.ward=0;
+      n.moving=false;n.windK=0;
+      if(r.combat&&n!==helper)support(n);
+      else n.cast=null;
+      // A healthy rescuer can withstand ordinary hits. Leave a rescue only for
+      // persistent damage, a major telegraph, or a hit that could down the helper.
+      const commit=n===helper&&n.hp>n.maxHp*.3&&!r.pools.some(o=>dist(o,n)<o.r+.4)&&
+        !g.enemies.some(e=>(e.boss||e.warn?.kind==='rush'||e.warn?.kind==='echo')&&threatened(e,n,.37));
+      if(commit)n.evade=null;
+      if(n===marked){
+        n.evade=null;
+        move(n,r.flower.goal,6.7,dt,.2);
+      }else if(r.song||!commit&&(danger(n,.37)>0||n.evade?.until>r.time&&dist(n,n.evade)>.24)){
+        if(n===helper)r.progress=0;
+        const goal=r.song?closest(n,r.song.safe):escapePoint(n);
+        move(n,goal,6.7,dt,r.song?1.1:0);
+      }else if(n===helper){
+        if(dist(n,p)>2){r.progress=0;move(n,p,6.5,dt,1.5);}
+        else if((r.progress+=dt)>=2){r.rescued=true;raise(p,.4);r.down=0;}
+      }else if(!r.combat){
+        const side=i?1:-1,a=ctl.yaw;
+        const q={x:p.x-2*Math.sin(a)+1.5*side*Math.cos(a),z:p.z-2*Math.cos(a)-1.5*side*Math.sin(a)};
+        if(dist(p,n)>12){Object.assign(n,q);h.confine(n);}else move(n,q,7.8,dt,.45);
+        if(r.stones[r.puzzle])n.face=angle(n,r.stones[r.puzzle]);
+      }else engage(n,dt);
+      if(n.cast){
+        n.windK=1-(n.cast.until-r.time)/n.cast.dur;
+        if(n.cast.target!==n)n.face=angle(n,n.cast.target);
+      }
+      n.root.position.set(n.x,0,n.z);n.root.rotation.y=n.face;h.poseHumanoid(n.rig,n);
+    }
+    if(p.wardUntil<=r.time)p.ward=0;
+  }
+  // The three rooms with moon glyphs are obstacle-free. Clear the path before timing a straight walk.
+  function sing(duration,lesson=false){
+    const safe=r.moons.slice().sort((a,b)=>dist(p,a)-dist(p,b)).slice(0,2);
+    const dur=Math.max(duration,.8+Math.max(0,dist(p,safe[0])-2.9)/(p.speed*.82));
+    r.pools=[];r.flower=null;r.song={kind:'song',safe,dur,left:dur,lesson,notes:0,percent:65+5*r.difficulty};
+    for(const e of g.enemies){e.warn=null;e.windK=0;}
+    for(const shot of g.projectiles)if(shot.team===1)shot.life=0;
+    speak('song');
+    return dur-duration;
+  }
+  function songTick(dt){
+    const s=r.song;s.left-=dt;
+    if(s.notes<3&&s.dur-s.left>=s.notes*s.dur/3){tone([523,659,784][s.notes++],.4,'sine',.17);}
+    if(s.left>0)return;
+    tone(1046,1.8,'sine',.21);tone(523,1.6,'triangle',.1);r.song=null;
+    let success=false;
+    for(const n of living()){
+      if(s.safe.some(m=>dist(n,m)<=3)){if(n===p)success=true;}
+      else hit(n,s.lesson?n.hp*.1:n.maxHp*s.percent/100,s,true);
+    }
+    if(success)r.stats.songs++;
+    r.grace=2;
+    if(s.lesson){r.done.lesson=true;doors();save();}
+    else if(success&&g.boss&&(g.boss.kind==='singer'||s.first||!pins().length)){
+      g.boss.stagger=s.first||g.boss.kind==='singer'?3:5;
+    }
+    if(s.lesson)say(success?t('试钟成功 · 战斗时也要站进亮纹','Bell tested · Use lit glyphs in battle'):t('试钟 · 长钟响前走入亮纹，可在中央重试','Practice · Enter a lit glyph before the toll. Retry at center.'));
+    else say(success?t('月纹庇护 · 躲过挽歌','Glyph shelter · Elegy avoided'):t('挽歌命中 · 下次提前站进亮纹','Elegy hit · Enter a lit glyph earlier'));
+
+  }
+  function purge(keep){
+    for(const e of g.enemies.slice())if(e!==keep){e.dead=true;scene.remove(e.root);if(e.bar)scene.remove(e.bar.g);g.enemies.splice(g.enemies.indexOf(e),1);}
+    for(const c of g.corpses)scene.remove(c.e.root);g.corpses.length=0;
+    r.bones=[];r.pools=[];r.drain=r.flower=r.focus=r.manual=r.song=null;r.grace=0;
+    h.resetFight();
+  }
+  function bossTick(e,dt){
+    if(e.dead)return;
+    if(e.immune){
+      if(!e.cleaned){purge(e);e.cleaned=true;e.stagger=0;}
+      if((e.transition-=dt)>0)return;
+      e.phase++;e.age=0;e.immune=e.cleaned=false;e.fireAt=3;e.warn=null;e.step=null;
+      if(e.phase===2){reinforce(-6,['shield']);reinforce(6,['shield']);}
+      else{
+        e.songAt=5;e.pinAt=12;e.flowerAt=18;
+        speak('last');
+      }
+      return;
+    }
+    e.stagger-=dt;
+    if(e.kind==='captain'){
+      if(e.stagger<=0&&!pins().length&&e.hp<=e.maxHp*[.7,.35][e.threshold]){
+        reinforce(e.threshold++?6:-6,['shield','archer']);
+      }return;
+    }
+    const q=target(e);if(!q)return;
+    const age=e.age;
+    if(e.kind==='singer'){
+      if(r.song||e.stagger>0||r.grace>0)return;
+      if(!e.summoned&&e.hp<=.6*e.maxHp){
+        for(const x of [-6,6])spawn('ghost',x,-4,null,true);e.summoned=true;e.songAt=Math.max(e.songAt,age+6);
+      }
+      if(age>=e.songAt){e.songAt=age+18+sing(4);e.waveAt=e.songAt-9;e.waves=2;}
+      else if(e.waves&&age>=e.waveAt&&!e.warn){aimWave(e,q);e.waveAt=age+3;e.waves--;}
+      return;
+    }
+    if(e.phase!==2&&age>=e.pinAt){
+      if(!pins().length)reinforce(-5,['guard','guard']);e.pinAt=e.phase===1?Infinity:e.pinAt+24;
+    }
+    if(e.phase===3&&age>=e.songAt){
+      const first=e.songAt===5,delay=sing(3.5);r.song.first=first;
+      e.songAt=(first?24:e.songAt+24)+delay;e.pinAt+=delay;e.flowerAt+=delay;
+    }
+    if(r.song||e.stagger>0||r.grace>0)return;
+    if(e.phase>=2&&age>=e.flowerAt&&!p.dead){markBloom();e.flowerAt+=e.phase===2?12:24;}
+    if(e.phase===1&&age>=e.spikeAt){e.spikeAt+=9;warn(e,'spikes',q,1.3,28,.72);}
+    if(e.phase!==2&&!e.warn&&age>=e.fireAt){
+      e.fireAt=age+3;e.atkT=.28;
+      h.spawnProj({team:1,sourceKind:e.kind,kind:'orb',x:e.x,z:e.z,a:angle(e,q),speed:9,r:.42,dmg:e.dmg,life:3.6});
+    }
+  }
+  function clearRoom(){
+    const id=r.room;
+    if(!r.combat||r.done[id]){r.victory=false;return;}
+    r.stats.fights.push({room:id,seconds:r.time-r.started,player:r.stats.player-r.before.player,npc:r.stats.npc-r.before.npc,rescues:r.stats.rescues-r.before.rescues});
+    h.stopDialogue();purge();g.boss=null;show('bossBar',false);r.victory=false;r.done[id]=true;
+    if(id==='well')return win();
+    r.combat=false;r.reviving=null;
+    for(const n of [p,...r.party]){
+      n.hp=['court','tower','stairs'].includes(id)?n.maxHp:Math.min(n.maxHp,n.hp+n.maxHp*.3);
+      n.dead=false;n.root.rotation.x=0;n.root.visible=true;n.ward=0;n.inv=0;
+      if(n!==p){
+        n.cast=n.spell=null;n.blockUntil=n.windK=n.atkT=0;
+        if(n.resource!=='rage')n.res=Math.min(100,n.res+30);
+      }
+    }
+    const loot=reward(id);doors();
+    if(id==='court'||id==='tower'){
+      const choices=BOONS.map((b,i)=>i).filter(i=>!BOONS[i].instant&&h.canOfferBoon(p,BOONS[i]));
+      let seed=r.seed^(id==='court'?17:31);
+      h.openUpgrade(Array.from({length:3},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return choices.splice(seed%choices.length,1)[0];}));
+      if(loot)$('upSub').textContent+=' · '+loot;
+    }else save();
+  }
+  function fail(){
+    h.stopDialogue();
+    g.state='ruinsFailed';h.clearInputs();
+    const cause={
+      song:['挽歌 · 长钟前站进亮纹','Elegy · Reach a lit glyph before the toll'],
+      pin:['吸魂 · 优先击碎紫晶魂钉','Soul drain · Break the violet crystals first'],
+      bloom:['葬花 · 被点名后到外圈放黑水','Bloom · Take the mark to the rim'],
+      flower:['黑水 · 落地后立即离开水面','Black water · Step out as soon as it forms'],
+      echo:['残响 · 离开脚下的黑水','Echo · Leave the black water']
+    }[r.cause]||roster[r.cause];
+    dialog(t('钟声未尽','The bell still rings'),name(r.room)+'  ·  '+clock(r.elapsed)+'  ·  '+(cause?t(...cause):t('挽歌或残响','Elegy or echo')));
+    button('ruinsRetry',t('重试本场','Retry encounter'),()=>start(JSON.parse(checkpoint)),card,true);
+    button('ruinsBack',t('返回主菜单','Main menu'),h.toMenu);
+  }
+  function win(){
+    r.finished=true;
+    const c=collection(),{cls,time,stats,seed}=r;
+    c.last={cls,time,stats,seed,runId:r.runId,difficulty:r.difficulty,named:!!r.done.grove};
+    const records=c.records[r.difficulty]??={};
+    records[cls]=Math.min(records[cls]??Infinity,time);
+    c.best=c.records[0];
+    try{GearStash.finishRuins(c,true);storageWarning=false;localStorage.removeItem(SAVE);}
+    catch{storageWarning=true;h.showErr(t('无法确认通关奖励已保存','Could not confirm reward save'));}
+    playFilm(c.last,false);
+  }
+  function playFilm(report,replay){
+    film={report,replay,time:0};g.state='ruinsFilm';h.clearInputs();show('hud',false);
+    if(p){p.root.visible=false;for(const n of r.party)n.root.visible=false;}
+    stage.build({room:'gate',radius:14,stones:[],done:{court:true,tower:true}},true);
+    dialog(t('最后一声月钟','The last toll'),line('farewell'));
+    h.playDialogue(voice('farewell'));film.cueStart=performance.now();
+    panel.classList.add('film');button('ruinsBack',t('跳过','Skip'),results,card,true);
+    [392,523,659,784,988,1046].forEach((note,i)=>tone(note,1.4,'sine',.1,0,i*.33));
+  }
+  function ending(now=performance.now()){
+    if(!film)return stage.portrait();
+    if(g.state==='ruinsFilm'){
+      // The audio clock keeps running even when combat steps are capped at 50 ms.
+      const elapsed=Math.min(4,(now-film.cueStart)/1000);
+      film.time=(film.lowered?4:0)+elapsed;
+      if(elapsed>=4){
+        if(film.lowered)results();
+        else{
+          film.lowered=true;film.cueStart=now;
+          const goodbye=film.report.named?'named':'unnamed';
+          card.querySelector('p').textContent=line(goodbye);h.playDialogue(voice(goodbye));
+        }
+      }
+    }
+    stage.ending(film.time,film.report.named);return true;
+  }
+  function results(){
+    h.stopDialogue();
+    g.state='ruinsReport';const {report,replay}=film,{stats,cls,time}=report;
+    dialog(t('王城破晓','Dawn over the city'),line(report.named?'endingNamed':'ending'));
+    panel.classList.add('report');
+    const loot=add(card,'div','');loot.className='ruins-loot';
+    const item=RunGear.create(cls,{bag:[report.reward?.item]}).bag[0];
+    if(storageWarning||item?.source!=='ruins:well'||item.slot!=='cape'){
+      add(loot,'b',t('存储异常，未能确认奖励入库','Storage error · Reward save unconfirmed'));
+    }else{
+      if(report.difficulty===3){
+        const first=report.eclipseFirst&&!replay;
+        add(loot,'b',(first?t('首通解锁','First clear'):t('已收藏','Collected'))+' · '+label(cls)+t('「蚀月守誓」',' · Eclipse Oath')).className='eclipse-reward';
+        add(loot,'p',t('月钟为你而鸣。全套幻化已加入主菜单「幻化」，可按部位混搭，属性不变。','The bell tolls for you. Mix the full outfit in Wardrobe. Cosmetic only.'));
+        if(!standalone)button('ruinsStyle',t('试穿蚀月守誓','Try Eclipse Oath'),()=>{back();h.openStyles(cls,true);},loot);
+      }
+      const {stored}=report.reward;
+      const title=add(loot,'b',RunGear.name(cls,item,t)+'  ·  '+t(...RunGear.rarity[RunGear.tier(item)])+'  ·  GS '+RunGear.score(item));
+      title.style.color=RunGear.colors[RunGear.tier(item)];
+      add(loot,'p',Object.entries(RunGear.attributes(item)).map(([k,v])=>RunGear.bonus(k,v,t)).join('   /   '));
+      add(loot,'p',(replay?t('通关记录 · ','Past clear · '):'')+(stored?t('已存入','Banked for '):t('已保留同级或更强装备 · ','Equal or better kept · '))+label(cls)+t('仓库',''));
+      add(loot,'em',RunGear.flavor(item,t)).className='gear-lore';
+      if(report.embers)add(loot,'p',t('余烬碎片 +','Embers +')+report.embers+t(' · 背包中强化装备',' · Forge in Bag'));
+      add(loot,'p',RunGear.setText(GearStash.fresh(cls),item,t)).className='gear-set';
+      add(loot,'p',t('单人闯关 → ','Solo Waves → ')+label(cls)+t('新局或续关 → 背包中穿戴',' run (new or resumed) → Equip in Bag'));
+    }
+    add(card,'p',tierName(report.difficulty)+' · '+label(cls)+' · '+clock(time)+' · '+t('伤害占比 ','Damage ')+Math.round(100*stats.player/Math.max(1,stats.player+stats.npc))+'%');
+    add(card,'p',t('破钉 ','Pins ')+stats.pins+t('   ·   避险 ','   ·   Glyphs ')+stats.songs+t('   ·   救援 ','   ·   Rescues ')+stats.rescues);
+    if(!replay&&!storageWarning){
+      selectedCycle=null;
+      const j=path();
+      add(loot,'p',t('下一程 · ','Next · ')+cycleName(j.highest)+(j.highest===3?t('　传说副本可选',' · Legendary optional'):''));
+    }
+    button('ruinsReplay',t('重看结局','Replay ending'),()=>playFilm(report,true));
+    button('ruinsAgain',replay?t('返回选队','Party selection'):t('再来一局','Play again'),()=>{
+      if(r)leave();else{film=null;stage.leave();}
+      g.state='menu';selection=cls;partner=rollPartner();lobby();
+    });
+    button('ruinsBack',t('返回主菜单','Main menu'),back,card,true);
+  }
+  const atRim=m=>Math.hypot(m.target.x,m.target.z)>=m.rim;
+  function markBloom(){
+    const team=living(),choices=team.filter(n=>n!==r.lastMarked);
+    const target=choices.length?choices[Math.floor(Math.random()*choices.length)]:team[0];
+    // Choose an unoccupied stretch of the rim, close enough to reach without a dash.
+    const origin={x:0,z:0},a=angle(origin,target);
+    const score=q=>dist(q,target)+team.filter(n=>n!==target&&dist(n,q)<4).length*6;
+    const goal=Array.from({length:16},(_,i)=>offset(origin,a+i*Math.PI/8,r.radius-1.6))
+      .sort((a,b)=>score(a)-score(b))[0];
+    const who=target===p?t('你','You'):t(...jobs[target.id]).split(' · ')[0];
+    r.lastMarked=target;
+    r.flower={target,who,goal,rim:r.radius-4,left:4,dur:4};
+    say(target===p?line('bloom'):line('allyBloom').replace('{name}',who));
+    tone(330,.6,'triangle',.14,110);
+  }
+  function hazards(dt){
+    const m=r.flower;
+    if(m&&m.target.dead)r.flower=null;
+    else if(m&&(m.left-=dt)<=0){
+      r.flower=null;
+      pool(m.target,6,'flower');
+      if(atRim(m))say(t('黑水已引至外圈 · 离开水面','Water placed at the rim · Step out'));
+      else{
+        for(const n of living())hit(n,n.maxHp*.45,{kind:'bloom'},true);
+        say(t('葬花在内圈炸开 · 全队失血 45%','Bloom burst inside · Party lost 45% HP'));
+      }
+      tone(130,.55,'triangle',.16,52);
+    }
+    // Never stack a pulse with a long toll, rescue window after it, or a bloom detonation.
+    const d=r.drain;
+    if(d&&!r.song&&r.grace<=0){
+      d.left-=dt;
+      if(m&&m.left<=2)d.left=Math.max(d.left,m.left+2);
+      if(d.left<=0){
+        for(const n of living())hit(n,n.maxHp*d.percent/100,{kind:'pin'},true);
+        say(t('魂钉吸魂 · 全队失血 ','Soul drain · Party lost ')+d.percent+'%');
+        tone(186,.75,'triangle',.14,54);
+        d.percent=Math.min(45,d.percent+10);d.dur=d.left=8;
+      }
+    }
+    for(const o of r.pools){
+      o.left-=dt;
+      if((o.tick-=dt)>0)continue;
+      o.tick+=1;
+      for(const n of living())if(dist(n,o)<=o.r){
+        if(o.kind==='flower')hit(n,n.maxHp*.18,o,true);
+        else hit(n,11,o);
+      }
+    }
+    r.pools=r.pools.filter(o=>o.left>0);
+  }
+  function battle(dt){
+    r.elapsed+=dt;
+    if(g.boss)bossTick(g.boss,dt);
+    if(r.song)songTick(dt);
+    hazards(dt);
+    // Player projectiles, zones and allies have all resolved. A pin broken this frame cancels its piles.
+    const waiting=r.bones;r.bones=[];
+    for(const b of waiting){
+      if(b.pin.dead)continue;
+      if((b.left-=dt)>0){r.bones.push(b);continue;}
+      const foe=spawn(b.kind,b.x,b.z,null,true);
+      if(foe){foe.revived=true;foe.hp=foe.maxHp*.5;}
+      if(r.room==='court')speak('rise');
+    }
+    if(r.room==='gate'&&!r.second&&!g.enemies.length){
+      r.second=true;reinforce(0,['guard','guard'],false);for(const x of [-5,5])spawn('archer',x,-7);
+    }
+    if(r.room==='stairs'&&!r.second){if(r.elapsed<5)return;r.second=true;spawn('hunter',4,-5);}
+    if(!g.enemies.length&&!r.bones.length&&!p.dead)clearRoom();
+  }
+  function goal(){
+    const d=r.done,b=g.boss;
+    if(p.dead)return t('等待救援 ','Rescue ')+r.down.toFixed(1)+'s · '+Math.floor(r.progress*50)+'%';
+    if(r.song){
+      const s=r.song,inside=s.safe.some(q=>dist(p,q)<=3);
+      return (inside?t('留在亮纹内 ','Stay in glyph '):t('进入亮纹 ','Enter lit glyph '))+s.left.toFixed(1)+'s'+
+        (s.lesson?t(' · 试钟',' · Practice'):t(' · 圈外 −',' · Outside −')+s.percent+'%');
+    }
+    if(r.flower){
+      const m=r.flower;
+      const timer=m.left.toFixed(1)+'s';
+      if(m.target!==p)return m.who+t('被点名 · 远离紫圈 ',' marked · Stay clear ')+timer;
+      return atRim(m)?t('留在外圈 ','Hold rim ')+timer:
+        t('跑出金线 ','Move past gold ring ')+timer+t(' · 内圈全队 −45%',' · Inside −45% party');
+    }
+    if(r.pools.some(o=>o.kind==='flower'&&dist(p,o)<=o.r))return t('离开黑水 · 每秒失血 18%','Leave black water · −18% HP/s');
+    if(r.drain)return t('击碎紫晶魂钉 ×','Break pins ×')+pins().length+' · '+r.drain.left.toFixed(1)+t('s 后全队失血 ','s party −')+r.drain.percent+'%';
+    if(r.reviving)return t('扶起队友 ','Reviving ')+Math.floor(r.reviving.progress*50)+'%';
+    if(b?.immune)return t('仪式转换','Ritual shift');
+    if(b?.stagger>0)return t('失衡 · 集火 ','Staggered ')+b.stagger.toFixed(1)+'s';
+    if(g.enemies.some(e=>e.solo))return t('独自击败索命影','Defeat the stalker solo');
+    if(r.entry)return t('跨过金线开战','Cross the gold line');
+    if(r.combat)return b?.kind==='seraya'?t('仪式 ','Ritual ')+b.phase+' / 3':t('肃清亡灵 ','Defeat undead ')+g.enemies.length;
+    if(r.room==='grove'&&!d.grove)return t('弯月 → 半月 → 满月 · 停留 1 秒 ','Crescent → Half → Full · Hold 1s ')+r.puzzle+'/3';
+    if(r.room==='hall'){
+      if(!d.west||!d.east)return [!d.west&&t('西庭','West'),!d.east&&t('东庭','East'),!d.grove&&t('南 · 碑林','S · Grove')].filter(Boolean).join('  /  ');
+      if(!d.lesson)return t('靠近中央月钟，练习挽歌','Approach the center bell to practice');
+      return t('北 · 钟楼  /  中 · 重听','N · Belfry  /  Center · Replay')+(d.grove?'':t('  /  南 · 碑林','  /  S · Grove'));
+    }
+    return t('前往金色信标 · ','Gold beacon · ')+name(r.doors[0].to);
+  }
+  const shortName=id=>t(...jobs[id]).split(' · ')[0];
+  function partyFrame(n){
+    const el=add($('ruinsParty'),'div','');el.className='ally '+n.id;
+    const head=add(el,'div','');head.className='ally-head';
+    head.innerHTML=h.icon({knight:'bash',priest:'heal',mage:'fire',ranger:'shoot'}[n.id]);
+    const title=add(head,'b',''),skill=add(head,'span','');
+    skill.className='ally-skill';
+    const hp=add(el,'div','');hp.className='bar ally-hp';
+    const fill=add(hp,'i',''),value=add(hp,'span','');
+    const res=add(el,'div','');res.className='bar res '+n.resource;
+    res.setAttribute('role','meter');res.setAttribute('aria-label',h.resName(n.resource));
+    return {el,title,skill,hp,fill,value,res,resource:add(res,'i','')};
+  }
+  function setText(el,value){if(el.textContent!==value)el.textContent=value;}
+  function partyHUD(n){
+    const {el,title,skill,hp,fill,value,res,resource}=n.frame;
+    setText(title,shortName(n.id));
+    el.classList.toggle('down',!!n.dead);
+    hp.classList.toggle('low',n.hp<n.maxHp*.35);
+    hp.classList.toggle('warded',n.ward>0);
+    fill.style.width=100*n.hp/n.maxHp+'%';
+    setText(value,Math.ceil(100*n.hp/n.maxHp)+'%'+(n.ward>0?'  +'+Math.ceil(n.ward):''));
+    const points=n.dead?0:Math.floor(n.res);
+    resource.style.width=points+'%';
+    if(res.ariaValueNow!==String(points))res.ariaValueNow=String(points);
+    let text='',progress=0,color=0xffd859;
+    if(n.dead){
+      progress=(n.progress||0)/2;
+      text=n.raised?t('倒地','Down'):t('扶起 ','Revive ')+Math.floor(progress*100)+'%';
+    }else if(p.dead&&r.helper===n){
+      progress=r.progress/2;text=t('救援 ','Rescue ')+Math.floor(progress*100)+'%';
+    }else if(n.cast||n.spell?.until>r.time){
+      const s=n.cast||n.spell,left=s.until-r.time;
+      color=s.color;progress=n.cast?1-left/s.dur:left/s.dur;
+      text=s.label;
+      if(s.target===p||r.party.includes(s.target)&&s.target!==n)
+        text=t('愈合','Heal')+' → '+(s.target===p?t('你','You'):shortName(s.target.id));
+    }else if(n.id==='knight'&&r.combat){
+      const held=g.enemies.filter(e=>!e.solo&&!e.immune&&e.kind!=='pin'&&target(e)===n).length;
+      if(held)text=t('拉住 ','Holding ')+held;
+    }
+    setText(skill,text);
+    skill.style.color='#'+color.toString(16).padStart(6,'0');
+    skill.style.setProperty('--progress',Math.round(progress*100)+'%');
+  }
+  function hud(){
+    const alert=r.song||r.flower||r.drain;
+    $('ruinsGoal').classList.toggle('hazard',!!alert);
+    setText($('ruinsGoal'),(alert?'':name(r.room)+'   ✧   ')+goal());
+    setText($('ruinsCue'),r.until>r.time?r.message:'');
+    for(const n of r.party)partyHUD(n);
+  }
+  function tick(dt){
+    r.time+=dt;r.grace-=dt;
+    // Lift the camera for combat until the player chooses their own pitch.
+    if(ctl.pitch===r.autoPitch){
+      const pitch=r.combat||r.song ? .55 : .29;
+      ctl.pitch=r.autoPitch=ctl.pitch+(pitch-ctl.pitch)*(1-Math.exp(-5*dt));
+    }else r.autoPitch=null;
+    allies(dt);
+    if(r.victory)clearRoom();
+    else if(r.combat)battle(dt);
+    else if(r.song)songTick(dt);
+    else explore(dt);
+    if(r.finished)return;
+    if(p.dead&&(r.rescued||!living().length||(r.down-=dt)<=0))return fail();
+    hud();stage.draw(r);
+  }
+  return {backdrop:stage.backdrop,standalone,ready,migrate,path,cycleName,syncPath,finishArena,waveNotice,tick,leave,save,damage,killed,priority,upgrade,chosen,ending};
+};

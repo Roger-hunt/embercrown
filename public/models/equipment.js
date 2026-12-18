@@ -61,6 +61,8 @@ window.HeroGear = (() => {
       rig.outfit=normalize(key);
       rig.wear = next => {
         const data=normalize(key,next);
+        // Reward-only style. Keep it outside the Lab presets and stored base outfit.
+        for(const slot of Object.keys(data))if(next?.[slot]==='eclipse')data[slot]='eclipse';
         for(const [slot,names] of Object.entries(parts(key))) {
           const style=data[slot];
           if(style===rig.outfit[slot]) continue;
@@ -117,5 +119,19 @@ window.HeroGear = (() => {
     const message=add(root,'div',t('仅改变外观 · 保存在本机','Cosmetic only · Saved locally'));
     message.className='gear-note';message.setAttribute('role','status');sync();
   }
-  return {factory,editor,read,normalize,heroes};
+  // Stable order for the optional roster field, independent of inventory data.
+  const codes=['','base','frost','dawn','jade','goblin','deepOne','skeleton','cultist','lich','blackKnight','none','eclipse'];
+  function encode(worn){
+    const value=Object.keys(slots).map(k=>Math.max(0,codes.indexOf(worn[k])).toString(16)).join('');
+    return value==='00000'?undefined:value;
+  }
+  function decode(cls,value){
+    const out={},allowed=parts(cls);
+    if(typeof value==='string'&&/^[0-9a-c]{5}$/.test(value))Object.keys(slots).forEach((slot,i)=>{
+      const style=codes[parseInt(value[i],16)];
+      if(style&&allowed[slot]&&(style==='eclipse'||options(slot).includes(style)))out[slot]=style;
+    });
+    return out;
+  }
+  return {factory,editor,read,normalize,heroes,encode,decode};
 })();

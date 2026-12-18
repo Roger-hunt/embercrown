@@ -48,8 +48,9 @@ def main():
     s, n = re.subn(
         r"^[ \t]*tp(?:StartRun|WaveStart|Kill|Hurt|WaveEnd|Boons|EndRun)\([^\n]*\);[ \t]*\n",
         "", s, flags=re.M)
-    if n != 7:
-        die("调用点删除了 %d 处，期望 7 处" % n)
+    expected = 8 if "function finishCycle(" in s else 7
+    if n != expected:
+        die("调用点删除了 %d 处，期望 %d 处" % (n, expected))
 
     # 3) 关于弹窗的 tab 栏 + 信息面板开标签
     a = s.find('      <div class="about-tabs"')

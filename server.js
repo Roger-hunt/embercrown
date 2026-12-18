@@ -535,6 +535,10 @@ const onRequest = (req, res) => {
     return;
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  if (p === '/pve') {
+    res.writeHead(308, { Location: '/pve/' + new URL(req.url, 'http://localhost').search });
+    return res.end();
+  }
   if (p === '/timeline' || p.startsWith('/timeline/') || p === '/lab') {
     const suffix = p.startsWith('/timeline/') ? p.slice('/timeline/'.length) : '';
     const query = new URL(req.url, 'http://localhost').search;
@@ -1465,7 +1469,7 @@ function send(ws, str) { if (ws.readyState === 1 && ws.bufferedAmount < 1 << 20)
 function broadcast(room) {
   if (room.rosterDirty) {
     room.rosterDirty = false;
-    const msg = JSON.stringify({ t: 'roster', list: room.players.map(p => ({ id: p.id, n: p.name, c: CLS_IDS.indexOf(p.cls), k: p.kills, d: p.deaths, dmg: Math.round(p.dmg || 0), st: p.maxStreak || 0, b: p.bot ? 1 : 0 })) });
+    const msg = JSON.stringify({ t: 'roster', list: room.players.map(p => ({ id: p.id, n: p.name, c: CLS_IDS.indexOf(p.cls), k: p.kills, d: p.deaths, dmg: Math.round(p.dmg || 0), st: p.maxStreak || 0, b: p.bot ? 1 : 0, look:p.look })) });
     for (const p of room.players) if (p.ws) send(p.ws, msg);
   }
   const end = room.phase === 'end';
@@ -1559,6 +1563,8 @@ function admitJoin(ws, ip, ua, m) {
   const freeNames = PLAYER_NAMES.filter(n => !used.has(n));
   const autoName = freeNames.length ? freeNames[Math.random() * freeNames.length | 0] : ('勇士' + room.nextId);
   const p = makePlayer(room, autoName, cls, ws);
+  // Only relay five cosmetic indices. Combat attributes always come from the room.
+  if(typeof m.look==='string' && /^[0-9a-c]{5}$/.test(m.look))p.look=m.look;
   ws.player = p; ws.room = room; ws.joinAt = Date.now(); p.input = input; p.ip = ip;
   logAccess({ ip, ua, event: 'ws_join', room: room.code, name: p.name, cls: p.cls, detail: { created, bots: room.botCount, diff: room.diff, fun: room.fun ? 1 : 0, humans: humans(room), input: p.input || '' } });
   logDebug('INFO', 'room', (created ? '创建并加入房间 ' : '加入房间 ') + room.code, { ip, room: room.code, name: p.name, cls: p.cls, bots: room.botCount, diff: room.diff, fun: !!room.fun });

@@ -41,7 +41,7 @@ const PAD_INIT = () => {
       {
         const { ctx, page, errors } = await openGame(browser, srv.url, { init: PAD_INIT });
         await pickClass(page, 'knight');
-        await page.click('#btnStart');
+        await page.click('#btnStart'); await page.click('#boon-0');
         await page.waitForFunction(() => window.__arena.game.state === 'playing');
         if (how === 'pad') { await page.evaluate(() => { window.__padOn = true; window.__padBtn(0, true); }); await frames(page, 3); await page.evaluate(() => window.__padBtn(0, false)); await frames(page, 3); }
         await gameWait(page, 0.4);

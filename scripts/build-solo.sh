@@ -25,7 +25,7 @@ PACKAGE_DIR=""
 trap 'rm -rf "$STAGE"; if [ -n "$PACKAGE_DIR" ]; then rm -rf "$PACKAGE_DIR"; fi' EXIT
 
 [ -d "$SRC" ] || { echo "源目录不存在: $SRC" >&2; exit 1; }
-for f in index.html vendor/three.min.js models/model-upgrade.js models/model-motion.js models/equipment.js models/run-gear.js greta_yell.mp3 godlike.mp3; do
+for f in index.html vendor/three.min.js models/model-upgrade.js models/model-motion.js models/equipment.js models/run-gear.js models/arena-boss.js models/gear-stash.js models/wardrobe.js pve/ruins.js pve/ruins-story.js pve/ruins-stage.js pve/ruins-models.js pve/ruins.css greta_yell.mp3 godlike.mp3; do
   [ -f "$SRC/$f" ] || { echo "缺少文件: $SRC/$f" >&2; exit 1; }
 done
 
@@ -37,7 +37,9 @@ fi
 
 DEST="$STAGE/$NAME"
 mkdir -p "$DEST/vendor" "$DEST/models"
-cp "$SRC/models/model-upgrade.js" "$SRC/models/model-motion.js" "$SRC/models/equipment.js" "$SRC/models/run-gear.js" "$DEST/models/"
+cp "$SRC/models/model-upgrade.js" "$SRC/models/model-motion.js" "$SRC/models/equipment.js" "$SRC/models/run-gear.js" "$SRC/models/arena-boss.js" "$SRC/models/gear-stash.js" "$SRC/models/wardrobe.js" "$DEST/models/"
+mkdir -p "$DEST/pve"
+cp "$SRC"/pve/ruins{,-story,-stage,-models}.js "$SRC/pve/ruins.css" "$DEST/pve/"
 # 单机包不带遥测：剥掉 tp 模块 / 调用点 / 关于弹窗里的「数据与隐私」tab
 python3 "$REPO/scripts/strip-telemetry.py" "$SRC/index.html" "$DEST/index.html"
 # 若源页面带口令门（demoToken = ''），单机离线包自动改为免口令初始值（'offline'）
@@ -73,6 +75,7 @@ if n == 1:
     with open(path, 'w', encoding='utf-8') as f:
         f.write(out)
 PY
+cp "$DEST/index.html" "$DEST/pve/index.html"
 cp "$SRC/vendor/three.min.js" "$DEST/vendor/three.min.js"
 [ -f "$SRC/vendor/gltf-lite.js" ] && cp "$SRC/vendor/gltf-lite.js" "$DEST/vendor/gltf-lite.js"
 [ -d "$SRC/assets" ] && cp -R "$SRC/assets" "$DEST/assets"
@@ -91,7 +94,7 @@ cat > "$DEST/README.txt" <<EOF
 
 启动方式：
 1. 完整解压本压缩包（保持 index.html、vendor/、models/、*.mp3 在同一目录）。
-2. 直接使用现代浏览器（Chrome / Edge / Safari / Firefox）双击打开 index.html 即可游玩单人无尽波次模式。
+2. 直接使用现代浏览器（Chrome / Edge / Safari / Firefox）双击打开 index.html 即可游玩单人无尽波次和 PvE 眠月遗迹。
 3. 如需完整音频解码或蓝牙手柄支持，可通过任意静态 HTTP/HTTPS 服务（例如 python3 -m http.server）访问。
 
 操作说明：
@@ -131,8 +134,15 @@ fi
 python3 - "$ARCHIVE" "$NAME" <<'PY'
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as archive:
-    for name in ('index.html', 'vendor/three.min.js', 'models/model-motion.js', 'models/model-upgrade.js', 'models/equipment.js', 'models/run-gear.js', 'CREDITS.md', 'LICENSE'):
+    for name in ('index.html', 'pve/index.html', 'pve/ruins.js', 'pve/ruins-story.js', 'pve/ruins-stage.js', 'pve/ruins-models.js', 'pve/ruins.css', 'vendor/three.min.js', 'models/model-motion.js', 'models/model-upgrade.js', 'models/equipment.js', 'models/run-gear.js', 'models/arena-boss.js', 'models/gear-stash.js', 'models/wardrobe.js', 'CREDITS.md', 'LICENSE'):
         archive.getinfo(sys.argv[2] + '/' + name)
+    # Verify that the packaged dialogue hasn't been omitted by an asset filter.
+    import re
+    root = sys.argv[2] + '/'
+    archive.getinfo(root + 'greta_yell.mp3')
+    script = archive.read(root + 'pve/ruins-story.js').decode('utf-8')
+    for key in re.findall(r'^\s*(\w+):\[.*?  ·  ', script, re.M):
+        archive.getinfo(root + 'assets/voice/en/' + key + '.mp3')
     bad = archive.testzip()
     if bad is not None:
         raise SystemExit('压缩包校验失败 ' + bad)

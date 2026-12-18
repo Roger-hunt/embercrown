@@ -1,0 +1,288 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {startServer,launch,openGame,PASS,frames,main}=require('./lib');
+main(async()=>{
+  const browser=await launch(),server=await startServer(3958);
+  try{
+    const {page,errors}=await openGame(browser,server.url+'pve/?class=mage',{gate:false,
+      documentTransform:html=>html.replace('window.__arenaCtl = ctl;', `
+        window.tickDungeon=ruins.tick;window.__arenaCtl = ctl;
+        window.hasDialogue=()=>!!cancelDialogue;
+        window.checkVoice=async id=>{
+          const src='assets/voice/en/'+id+'.mp3';
+          const response=await fetch(src);
+          if(!response.ok)throw Error('Missing '+src);
+          const b=await AC.decodeAudioData(await response.arrayBuffer());
+          return b.duration;
+        };`).replace('function playDialogue(src) {','function playDialogue(src) { window.lastDialogue=src;'),
+      init:()=>{localStorage['embercrown-best-cleared']??='1';localStorage.setItem('ec_solo_save_v1','unchanged');localStorage.setItem('ec_quality','low');}});
+    page.setDefaultTimeout(45000);
+    await page.fill('#inPass',PASS);await page.click('#btnGate');await page.waitForSelector('#ruinsStart');
+    assert.ok(page.url().endsWith('/pve/?class=mage'));
+    const spoken=await page.evaluate(()=>Object.entries(MoonStory.lines).filter(([,pair])=>pair[1].includes('  ·  ')).map(([key])=>key));
+    for(const id of spoken){
+      const seconds=await page.evaluate(id=>checkVoice(id),id);
+      assert.ok(seconds>0.5&&seconds<(id==='song'?3.5:4),id+' duration '+seconds);
+    }
+    const embers=()=>page.evaluate(()=>GearStash.embers());
+    const dialogue=()=>page.evaluate(()=>hasDialogue()?window.lastDialogue:null);
+    const squad=await page.textContent('.ruins-team');
+    await page.click('#ruinsJournal');
+    for(const id of ['captain','singer','seraya','gate']){
+      await page.click('#journal-'+id);await frames(page,2);
+      assert.equal(await page.getAttribute('#journal-'+id,'aria-pressed'),'true');
+      assert.ok(await page.locator('.journal dd').count()>=2);
+      assert.equal(await page.evaluate(()=>localStorage.getItem('ec_ruins_v1')),null);
+    }
+    await page.keyboard.press('Escape');
+    assert.equal(await page.textContent('.ruins-team'),squad);
+    await page.click('#ruinsStart');
+    assert.equal(await dialogue(),'assets/voice/en/gate.mp3');
+    await page.keyboard.down('w');await page.waitForFunction(()=>__arena.game.ruins.combat);await page.keyboard.up('w');
+    await page.keyboard.press('Escape');await frames(page,2);
+    assert.equal(await dialogue(),null);
+    const before=await page.evaluate(()=>__arena.game.ruins.time);await frames(page,5);
+    assert.equal(await page.evaluate(()=>__arena.game.ruins.time),before);
+    async function resume(){await page.reload({waitUntil:'domcontentloaded'});await page.click('#ruinsContinue');await frames(page,2);}
+    await resume();
+    // Use real browser frames with scripted positioning, timer boundaries and burst damage.
+    const setup=()=>page.evaluate(()=>{
+      window.a=window.__arena;
+      window.state=()=>a.game.ruins;
+      window.move=q=>{if(!q)throw Error('missing destination '+state().room);a.player.x=q.x;a.player.z=q.z;};
+      window.slay=e=>a.hurtEnemy(e,1e6);
+    });
+    await setup();
+    assert.deepEqual(await page.evaluate(()=>[a.player.rig.modelKey,...state().party.map(n=>n.rig.modelKey)]),['mage','knight','priest']);
+    assert.ok(await page.evaluate(()=>{
+      const m=__lastScene.getObjectByName('ruins-vista');
+      const map=document.getElementById('ruinsMap').getContext('2d');
+      return m&&!m.castShadow&&m.geometry.attributes.position.count<3000&&
+        map.getImageData(90,90,1,1).data[3]===255;
+    }),'Low quality still renders the next platform and a filled terrain map');
+    const act=async fn=>{await page.evaluate(fn);await frames(page,3);};
+    const enter=()=>act(()=>move({x:0,z:7}));
+    const exit=to=>page.evaluate(to=>move(state().doors.find(d=>d.to===to)),to).then(()=>frames(page,3));
+    const wipe=()=>act(()=>a.game.enemies.slice().forEach(slay));
+    const check=async room=>assert.equal(await page.evaluate(()=>state().room),room);
+    // Reuse the pre-fight checkpoint. Force the victory event to isolate settlement from combat.
+    const gate=await page.evaluate(()=>localStorage.ec_ruins_v1);
+    for(const rank of [3,5,1,0]){
+      await page.evaluate(rank=>{
+        const gear=a.player.gear;
+        if(rank)RunGear.store(gear,{slot:'weapon',style:'frost',rank});
+        if(rank>=3)RunGear.swap(gear,'weapon',gear.bag[0]);
+        if(rank===5)RunGear.store(gear,{slot:'cape',style:'jade',rank:1});
+      },rank);
+      await enter();await act(()=>{state().victory=true;});
+      const save=await page.evaluate(()=>JSON.parse(localStorage.ec_ruins_v1));
+      assert.equal(save.done.gate,true);assert.equal(save.stats.fights.length,1);
+      const cue=await page.textContent('#ruinsCue');
+      assert.match(cue,/星霜|Froststar/);
+      if(rank>=3){
+        assert.match(cue,/已保留|Equal or better/);assert.equal(save.gear.unread,0);
+        assert.deepEqual(save.gear.bag.map(i=>i.slot),rank===3?[]:['cape']);
+      }else{
+        assert.match(cue,/已收取|Looted/);assert.equal(save.gear.unread,1);
+        assert.deepEqual(save.gear.bag.map(i=>[i.rank,i.source]),[[3,'ruins:gate']]);
+      }
+      await act(()=>{state().victory=true;});
+      assert.equal(await page.evaluate(()=>state().stats.fights.length),1);
+      if(rank===3){
+        await resume();await setup();
+        assert.deepEqual(await page.evaluate(()=>[state().entry,state().done.gate,a.player.gear]),[false,true,save.gear]);
+      }
+      await page.evaluate(snapshot=>{localStorage.ec_ruins_v1=snapshot;},gate);
+      await resume();await setup();
+    }
+    await enter();
+    await act(()=>{
+      const n=state().party[0];Object.assign(n,{x:a.player.x,z:a.player.z,hp:0,dead:true,progress:0});
+    });
+    await page.waitForFunction(()=>state().reviving?.progress>.1);
+    await act(()=>move({x:4,z:8}));
+    assert.equal(await page.evaluate(()=>state().party[0].progress),0);
+    await act(()=>move(state().party[0]));
+    await page.waitForFunction(()=>state().party[0].raised);
+    await act(()=>{a.player.hp=0;a.player.dead=true;state().down=8;});
+    await page.waitForFunction(()=>state().rescued);
+    assert.equal(await page.evaluate(()=>state().stats.rescues),2);
+    await act(()=>{a.player.hp=0;a.player.dead=true;});
+    await page.click('#ruinsRetry');await frames(page,3);
+    assert.deepEqual(await page.evaluate(()=>[state().entry,state().stats.rescues,state().rescued,a.game.enemies.length]),[true,0,false,0]);
+    await enter();
+    // Two guards share geometry but have independent hands. Only archers can draw a bow.
+    assert.ok(await page.evaluate(()=>{
+      const [a,b]=__arena.game.enemies.map(e=>e.rig);
+      return a.modelKey==='guard'&&!a.drawBow&&!a.sockets.back&&a.sockets.mainHand.parent===a.handR&&
+        a.handR!==b.handR&&a.sockets.mainHand.children[0].children[0].geometry===b.sockets.mainHand.children[0].children[0].geometry;
+    }));
+    await wipe();
+    assert.equal(await page.evaluate(()=>a.game.enemies.length),5);
+    assert.ok(await page.evaluate(()=>{
+      const rig=kind=>a.game.enemies.find(e=>e.kind===kind).rig;
+      return rig('archer').drawBow&&rig('archer').sockets.offHand.parent===rig('archer').handL&&
+        rig('pin').orbit.parent===rig('pin').core&&!rig('pin').handR;
+    }));
+    assert.deepEqual(await page.evaluate(()=>{
+      const r=state(),p=a.player;
+      r.party[1].healCD=5;p.hp=p.maxHp;
+      r.drain.left=0;tickDungeon(.01);
+      const hp=p.hp/p.maxHp,next=r.drain.percent;
+      r.drain.left=0;tickDungeon(.01);
+      const result=[Math.round(hp*100),next,Math.round(p.hp/p.maxHp*100),r.drain.percent];
+      p.hp=p.maxHp;r.party.forEach(n=>n.hp=n.maxHp);
+      return result;
+    }),[75,35,40,45]);
+    await act(()=>{state().drain.left=0;slay(a.game.enemies.find(e=>e.pin));if(!state().bones.length)throw Error('missing bones');state().bones[0].left=0;slay(a.game.enemies.find(e=>e.kind==='pin'));});
+    assert.deepEqual(await page.evaluate(()=>[state().bones.length,a.game.enemies.length]),[0,3]);
+    assert.equal(await page.evaluate(()=>state().drain),null);
+    await wipe();await exit('court');await check('court');await enter();
+    assert.match(await page.textContent('#bossName small'),/白枝铁卫指挥官|Whitebough/);
+    await act(()=>{a.game.boss.hp=2000;});
+    assert.ok(await page.evaluate(()=>{
+      const e=a.game.enemies.find(e=>e.kind==='shield'),g=e.rig;
+      const height=open=>{
+        g.adjustPose({...e,open,moving:false,atkT:0,windK:0},0);
+        return g.sockets.offHand.getWorldPosition(new THREE.Vector3()).y;
+      };
+      return g.guard&&!g.drawBow&&g.sockets.offHand.parent===g.handL&&height(0)>height(1)&&
+        a.game.boss.rig.sockets.offHand.parent===a.game.boss.rig.handL;
+    }));
+    await act(()=>slay(a.game.enemies.find(e=>e.kind==='pin')));
+    await act(()=>{a.game.boss.stagger=0;});assert.equal(await page.evaluate(()=>a.game.boss.threshold),2);
+    await wipe();await page.waitForSelector('#boon-0');
+    assert.equal(await embers(),4);
+    assert.match(await page.textContent('#upSub'),/余烬碎片 \+4|Embers \+4/);
+    const choices=await page.locator('.boon').allTextContents();await resume();
+    assert.equal(await embers(),4);
+    assert.deepEqual(await page.locator('.boon').allTextContents(),choices);
+    await setup();
+    await page.click('#boon-0');await exit('hall');
+    assert.deepEqual(await page.evaluate(()=>state().layout.links.map(o=>o.id).sort()),['court','east','grove','tower','west']);
+    for(const wing of ['east','west']){
+      await exit(wing);await check(wing);await enter();
+      assert.ok(await page.evaluate(()=>{
+        const e=a.game.enemies.find(m=>m.kind==='stalker'),tank=state().party[0];
+        Object.assign(tank,{x:e.x,z:e.z});state().taunt(tank);
+        const hp=e.hp;a.hurtEnemy(e,10,{ally:tank,amount:10});
+        if(e.hp!==hp||e.forced||e.threat.size)return false;
+        move(e);e.cd=0;e.d.ai(e,.05);
+        return e.warn?.target===a.player;
+      }));
+      await wipe();
+      assert.ok(await page.evaluate(()=>state().doors[0].z>0),'Return bridge is on the entry side');
+      await exit('hall');
+      assert.equal(await page.evaluate(()=>Math.sign(a.player.x)),wing==='west'?-1:1);
+    }
+    await exit('grove');await check('grove');
+    for(let i=0;i<3;i++){await page.evaluate(i=>move(state().stones[i]),i);await page.waitForFunction(i=>state().puzzle>i,i);}
+    await exit('hall');await exit('lesson');await act(()=>{move(state().song.safe[0]);state().song.left=0;});
+    await exit('tower');await enter();
+    await page.waitForFunction(()=>Math.hypot(a.game.boss.x,a.game.boss.z+2)>.25);
+    await act(()=>{a.game.boss.age=2.5;});
+    const locked=()=>page.evaluate(()=>{
+      const {x,z,warn}=a.game.boss;return [x,z,warn?.kind,warn?.a];
+    });
+    const wave=await locked();assert.equal(wave[2],'wave');
+    await act(()=>move({x:6,z:1}));const after=await locked();
+    // Hits can displace even a massive boss by a fraction of a millimetre.
+    assert.ok(Math.hypot(after[0]-wave[0],after[1]-wave[1])<.001);
+    assert.deepEqual(after.slice(2),wave.slice(2));
+    assert.equal(await page.evaluate(()=>{
+      const r=state(),p=a.player,b=a.game.boss;
+      b.age=8;tickDungeon(.01);
+      move({x:0,z:0});p.hp=p.maxHp;p.ward=p.maxHp;p.inv=5;
+      r.song.left=0;tickDungeon(.01);
+      const hp=p.hp/p.maxHp;
+      p.hp=p.maxHp;r.grace=0;b.songAt=8;
+      return Math.round(hp*100);
+    }),35,'Missing the long toll costs 65% even with a shield');
+    await act(()=>{a.game.boss.age=8;});
+    await act(()=>{move(state().song.safe[0]);state().song.left=0;});await wipe();await page.click('#boon-1');
+    assert.equal(await embers(),8);
+    await exit('stairs');await enter();await wipe();await act(()=>{state().elapsed=5;});await wipe();await exit('well');await check('well');
+    assert.ok(await page.evaluate(()=>__lastScene.getObjectByName('ruins-overpass').visible));
+    await page.keyboard.press('Digit4');
+    await page.waitForFunction(()=>__arenaCtl.aiming&&a.cam.position.y>52);
+    await frames(page,12);
+    assert.ok(await page.evaluate(()=>{
+      const cam=a.cam,scene=__lastScene,v=cam.getWorldDirection(new THREE.Vector3());
+      const depth=state().radius*Math.hypot(v.x,v.z)-v.dot(cam.position);
+      const feet=new THREE.Vector3(a.player.x,0,a.player.z).project(cam);
+      return !scene.getObjectByName('ruins-overpass').visible&&scene.fog.near>depth&&
+        Math.abs(feet.x)<.1&&Math.abs(feet.y)<.7;
+    }),'Overhead aim keeps the whole floor in front of the fog and removes the ceiling');
+    await resume();await setup();
+    await enter();
+    await act(()=>slay(a.game.boss));
+    await resume();
+    await setup();
+    await check('well');assert.equal(await page.evaluate(()=>state().entry),true);
+    await enter();
+    for(const phase of [2,3]){
+      await act(()=>{slay(a.game.boss);slay(a.game.boss);});
+      assert.equal(await page.evaluate(()=>a.game.boss.immune),true);
+      await act(()=>{a.game.boss.transition=0;});assert.equal(await page.evaluate(()=>a.game.boss.phase),phase);
+      if(phase===2){
+        assert.deepEqual(await page.evaluate(()=>{
+          const r=state(),b=a.game.boss,p=a.player;
+          const dur=r.drain.dur;
+          // Exclude the player from the first draw. Run the actual companion movement.
+          r.lastMarked=p;b.age=12;tickDungeon(.01);
+          const n=r.flower.target;
+          for(let i=0;i<81;i++)tickDungeon(.05);
+          const placed=r.pools[0],outside=Math.hypot(placed.x,placed.z)>=11;
+          // The next draw must be the player when the other candidates are down.
+          r.party.forEach(n=>n.dead=true);move({x:0,z:0});p.hp=p.maxHp;
+          b.age=b.flowerAt;tickDungeon(.01);
+          const playerMarked=r.flower.target===p;
+          r.flower.left=0;tickDungeon(.01);
+          const burst=Math.round(p.hp/p.maxHp*100);
+          r.pools.at(-1).tick=0;tickDungeon(.01);
+          const tick=Math.round(p.hp/p.maxHp*100);
+          r.party.forEach(n=>n.dead=false);p.hp=p.maxHp;
+          return [dur,n!==p,outside,playerMarked,burst,tick];
+        }),[14,true,true,true,55,37]);
+      }
+    }
+    await act(()=>{a.game.boss.age=5;});await act(()=>{state().song.left=0;move(state().song.safe[0]);});
+    await act(()=>{for(const n of state().party)n.dead=true;a.player.dead=true;slay(a.game.boss);});
+    await page.waitForSelector('#ruinsBack');
+    assert.equal(await dialogue(),'assets/voice/en/farewell.mp3');
+    await page.waitForFunction(()=>__lastScene.getObjectByName('ruins-keeper')?.getObjectByName('foreR').rotation.z>1);
+    assert.equal(await dialogue(),'assets/voice/en/named.mp3');
+    assert.match(await page.textContent('.film p'),/伊温|Iwen/);
+    await page.click('#ruinsBack');await page.waitForSelector('#ruinsReplay');
+    assert.equal(await dialogue(),null);
+    assert.match(await page.textContent('.report .gear-lore'),/交守|pass the watch/);
+    assert.ok(await page.evaluate(()=>RunGear.flavor(GearStash.fresh('mage').bag.find(i=>i.source==='ruins:grove'),zh=>zh).includes('落叶')));
+    const report=await page.evaluate(()=>JSON.parse(localStorage.ec_ruins_collection_v1).last);
+    assert.equal(report.reward.item.source,'ruins:well');
+    assert.equal(report.reward.item.rank,7);
+    assert.equal(report.embers,8);
+    assert.equal(await embers(),16);
+    assert.match(await page.textContent('.ruins-loot'),/初晓披风|Dawn Cape/);
+    assert.equal(report.stats.fights.length,7);assert.equal(report.named,true);assert.equal(report.stats.songs,3);
+    assert.equal(await page.evaluate(()=>localStorage.ec_solo_save_v1),'unchanged');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('ec_ruins_v1')),null);
+    await page.reload({waitUntil:'domcontentloaded'});await page.click('#ruinsReplay');await page.click('#ruinsBack');await page.click('#ruinsAgain');await page.waitForSelector('#ruinsDawn');
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ec_ruins_collection_v1).last),report);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('embercrown-best-cleared')),'1');
+    const capes=()=>page.evaluate(()=>GearStash.fresh('mage').bag.filter(item=>item.source==='ruins:well'));
+    assert.deepEqual(await capes(),[report.reward.item]);
+    assert.equal(await embers(),16);
+    // A pre-reward clear is paid on startup once, even if the player never replays the film.
+    await page.evaluate(()=>{
+      const c=JSON.parse(localStorage.ec_ruins_collection_v1);
+      delete c.last.reward;localStorage.ec_ruins_collection_v1=JSON.stringify(c);
+      localStorage.removeItem('ec_gear_stash_v1');
+    });
+    await page.reload();await page.waitForSelector('#ruinsReplay');
+    const backfill=await capes();assert.equal(backfill.length,1);
+    await page.reload();await page.waitForSelector('#ruinsReplay');
+    assert.deepEqual(await capes(),backfill);
+    assert.equal(await embers(),0);
+    assert.deepEqual(errors,[]);console.log('PASS PvE flow, resume, blessings, bones, side quest, ritual, collection, replay, isolation');
+  }finally{await browser.close();await server.stop();}
+});

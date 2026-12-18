@@ -30,24 +30,19 @@ if (opts.matrix) {
   }
 } else jobs.push({ cls: opts.class, wave: opts.wave, seed: opts.seed, scenario: opts.scenario, loadout: opts.loadout || `${opts.class}-seed1` });
 for (const j of jobs) assert(profiles[j.loadout] && profiles[j.loadout].class === j.cls, 'Invalid loadout');
-const adapter = `window.__bossAdapter = { BOONS, BAL, buildSkillBar, renderBuffs, updateBossEnrage, updateEnemies, updateHUD };`;
+const adapter = `window.__bossAdapter = { BAL, buildSkillBar, renderBuffs, updateBossEnrage, updateEnemies, updateHUD };`;
 // Test-only bindings are injected into the served HTML, never into production source.
 async function setup(page, j) {
   return page.evaluate(({ j, profile }) => {
     const a = window.__arena, h = window.__bossAdapter, g = a.game;
     window.__bossMode = true;
     a.startGame({ cls: j.cls, wave: j.wave, boons: [], res: j.cls === 'knight' ? 20 : 100 });
-    const p = a.player, choices = profile.choices.slice(0, j.wave - 1);
-    if (choices.length !== j.wave - 1) throw Error('Missing growth history');
-    for (const name of choices) {
-      const boon = h.BOONS.find(b => b.name === name);
-      if (!boon) throw Error('Unknown boon: ' + name);
-      if (boon.instant) continue; // spent choice, no permanent buff
-      if (boon.cond && !boon.cond(p)) throw Error('Illegal boon: ' + name);
-      boon.apply(p);
-      const hit = p.boons.find(x => x.boon === boon);
-      if (hit) hit.count++; else p.boons.push({ boon, count: 1 });
-    }
+    const p = a.player;
+    const name = profile.choices.find(v => g.boonPicks.some(b => b.name === v));
+    const index = g.boonPicks.findIndex(b => b.name === name);
+    if (index < 0) throw Error('Missing opening choice');
+    document.getElementById('boon-' + index).click();
+    const choices = [name];
     p.hp = p.maxHp; p.res = j.cls === 'knight' ? 20 : 100;
     for (const k in p.cds) p.cds[k] = 0;
     h.buildSkillBar(); h.renderBuffs();
@@ -151,7 +146,7 @@ async function runCase(browser, srv, j) {
       try{result=await runCase(browser,srv,j);}catch(e){result={...j,outcome:'error',errors:[e.stack||String(e)]};}
       results.push(result);fs.writeFileSync(path.join(opts.out,name+'.json'),JSON.stringify(result,null,2)+'\n');
       fs.writeFileSync(path.join(opts.out,'summary.json'),JSON.stringify(results,null,2)+'\n');
-      console.log('DONE',name,result.outcome,result.gameSeconds??'',result.errors.length?'ERROR':'');
+      console.log('DONE',name,result.outcome,result.gameSeconds??'',result.errors.length?'ERROR '+result.errors.join(' | '):'');
     }};
     await Promise.all([worker(),worker()]);
     const columns=['cls','wave','scenario','seed','outcome','gameSeconds','hp','minHp','bossHp','summons','wallSeconds'];

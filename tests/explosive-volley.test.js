@@ -51,7 +51,7 @@ main(async () => {
       documentTransform: s => s.replace('window.__arenaCtl = ctl;',
         'window.__volley={castDone,ultCast,castStop,updateProjectiles,updateZones,blastZone,armBlastArrow,mpEvent,makeUltMark};window.__arenaCtl = ctl;')
     });
-    await pickClass(page, 'ranger'); await page.click('#btnStart');
+    await pickClass(page, 'ranger'); await page.click('#btnStart'); await page.click('#boon-0');
     const result = await page.evaluate(() => {
       const random = Math.random; Math.random = () => .5;
       const api=__volley,p=__arena.player,g=__arena.game;
@@ -90,7 +90,7 @@ main(async () => {
       Math.random = random;
       return {cast,canceled,count,resource,cooldown,direct,before,after,followed,deathFreeze,missed,capped,crowdDamage,mpFollow,visualOnly};
     });
-    assert.equal(result.cast, 1.05);
+    assert.equal(result.cast, 0.85);
     assert.deepEqual(result.canceled, {projectiles:0,res:100});
     assert.equal(result.count, 5); assert.equal(result.resource, 55); assert.equal(result.cooldown, 21);
     assert(result.direct > 0 && result.direct === result.before && result.after > result.before, 'fuse delays damage');
@@ -114,10 +114,12 @@ main(async () => {
     await mp.keyboard.press('Digit4');
     await mp.waitForFunction(() => __volleyEvents.filter(e=>e.e==='z'&&e.k==='blastarrow').length===5, null, {timeout:15000});
     const remote=await mp.evaluate(() => ({
+      cast:__volleyEvents.find(e=>e.e==='cs'&&e.id===__arena.net.id)?.d,
       arrows:__volleyEvents.filter(e=>e.e==='p+'&&e.k==='blastarrow').length,
       zones:__volleyEvents.filter(e=>e.e==='z'&&e.k==='blastarrow').length,
       cooldown:__arena.net.cd[3], aiming:__arenaCtl.aiming
     }));
+    assert.equal(remote.cast,1.05);
     assert.equal(remote.arrows,5);assert.equal(remote.zones,5);
     assert(remote.cooldown>15&&!remote.aiming);assert.deepEqual(online.errors,[]);
     console.log('PASS explosive volley: SP/server fan, cast cancellation, resource/CD, delayed following charge, death/miss, overlap/crowd budgets and remote visuals');

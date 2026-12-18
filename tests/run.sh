@@ -7,12 +7,22 @@ cd "$(dirname "$0")" || exit 2
 
 cmd_of() {
   case "$1" in
-    scope)  echo "node scope-check.js" ;;
+    scope)  echo "node scope-check.js ../public/index.html ../public/pve/ruins.js ../public/pve/ruins-story.js ../public/pve/ruins-stage.js ../public/pve/ruins-models.js ../public/models/arena-boss.js ../public/models/run-gear.js ../public/models/gear-stash.js ../public/models/wardrobe.js ../public/models/equipment.js ../public/models/model-upgrade.js" ;;
     server) echo "bash server.test.sh" ;;
     ult)    echo "node ult.test.js" ;;
     client) echo "node client.test.js" ;;
     feedback) echo "node combat-feedback.test.js" ;;
+    party) echo "node ruins-party.test.js" ;;
+    pve) echo "node ruins.test.js" ;;
     gear) echo "node run-gear.test.js" ;;
+    progress) echo "node gear-progress.test.js" ;;
+    wardrobe) echo "node wardrobe.test.js" ;;
+    blessings) echo "node blessings.test.js" ;;
+    p2) echo "node campaign.test.js" ;;
+    p1) echo "node progression.test.js" ;;
+    joystick) echo "node joystick-input.test.js" ;;
+    clearance) echo "node hero-clearance.test.js" ;;
+    cycles) echo "node cycles.test.js" ;;
     elite) echo "node elite.test.js" ;;
     boss) echo "node boss-enrage.test.js" ;;
     reports) echo "node wave-report.test.js" ;;
@@ -26,7 +36,17 @@ what_of() {
     ult)    echo "大招：键盘 4 与手柄 RB，单人与联机，不卡死" ;;
     boss) echo "首领专项：成长恢复、计时、狂暴与倍率" ;;
     reports) echo "报告：逐波结束生命值采用清波遥测" ;;
+    cycles) echo "单人：周目首领预警、背对、追闪和换场" ;;
     elite) echo "单人：精英生成、减伤、控制、掉落与首领狂暴" ;;
+    party) echo "眠月遗迹队伍编成、嘲讽与医者技能" ;;
+    pve) echo "眠月遗迹：入口、检查点、战斗机制、支线与结局" ;;
+    progress) echo "手柄换装与无尽清波续关" ;;
+    wardrobe) echo "幻化收藏、传说首通、跨模式显示和联机外观同步" ;;
+    blessings) echo "开场祝福、旧档、加成、清波与骑士群攻" ;;
+    p2) echo "P2：三周目、套装、碎片强化与无尽竞技场" ;;
+    p1) echo "P1：共享装备仓库、跨模式存档与副本难度" ;;
+    joystick) echo "触屏摇杆、多指开包与旋转" ;;
+    clearance) echo "法帽与法杖混搭和装备挂点" ;;
     gear) echo "单人装备掉落、拾取、换装、战斗加成和续关" ;;
     client) echo "客户端：语音与超神音量、观众开关、英文门禁、首领语音" ;;
     feedback) echo "开场号角与旋风斩、群攻音量、暴击和静音" ;;
@@ -34,14 +54,14 @@ what_of() {
   esac
 }
 
-for p in 3986 3987; do (exec 3<>/dev/tcp/127.0.0.1/$p) 2>/dev/null && { echo "端口 $p 被占用，先停掉占用它的进程再跑测试"; exit 2; }; done
+for p in 3968 3986 3987; do (exec 3<>/dev/tcp/127.0.0.1/$p) 2>/dev/null && { echo "端口 $p 被占用，先停掉占用它的进程再跑测试"; exit 2; }; done
 
 fail=0; skip=0; pass=0; summary=""
-if [ $# -gt 0 ]; then ORDER="$@"; else ORDER="scope server ult client feedback elite gear boss reports"; fi
+if [ $# -gt 0 ]; then ORDER="$@"; else ORDER="scope server ult client feedback elite cycles gear boss reports pve party"; fi
 
 for k in $ORDER; do
   c="$(cmd_of "$k")"
-  [ -z "$c" ] && { echo "未知测试组: $k（可选 scope server ult client feedback elite gear boss reports）"; exit 2; }
+  [ -z "$c" ] && { echo "未知测试组: $k（可选 scope server ult client feedback elite cycles gear boss reports pve party progress p1 p2 blessings wardrobe joystick clearance）"; exit 2; }
   echo; echo "=== $k — $(what_of "$k") ==="
   $c; rc=$?
   if [ $rc -eq 0 ]; then pass=$((pass+1)); summary="$summary  通过  $k

@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {startServer,launch,openGame,enter,frames,main} = require('./lib');
+const {startServer,launch,openGame,reloadToMenu,frames,main} = require('./lib');
 
 main(async()=>{
   const server=await startServer(3997);
@@ -25,12 +25,12 @@ main(async()=>{
     assert(await lab.isHidden('#wardrobe'));
     const issues=await lab.evaluate(()=>{
       const make=HeroGear.factory(ModelReference),failures=[];
-      const styles=['goblin','deepOne','skeleton','cultist','lich','blackKnight'];
+      const styles=['goblin','deepOne','skeleton','cultist','lich','blackKnight','eclipse'];
       for(const quality of ['low','med','high']) for(const cls of HeroGear.heroes) {
         const rig=make(cls,quality);
         const box=obj=>new THREE.Box3().setFromObject(obj.clone(true));
         for(const [i,style] of styles.entries()) {
-          rig.wear({headwear:style,armor:style,cape:styles[(i+1)%6],weapon:style,shield:style});
+          rig.wear({headwear:style,armor:style,cape:styles[(i+1)%styles.length],weapon:style,shield:style});
           const check=(ok,part)=>{if(!ok) failures.push([cls,quality,style,part]);};
           for(const [name,node] of Object.entries(rig.sockets)) check(node.children.length===1,name);
           const hat=box(rig.sockets.headwear);
@@ -57,7 +57,8 @@ main(async()=>{
     assert.deepEqual(issues,[],'monster pieces fit the hero and preserve class weapons');
     await lab.close();
     await page.click('#hero-ranger');
-    assert.equal(await page.locator('#btnWardrobe,#wardrobe').count(),0);
+    assert.ok(await page.isVisible('#styleButton'));
+    assert.ok(await page.isHidden('#stylePanel'));
     const preview=()=>page.evaluate(()=>__testGear.preview.outfit);
     const ranger={weapon:'frost',armor:'frost',headwear:'none',cape:'frost'};
     assert.deepEqual(await preview(),ranger);
@@ -66,7 +67,7 @@ main(async()=>{
       localStorage.setItem('ec_solo_save_v1',JSON.stringify({v:1,wave:2,cls:'ranger',gear:{worn,
         bag:[{slot:'armor',style:'goblin',rank:9}]}}));
     });
-    await page.reload();await page.waitForSelector('#login:not([hidden]),#menu:not([hidden])');await enter(page);
+    await reloadToMenu(page);
     const equipped={...ranger,weapon:'lich',cape:'jade'};
     assert.deepEqual(await preview(),equipped,'reload selects the saved hero and shows only worn gear');
     await page.click('#hero-knight');
@@ -79,7 +80,7 @@ main(async()=>{
       return g.outfit.shield==='frost' && g.outfit.weapon==='base' && !g.sockets.headwear.children.length &&
         g.sockets.hair.scale.x===1 && !g.sockets.cape.children.length;
     }));
-    await page.click('#btnStart');
+    await page.click('#btnStart'); await page.click('#boon-0');
     await frames(page,3);
     for(let i=0;i<3;i++) {
       const result=await page.evaluate(()=>{
@@ -97,7 +98,7 @@ main(async()=>{
         return {worn,draw:first&&second&&checkDraw(),isolated:!bow.parent&&root===local.root&&
           remote.outfit.weapon==='base' && remote.sockets.headwear.children.length===1 && !remote.nockedArrow.visible};
       });
-      assert.deepEqual(result,{worn:ranger,draw:true,isolated:true});
+      assert.deepEqual(result,{worn:equipped,draw:true,isolated:true});
     }
     assert(await page.evaluate(()=>{
       localStorage.setItem('ec_gear_v1_mage','{');
@@ -107,6 +108,6 @@ main(async()=>{
       return valid && g.outfit.weapon==='base' && g.outfit.headwear==='base' && !('shield' in g.outfit);
     }));
     assert.deepEqual(errors,[]);
-    console.log('PASS equipment: Lab save, reload, worn gear previews, new run reset, helmet fit, independent shield, combat, quality, bow rebind, remote isolation and invalid saves');
+    console.log('PASS equipment: Lab save, reload, worn gear previews, persistent loadout, helmet fit, independent shield, combat, quality, bow rebind, remote isolation and invalid saves');
   } finally {await browser?.close();await server.stop();}
 });

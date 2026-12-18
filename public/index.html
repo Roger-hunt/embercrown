@@ -2,6 +2,16 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<base href="../">
+<script>
+if (/\/pve\/(index\.html)?$/.test(location.pathname)) document.documentElement.classList.add('pve');
+else {
+  document.querySelector('base').remove();
+  // Keep both offline modes on the same file for browsers with per-file storage.
+  if(location.protocol==='file:'&&new URLSearchParams(location.search).get('mode')==='ruins')
+    document.documentElement.classList.add('pve');
+}
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -103,6 +113,13 @@ body.rot90 #ui{
 .bp-h .ic{width:18px;height:18px;stroke:none;flex:none}
 .bp-h small{margin-left:auto;font-family:var(--f-num);font-size:12px;color:var(--cream)}
 .bp-d{font-size:12px;color:var(--muted);line-height:1.35}
+#bossCast{display:flex;align-items:center;justify-content:center;gap:.6em;position:relative;margin:5px auto 0;padding:5px 9px 8px;width:max-content;max-width:100%;border:1px solid currentColor;border-radius:6px;color:#ffac84;background:rgba(30,12,20,.94);font-size:clamp(11px,1.55vw,15px);line-height:1.2;overflow:hidden}
+#bossCast.safe{color:#87facc;background:rgba(8,30,32,.94)}
+#bossSpell,#bossTime{color:#fff1d7;font-size:.9em;font-variant-numeric:tabular-nums}
+#bossDirection{width:1.2em;height:1.2em;flex:none;fill:currentColor}
+#bossEnrage{text-shadow:0 1px 2px #160d22,0 0 4px #160d22}
+@media(max-width:680px){#bossCast{gap:.32em;padding:4px 5px 6px}#bossSpell{display:none}}
+#bossProgress{position:absolute;bottom:0;left:0;height:3px;width:100%;background:currentColor;transform-origin:left}
 #bossBar{position:absolute;left:50%;top:56px;transform:translateX(-50%);width:min(440px,52vw);text-align:center;pointer-events:none;z-index:2}
 .boss-name{font-family:var(--f-display);font-size:16px;line-height:1.15;margin-bottom:2px;text-shadow:0 2px 0 var(--ink),0 0 8px var(--ink)}
 .bar.boss{height:14px}
@@ -223,6 +240,66 @@ body.rot90 #stick{left:calc(max(16px,env(safe-area-inset-top,0px)) + 80px * var(
 .menu-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .menu-brand{display:flex;flex-direction:column;gap:2px;pointer-events:auto}
 .eyebrow{font-size:12px;letter-spacing:.18em;color:var(--gold);font-weight:700;text-shadow:0 2px 0 var(--ink),0 0 6px var(--ink)}
+.journey-tools{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}
+#styleButton{display:flex;align-items:center;gap:5px;margin-top:6px;border:1px solid #eac88a99;border-radius:10px;background:#211932eb;color:#ffdf9c;padding:4px 11px;font-size:14px;font-weight:bold}
+#styleButton .ic{width:17px;height:17px}
+#styleButton:hover{background:#533759}
+#stylePanel{pointer-events:auto;isolation:isolate;z-index:19;display:grid;container-type:size;grid-template-rows:minmax(0,1fr);grid-template-columns:46% 54%;align-items:center}
+#stylePanel:before{background:linear-gradient(90deg,#17162b55,transparent 26%,#15152adb 56%,#110d20),linear-gradient(0deg,#110c21c9,transparent 28%,transparent 75%,#1b10289e)}
+#styleStage{width:100%;height:100%;touch-action:none;cursor:grab;position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:5% 0;color:var(--cream);text-shadow:0 2px 4px #10091d}
+#styleStage:active{cursor:grabbing}
+#styleName{font:clamp(20px,4vh,32px)/1.1 var(--f-display);color:#ffdc93;-webkit-text-stroke:4px #1e1428;paint-order:stroke}
+#styleStage div{display:flex;align-items:center;gap:12px;background:#130d24c7;border:1px solid #d4b57980;border-radius:32px;padding:3px 6px;font-size:13px}
+#styleStage button{border:none;border-radius:50%;background:transparent;color:var(--gold);font-size:24px;min-width:36px;min-height:34px}
+.style-book{max-height:min(100%,630px);width:min(100%,615px);display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(125deg,#342a50,#17162c 75%);border-radius:16px;border:2px solid #b8925d;box-shadow:0 5px 0 #120e21,0 18px 54px #0c09195e;color:var(--cream);font-size:14px}
+.style-book header,.style-book footer{display:flex;align-items:center;gap:12px;padding:14px 18px;background:#1512268c}
+.style-book h2{font:27px/1.1 var(--f-display);color:#ffda92;margin:0}
+#styleCount{color:#b2e3d9;font-variant-numeric:tabular-nums}
+#styleClose{margin-left:auto}
+#styleScroll{overflow:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;padding:15px 18px 8px}
+#styleSet{width:100%;text-align:left;display:flex;align-items:center;gap:10px;padding:10px 13px;color:#fff0be;border:1px solid #8870ad;background:radial-gradient(ellipse at 0 15%,#634698,#251e41 67%);border-radius:10px}
+#styleSet i{font:34px/1 Georgia;color:#99f7de;text-shadow:0 0 15px #7be4ff}
+#styleSetName{font:19px/1.2 var(--f-display)}
+#styleSetGoal{margin-left:auto;text-align:right;font-size:13px;color:#e5d8ff}
+#styleSlots{display:flex;margin:12px 0;border-bottom:1px solid #725a78}
+#styleSlots button{border:0;flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 2px;border-bottom:3px solid transparent;background:none;color:#ccc2db}
+#styleSlots .ic{width:18px;height:18px}
+#styleSlots button[aria-pressed=true]{color:#ffe4a2;border-color:#ffd279}
+#styleGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#styleGrid button{display:flex;align-items:center;gap:8px;border-radius:8px;border:1px solid #594b73;min-height:42px;background:#16142888;padding:6px 9px;color:#f7ecd6;text-align:left;line-height:1.2;font-size:14px}
+#styleGrid button.uncollected{color:#b1a8c9}
+#styleGrid button small{display:block;position:relative;flex:none;width:9px;height:8px;margin:4px 1px 0 auto;border-radius:2px;background:#b1a2c5}
+#styleGrid button small:before{content:'';position:absolute;left:1px;top:-5px;width:5px;height:5px;border:1px solid #b1a2c5;border-bottom:none;border-radius:5px 5px 0 0}
+#styleGrid i{width:20px;flex:none;display:grid;place-items:center;font:21px/1 serif}
+#styleGrid i:empty{border-radius:3px 3px 50% 50%;height:24px;background:linear-gradient(140deg,transparent 44%,var(--trim) 45% 53%,transparent 54%),var(--cloth);box-shadow:inset 0 0 0 2px var(--trim),0 2px 0 #100c1d}
+#styleGrid .uncollected i{opacity:.68}
+#styleGrid button[aria-pressed=true],#styleSet[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background-color:#61466c;color:#ffe8b2}
+#styleNote{margin:4px 18px 8px;line-height:1.35;color:#a7eee0;font-size:13px}
+.style-book footer{justify-content:flex-end}
+.style-book footer button{border:1px solid #806795;min-height:38px;padding:7px 15px;border-radius:8px;background:#342b4a;color:#ece0ff}
+#styleSave{background:#ffd283;color:#24182c;font-weight:bold}
+#styleSave:disabled{opacity:.45}
+#stylePanel button:is(:hover,:focus-visible,.gp-focus){outline:2px solid #ffe5a4;outline-offset:-2px}
+@container (max-height:550px) or (max-width:800px){
+ .style-book header,.style-book footer{padding:5px 9px;gap:8px}
+ .style-book h2{font-size:20px}#styleScroll{padding:7px 9px}
+ #styleSlots{margin:5px 0}#styleSlots button{padding:6px 0;font-size:12px}
+ #styleSet{padding:5px 8px;gap:5px}#styleSet i{font-size:24px}#styleSetName{font-size:15px}#styleSetGoal{font-size:11px}
+ #styleGrid{gap:4px}#styleGrid button{min-height:33px;padding:4px;gap:4px;font-size:12px}
+ #styleGrid i{width:14px}#styleGrid i:empty{height:18px}
+ #styleNote{font-size:12px;margin:4px 10px}#styleStage{padding:5px 0}
+ .style-book footer button{min-height:31px}
+}
+@container (max-width:700px){#styleSlots .ic{display:none}#styleGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#stylePanel.portrait{grid-template-columns:100%;grid-template-rows:41% 59%}
+@container (aspect-ratio < 1/1){
+ #stylePanel:before{background:linear-gradient(#17162b55,transparent 25%,#130c21 62%)}
+ .style-book{margin:auto}#styleGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #styleStage{align-items:flex-start;padding:10px}
+ #styleStage div{align-self:flex-end}#styleSpin{display:none}
+}
+#cycleButton{border:0;align-self:flex-start;margin-top:6px;padding:6px 12px 6px 10px;background:linear-gradient(100deg,#211a30f5,#302538d9);border-left:3px solid var(--gold);border-radius:2px 12px 12px 2px;color:var(--cream);font-size:clamp(12px,1.3vw,15px);font-weight:700;letter-spacing:.03em;line-height:1.4}
+#cycleButton:hover,#cycleButton:focus-visible{color:var(--gold);outline:1px solid var(--gold)}
 #best{letter-spacing:.04em;color:var(--mint);margin-left:6px}
 h1{margin:0;font-family:var(--f-display);font-weight:400;font-size:clamp(34px,6vw,58px);line-height:1.02;color:var(--gold);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink)}
 .menu-kit-wrap{position:relative;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto;max-width:min(420px,56vw)}
@@ -513,7 +590,6 @@ li.me .nm{color:var(--gold);font-weight:700}
 @media (max-height:800px){.panel{gap:9px}.panel .tag{display:none}}
 
 /* ---------- 移动端：横屏全屏 + 王者荣耀风格扇形技能轮盘 ---------- */
-#rotTip{display:none;align-self:start;justify-self:center;margin-top:4px;z-index:19;pointer-events:auto;align-items:center;gap:10px;padding:6px 12px;background:rgba(35,26,51,.94);border:2.5px solid var(--gold);border-radius:99px;box-shadow:0 4px 12px rgba(0,0,0,.6);font-size:12.5px;white-space:nowrap}
 body.touch .hud-bottom{position:absolute;left:0;right:0;bottom:0;height:0;overflow:visible;pointer-events:none}
 body.touch #castBar{position:absolute;left:50%;bottom:calc(14px * var(--touch-s,1));transform:translateX(-50%);width:min(210px,36%);z-index:4}
 body.touch #skipWaitWrap{position:absolute;left:50%;bottom:calc(48px * var(--touch-s,1));transform:translateX(-50%);margin:0;z-index:6;white-space:nowrap}
@@ -590,7 +666,7 @@ body.touch .slot[data-k="jump"]{
 }
 body.touch .slot[data-k="jump"] .ic{width:22px;height:22px}
 body.touch .slot[data-k="jump"] .sname{font-size:9px;padding:0 4px}
-@media (orientation:portrait){body.touch:not(.rot90) #rotTip:not([hidden]){display:inline-flex}body.touch:not(.rot90) #login .login-head{margin-top:clamp(44px,6vh,56px)}}
+@media (orientation:portrait){body.touch:not(.rot90) #login .login-head{margin-top:clamp(44px,6vh,56px)}}
 body.touch .hud-top{transform-origin:top center}
 body.touch .frames,body.rot90 .frames{flex-wrap:nowrap;gap:6px}
 body.touch .hero-plate,body.rot90 .hero-plate{padding:3px 7px 3px 3px;flex:0 1 148px;min-width:102px;gap:5px}
@@ -704,7 +780,7 @@ body.rot90 #rosterPanel{width:min(480px,92%);max-height:82%}
 body.touch:not(.pad) #btnHideJump,body.touch:not(.pad) #btnHideAttack{display:inline-flex}
 body.touch.hide-attack #skills .slot[data-k="atk"]{display:none}
 body.touch.hide-jump .slot.touch-only{display:none}
-body.pad #stick,body.pad #rotTip{display:none!important}
+body.pad #stick{display:none!important}
 body.touch.aiming #stick{left:calc(100% - max(18px,env(safe-area-inset-right,0px)) - 80px * var(--stick-s));right:auto;top:calc(100% - max(14px,env(safe-area-inset-bottom,0px)) - 80px * var(--stick-s));z-index:30;pointer-events:auto;touch-action:none;border-color:rgba(255,194,61,.8);background:radial-gradient(circle,rgba(255,194,61,.16),rgba(35,26,51,.82));box-shadow:0 0 0 3px rgba(255,194,61,.2),inset 0 0 24px rgba(255,194,61,.24)}
 body.rot90.touch.aiming #stick{left:calc(100% - max(16px,env(safe-area-inset-bottom,0px)) - 80px * var(--stick-s));top:calc(100% - max(12px,env(safe-area-inset-right,0px)) - 80px * var(--stick-s))}
 /* Keep the captured ultimate element mounted while its joystick replaces the buttons. */
@@ -819,6 +895,30 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 .bag-book header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ead0ff38}
 .bag-head-actions{display:flex;align-items:center;gap:8px}.bag-head-actions .mini-btn{padding:4px 10px;font-size:12px}
 .bag-book h2{margin:0;color:var(--gold);font:23px/1.25 var(--f-display)}
+#bagForge{border:1px solid #db9950;background:#512e38;color:#ffcf79;box-shadow:0 2px 0 var(--ink);min-height:30px}
+#bagForge[aria-pressed=true]{background:#ffd488;color:#321c2c}
+#forgeBody{font-size:13px;line-height:1.45}
+#dustLine{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;padding:7px 0 2px;color:var(--cream);font-size:12px;font-variant-numeric:tabular-nums}
+#dustLine b{color:#ffd386}
+#dustLine i{flex:1;min-width:34px;height:5px;background:#211732;border-radius:4px;overflow:hidden}
+#dustLine i::after{content:"";display:block;height:100%;width:var(--dust);background:linear-gradient(90deg,#ef8963,#ffdb79)}
+#dustHint{color:var(--mint)}
+#forgeHint,#forgeNote{margin:10px 2px;color:var(--cream)}
+#forgeNote{color:var(--mint)}
+#forgeList{display:grid;gap:7px}
+.forge-row{display:flex;align-items:center;gap:9px;padding:10px;background:linear-gradient(110deg,#30233f,#241a37);border:1px solid #69577e;border-radius:9px}
+.forge-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.forge-row b{color:#ffce78;font-size:14px}
+.forge-row button{border:1px solid #eda44e;background:#faca74;border-radius:7px;min-height:35px;padding:5px 10px;font-weight:700;color:var(--ink);white-space:nowrap}
+.forge-row button:disabled{color:#d4bed3;background:#46344e;border-color:#765775}
+.forge-row .forge-next{color:var(--mint)}
+.forge-track{display:flex;gap:4px;margin:6px 0}
+.forge-track i{height:4px;flex:1;border-radius:2px;background:#5d4d74}
+.forge-track i.lit{background:#ffc35b;box-shadow:0 0 5px #ff9d32a8}
+@container (max-width:760px){
+ .bag-book h2{font-size:16px}.bag-head-actions{gap:5px}.bag-book header{padding:6px 8px}
+ .bag-head-actions .mini-btn{padding-inline:6px}.forge-row{padding:7px}
+}
 .bag-book small{display:block;color:var(--muted);font-size:12px}
 .bag-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 12px 12px}
 .bag-body h3{margin:0;color:var(--cream);font-size:14px}
@@ -833,6 +933,11 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 .loot-row em{display:block;line-height:1.5}
 .loot-row>div{min-width:0;overflow-wrap:anywhere}.loot-row .gear-quality{color:var(--rarity);font-weight:700;white-space:nowrap}
 #bagList{display:grid;gap:6px;align-content:start}
+#bagPadGuide{display:none}
+.pad #bagPadGuide{display:block;color:var(--gold);line-height:1.5;margin-top:4px}
+.pad #bagList button,.pad #cpEquipment button{scroll-margin-block:60px 12px}
+.pad #bagPanel [data-slot]:has(.gp-focus){border-color:var(--gold);background:#594368}
+.loot-row button:disabled{filter:grayscale(1);opacity:.7}
 .loot-row{--rarity:#baa9d4;display:flex;align-items:center;gap:11px;padding:7px 10px 7px 7px;background:#20162f9e;border:1px solid #79659175;border-radius:10px;line-height:1.4}
 .loot-row i,.loot-empty>.ic{color:var(--rarity);flex:none}
 .loot-row i{width:43px;height:43px;position:relative;display:grid;place-items:center;border:1.5px solid currentColor;background:linear-gradient(145deg,#554878,#21172f);border-radius:9px;box-shadow:inset 0 0 0 2px #241931}
@@ -860,6 +965,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 }
 @media(max-width:600px){.hud-right{gap:3px}#hud:has(#btnBag:not([hidden])) .ping{display:none}}
 </style>
+<link rel="stylesheet" href="pve/ruins.css">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -868,9 +974,9 @@ body.touch:not(.pad) #btnKeybinds{display:none}
   <div id="tags"></div>
   <div id="nums"></div>
   <div id="afkTip" hidden></div>
-  <div id="rotTip"><span>建议横屏全屏游玩</span></div>
-
+  <div id="ruinsPanel" class="screen center" role="dialog" aria-labelledby="ruinsTitle" hidden><section></section></div>
   <div id="hud" hidden>
+    <div id="ruinsHUD" hidden><div id="ruinsGoal"></div><div id="ruinsCue"></div><canvas width="220" height="220" id="ruinsMap"></canvas></div>
     <div class="hud-top">
       <div class="frames">
         <div class="plate hero-plate">
@@ -881,6 +987,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
             <div class="bar res" id="resBar"><i id="resFill"></i><span id="resTxt"></span></div>
           </div>
         </div>
+        <div id="ruinsParty" hidden></div>
         <div class="plate hero-plate foe" id="tFrame" hidden>
           <div class="rune" id="tRune">敌</div>
           <div class="hero-info">
@@ -912,11 +1019,12 @@ body.touch:not(.pad) #btnKeybinds{display:none}
     <div id="bossBar" hidden>
       <div class="boss-name" id="bossName"></div>
       <div class="bar boss"><i id="bossFill"></i></div>
+      <div id="bossCast" hidden><span id="bossSpell"></span><svg id="bossDirection" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0 19 18 10 14 1 18Z"/></svg><strong id="bossHint"></strong><span id="bossTime"></span><i id="bossProgress"></i></div>
       <div id="bossEnrage" hidden role="status" style="color:#ffb49a;font-size:12px"></div>
     </div>
     <div class="hud-mid"></div>
     <div class="hud-bottom">
-      <div id="skipWaitWrap" hidden><button type="button" id="btnSkipWait">立刻选祝福 (空格)</button></div>
+      <div id="skipWaitWrap" hidden><button type="button" id="btnSkipWait">下一波 (空格)</button></div>
       <div id="castBar" hidden><i></i><span></span><b></b></div>
       <div class="skills" id="skills"></div>
     </div>
@@ -1056,6 +1164,10 @@ body.touch:not(.pad) #btnKeybinds{display:none}
         <div class="menu-brand">
           <div class="menu-eyebrow-row"><div class="eyebrow" id="menuEyebrow">单人闯关 · 8 人联机混战 <span id="best"></span></div></div>
           <h1 id="menuTitle">烬冠竞技场</h1>
+          <div class="journey-tools">
+            <button type="button" id="cycleButton" aria-haspopup="dialog"></button>
+            <button type="button" id="styleButton" aria-haspopup="dialog"></button>
+          </div>
         </div>
         <div class="menu-kit-wrap">
           <div class="kit-head"><b id="kitHeroName"></b><span id="kitBlurb"></span></div>
@@ -1068,11 +1180,28 @@ body.touch:not(.pad) #btnKeybinds{display:none}
         <div class="row2 menu-go">
           <button class="go mint" id="btnContinue" hidden>继续第 1 波</button>
           <button class="go" id="btnStart">单人闯关</button>
+          <button class="go" id="btnRuins">PvE 副本</button>
           <button class="go ember" id="btnOnline"><span id="btnOnlineTxt">联机对战</span><i class="menu-badge" id="onlineBadge" hidden>0</i></button>
         </div>
       </div>
       <p class="hint" id="hint"><b>WASD</b> 移动（<b>A/D</b> 平移）· <b>右键拖动</b> 转向 · <b>空格</b> 跳跃 · <b>1–5</b> 技能 · <b>1</b> 切换自动攻击 · <b>Tab / 点击</b> 选目标 · <b>C</b> 角色与装备</p>
     </div>
+  </div>
+
+  <div id="stylePanel" class="screen" role="dialog" aria-modal="true" aria-labelledby="styleTitle" hidden>
+    <div id="styleStage"><b id="styleName"></b>
+      <div><button id="styleLeft">↶</button><span id="styleSpin"></span><button id="styleRight">↷</button></div>
+    </div>
+    <section class="style-book">
+      <header><h2 id="styleTitle"></h2><span id="styleCount"></span><button id="styleClose" class="ibtn">×</button></header>
+      <div id="styleScroll">
+        <button id="styleSet"><i>☾</i><b id="styleSetName"></b><span id="styleSetGoal"></span></button>
+        <div id="styleSlots"></div>
+        <div id="styleGrid"></div>
+      </div>
+      <p id="styleNote" role="status"></p>
+      <footer><button id="styleReset"></button><button id="styleSave"></button></footer>
+    </section>
   </div>
 
   <div id="lobby" class="screen center" hidden>
@@ -1182,17 +1311,23 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 
   <div id="bagPanel" class="screen center" role="dialog" aria-modal="true" aria-labelledby="bagTitle" hidden>
     <section class="plate bag-book">
-      <header><h2 id="bagTitle"></h2><div class="bag-head-actions"><button type="button" class="mini-btn" id="bagChar" aria-controls="charPanel" aria-expanded="false"></button><button type="button" class="ibtn" id="bagClose" aria-label="关闭">×</button></div></header>
+      <header><h2 id="bagTitle"></h2><div class="bag-head-actions"><button type="button" class="mini-btn" id="bagForge" aria-controls="forgeBody" aria-pressed="false"></button><button type="button" class="mini-btn" id="bagChar" aria-controls="charPanel" aria-expanded="false"></button><button type="button" class="ibtn" id="bagClose" aria-label="关闭">×</button></div></header>
       <div class="bag-body">
-        <section><div class="stash-head"><h3 id="stashTitle"></h3><select id="lootFilter"></select><button type="button" class="mini-btn" id="bagClean"></button></div><div id="bagList"></div></section>
+        <div id="dustLine"><b id="dustCount"></b><i aria-hidden="true"></i><span id="dustHint"></span></div>
+        <section id="stashBody"><div class="stash-head"><h3 id="stashTitle"></h3><select id="lootFilter"></select><button type="button" class="mini-btn" id="bagClean"></button></div><div id="bagList"></div></section>
+        <section id="forgeBody" hidden>
+          <p id="forgeHint"></p>
+          <div id="forgeList"></div>
+          <p id="forgeNote" role="status"></p>
+        </section>
       </div>
-      <footer><b id="bagTotals" role="status"></b><button type="button" class="mini-btn" id="bagUndo" hidden></button></footer>
+      <footer><small id="ruinsBag" hidden></small><b id="bagTotals" role="status"></b><button type="button" class="mini-btn" id="bagUndo" hidden></button><small id="bagPadGuide"></small></footer>
     </section>
   </div>
   <div id="upgrade" class="screen center" hidden>
     <div class="plate card">
       <h2>选择一项祝福</h2>
-      <p id="upSub">观众为你欢呼。带上一份力量，迎接下一波。</p>
+      <p id="upSub">整局生效，只选一次。</p>
       <div class="boons" id="boons"></div>
       <button class="mini-btn" id="upgradeBag">查看装备</button>
     </div>
@@ -1304,6 +1439,13 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 <script src="models/model-motion.js"></script>
 <script src="models/model-upgrade.js"></script><script src="models/equipment.js"></script>
 <script src="models/run-gear.js"></script>
+<script src="models/arena-boss.js"></script>
+<script src="models/gear-stash.js"></script>
+<script src="models/wardrobe.js"></script>
+<script src="pve/ruins-models.js"></script>
+<script src="pve/ruins-stage.js"></script>
+<script src="pve/ruins-story.js"></script>
+<script src="pve/ruins.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1329,31 +1471,31 @@ const EN_DATA = {
       name: 'Ironvow Knight', tag: 'Knight', rune: 'K', role: 'Melee · Bulwark',
       blurb: 'Heavy plate and shield; 26% passive reduction, Last Stand shield wall, and moving Whirlwind.',
       atkName: 'Heavy Strike', atkDesc: 'Single-target strike that generates 14 Rage on hit',
-      mastery: 'Heavy Strike cleaves +1 target (+15% solo DMG), Cleave area +15%',
+      mastery: 'Heavy Strike hits +1 foe at 40% or deals +8% solo damage. Cleave reach +8%',
       move: { name: 'Charge', desc: 'Rush toward target (or forward), stunning enemies, brief immunity; +25 Rage on hit' },
       skills: [
-        { name: 'Cleave', desc: 'Spend 18 Rage to cleave enemies in a frontal arc' },
+        { name: 'Cleave', desc: '18 Rage. Solo arena: strike one foe in front and clip up to two more for 65% damage.' },
         { name: 'Last Stand', desc: 'Gain 80% damage reduction for 3 seconds' },
       ],
-      ult: { name: 'Whirlwind', desc: 'Spin for 2.4s while moving, slicing nearby enemies and leeching up to 16 HP' },
+      ult: { name: 'Whirlwind', desc: 'Move and strike all nearby enemies in every direction for 2.4s. Restore up to 16 HP.' },
     },
     ranger: {
       name: 'Verdant Ranger', tag: 'Ranger', rune: 'R', role: 'Ranged · Agile',
       blurb: 'Arrows always fly faster than footsteps.',
       atkName: 'Shot', atkDesc: 'Fires an arrow that pierces one enemy',
-      mastery: '+1 extra arrow per shot',
+      mastery: 'Basic shot fires +1 side arrow at 50% damage',
       move: { name: 'Roll', desc: 'Dodge roll in move direction with brief invulnerability and slow cleanse' },
       skills: [
         { name: 'Volley', desc: 'Fires a fan of piercing arrows that slow enemies' },
         { name: 'Arrow Rain', desc: 'Rains arrows on target area, dealing damage over time' },
       ],
-      ult: { name: 'Explosive Volley', desc: 'Draw for 1.05s, then fire 5 explosive arrows. Detonate 0.8s after impact; overlapping blasts deal reduced damage' },
+      ult: { name: 'Explosive Volley', desc: 'Draw for 0.85s (1.05s in multiplayer), then fire 5 explosive arrows. Detonate 0.8s after impact; overlapping blasts deal reduced damage' },
     },
     mage: {
       name: 'Ember Mage', tag: 'Mage', rune: 'M', role: 'Caster · Burst',
       blurb: 'What fire can solve needs no extra words.',
       atkName: 'Fireball', atkDesc: 'Explodes on impact, hitting nearby enemies',
-      mastery: 'Fireball blast radius +25% & spell damage +15%',
+      mastery: 'Fireball radius +12%, spell damage +9%',
       move: { name: 'Blink', desc: 'Teleport in move direction, cleansing stuns and slows' },
       skills: [
         { name: 'Frost Nova', desc: 'Freezes all enemies around you' },
@@ -1374,17 +1516,17 @@ const EN_DATA = {
     blackKnight: { name: 'Greta the Dark Knight', quote: 'Rats! How dare you break down my gate!' },
   },
   boons: {
-    巨人之力: { rune: 'P', name: 'Giant Might', desc: 'All damage +18% (+9% after 4 stacks)' },
-    疾风之手: { rune: 'S', name: 'Gale Hands', desc: 'Attack speed +14% (+7% after 4 stacks)' },
-    铁石之躯: { rune: 'V', name: 'Iron Body', desc: 'Max HP +18% for the first 8 stacks, then +24 flat' },
-    迅捷之靴: { rune: 'F', name: 'Swift Boots', desc: 'Move speed +10%' },
-    嗜血獠牙: { rune: 'L', name: 'Blood Fang', desc: 'Heal 3 HP per kill (at most 2% max HP per second)' },
-    致命直觉: { rune: 'C', name: 'Lethal Instinct', desc: 'Crit chance +10% (2x damage)' },
-    奥术沙漏: { rune: 'H', name: 'Arcane Hourglass', desc: 'Skill cooldowns -12%' },
+    巨人之力: { rune: 'P', name: 'Giant Might', desc: 'Damage +11% of base per stack, +5% from stack 4' },
+    疾风之手: { rune: 'S', name: 'Gale Hands', desc: 'Attack speed +9% of base per stack, +4% from stack 4' },
+    铁石之躯: { rune: 'V', name: 'Iron Body', desc: 'Max HP +9% of base per stack, +6 HP from stack 4' },
+    迅捷之靴: { rune: 'F', name: 'Swift Boots', desc: 'Move speed +4% of base' },
+    嗜血獠牙: { rune: 'L', name: 'Blood Fang', desc: 'Heal 1 HP per kill, up to 1% max HP per second' },
+    致命直觉: { rune: 'C', name: 'Lethal Instinct', desc: 'Crit chance +6% (2x damage)' },
+    奥术沙漏: { rune: 'H', name: 'Arcane Hourglass', desc: 'Skill cooldowns -6%' },
     武艺精通: { rune: 'M', name: 'Mastery' },
-    守护符文: { rune: 'G', name: 'Guard Rune', desc: 'Damage taken -10%' },
-    生命泉水: { rune: 'R', name: 'Vital Spring', desc: 'Instantly heal 60% HP' },
-    轻羽披风: { rune: 'D', name: 'Feather Cloak', desc: 'Mobility skill (5) cooldown -25%' },
+    守护符文: { rune: 'G', name: 'Guard Rune', desc: 'Damage taken -5%' },
+    生命泉水: { rune: 'R', name: 'Vital Spring', desc: 'Restore 35% max HP instead of the regular heal' },
+    轻羽披风: { rune: 'D', name: 'Feather Cloak', desc: 'Mobility skill (5) cooldown -12%' },
   },
   names: {
     波林: 'Borin', 艾瑞克: 'Eric', 莉雅: 'Lia', 凯尔: 'Kael', 薇拉: 'Vela', 索恩: 'Thorn', 米拉: 'Mila', 卡隆: 'Karon', 芬恩: 'Finn', 伊索德: 'Isolde',
@@ -1404,6 +1546,12 @@ function enemyText(def) {
   return k && EN_DATA.enemy[k] ? Object.assign({}, def, EN_DATA.enemy[k]) : def;
 }
 function boonText(b) {
+  if(!game.ruins && OPENING_BOONS.includes(b)){
+    const desc=b===BOONS[1]?t('基础攻速 +9%','Base attack speed +9%'):
+      b===BOONS[6]?t('技能冷却缩短 6%','Skill cooldowns −6%'):
+      t('生命上限 +','Max HP +')+Math.round(player.def.hp*0.09);
+    return {...b,name:lang==='en'?EN_DATA.boons[b.name].name:b.name,desc};
+  }
   if (lang !== 'en') return b;
   const e = EN_DATA.boons[b.name];
   if (!e) return b;
@@ -1449,6 +1597,7 @@ function resize() {
   viewW = rvw / uiS;
   viewH = rvh / uiS;
   $('bagPanel').classList.toggle('narrow',viewW<=674);
+  $('stylePanel').classList.toggle('portrait',viewW<viewH);
   const ts = Math.max(0.65, Math.min(1.08, viewW / 720, viewH / 360));
   const docEl = document.documentElement;
   docEl.style.setProperty('--rvw', rvw + 'px');
@@ -1679,8 +1828,8 @@ const flames = [], flags = [], occluders = [];
 let crowdBody, crowdHead; const crowd = [];
 let crowdOn = true, crowdT = -1; try { crowdOn = localStorage.getItem('ec_crowd') !== '0'; } catch (e) {}
 let camFollow = false; try { camFollow = localStorage.getItem('ec_camfollow') === '1'; } catch (e) {}   // 视角跟随敌人，默认关
-function syncCrowd() {
-  if (crowdBody) crowdBody.visible = crowdHead.visible = crowdOn;
+function syncCrowd(inDungeon = !!game.ruins) {
+  if (crowdBody) crowdBody.visible = crowdHead.visible = crowdOn && !inDungeon;
   const b = $('btnCrowd'); if (!b) return;
   b.classList.toggle('off', !crowdOn); b.querySelector('span').textContent = crowdOn ? t('观众：开', 'Crowd: On') : t('观众：关', 'Crowd: Off');
 }
@@ -1774,21 +1923,35 @@ function updateOccluders(dt, p) {
   }
 }
 
+let arenaLight;
 function buildArena() {
   const R = R_ARENA;
   // sky dome
   const sg = new T.SphereGeometry(420, 20, 12);
   const pos = sg.attributes.position, col = new Float32Array(pos.count * 3);
-  const c0 = new T.Color(HORIZON), c1 = new T.Color(0x8fd0ee), c2 = new T.Color(0x3f8fd0);
-  for (let i = 0; i < pos.count; i++) {
-    const t = clamp(pos.getY(i) / 420, 0, 1);
-    if (t < 0.25) tmpC.copy(c0).lerp(c1, t / 0.25); else tmpC.copy(c1).lerp(c2, (t - 0.25) / 0.75);
-    col[i * 3] = tmpC.r; col[i * 3 + 1] = tmpC.g; col[i * 3 + 2] = tmpC.b;
-  }
-  sg.setAttribute('color', new T.BufferAttribute(col, 3));
-  scene.add(new T.Mesh(sg, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false })));
-  const sunDisc = new T.Mesh(new T.CircleGeometry(26, 18), new T.MeshBasicMaterial({ color: 0xfff4c8, fog: false }));
-  sunDisc.position.set(-150, 70, -330); sunDisc.lookAt(0, 0, 0); scene.add(sunDisc);
+  const sky = new T.BufferAttribute(col, 3);
+  sg.setAttribute('color',sky);
+  scene.add(new T.Mesh(sg, new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false})));
+  const sunDisc = new T.Mesh(new T.CircleGeometry(26, 18), new T.MeshBasicMaterial({fog:false}));
+  sunDisc.position.set(-150,70,-330);sunDisc.lookAt(0,0,0);scene.add(sunDisc);
+  // Recolour the same low-poly sky on cycle changes, with no extra draw calls.
+  arenaLight=cycle=>{
+    const [horizon,mid,top,disc,key,fill]=[
+      [HORIZON,0x8fd0ee,0x3f8fd0,0xfff4c8,0xfff0d0,0xfff4e0],
+      [0xffbb88,0xce7771,0x593f83,0xffdfa3,0xffbc84,0xffdfd2],
+      [0xad4958,0x662b50,0x221c45,0xff7148,0xff9984,0xcacbff],
+      [0x69b3c8,0x35477c,0x151c3a,0xd4efff,0xffecc7,0xbddeff]
+    ][cycle];
+    const c0 = new T.Color(horizon), c1 = new T.Color(mid), c2 = new T.Color(top);
+    sunDisc.material.color.setHex(disc);sun.color.setHex(key);hemi.color.setHex(fill);
+    for (let i = 0; i < pos.count; i++) {
+      const t = clamp(pos.getY(i) / 420, 0, 1);
+      if (t < 0.25) tmpC.copy(c0).lerp(c1, t / 0.25); else tmpC.copy(c1).lerp(c2, (t - 0.25) / 0.75);
+      col[i * 3] = tmpC.r; col[i * 3 + 1] = tmpC.g; col[i * 3 + 2] = tmpC.b;
+    }
+    sky.needsUpdate=true;
+  };
+  arenaLight(0);
 
   // ground
   flatDecal(new T.CircleGeometry(300, 28), 0xa9c46c, 0, 0, -0.06).receiveShadow = false;
@@ -2807,7 +2970,8 @@ function floatText(x, y, z, txt, cls = '') {
 /* ================= audio (voices + spell samples + synthesized fallback) ================= */
 let AC = null, master = null, muted = false, noiseBuf = null, lastHitS = 0, sfxK = 1;
 // 语音走 Web Audio（解码成缓冲区后播放）：iOS 不允许在点击事件之外调用 <audio>.play()，但已解锁的 AudioContext 可以随时出声
-const VOICES = ['greta_yell.mp3', 'godlike.mp3'], voiceBuf = {}, voiceEl = {}, voiceRaw = {};
+const GRETA_VOICE = 'greta_yell.mp3?v=2';
+const VOICES = [GRETA_VOICE, 'godlike.mp3'], voiceBuf = {}, voiceEl = {}, voiceRaw = {};
 const SFX_FILES = {
   fire: 'assets/sfx/fire.m4a',
   inferno: 'assets/sfx/inferno.m4a',
@@ -2865,12 +3029,22 @@ function audioInit() {
   if (AC) { if (AC.state !== 'running') { try { const r = AC.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } return; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination); } catch (e) { AC = null; return; }
   if (location.protocol === 'file:') return;
-  for (const src of VOICES) {
-    const p = voiceRaw[src] ? Promise.resolve(voiceRaw[src].slice(0)) : fetch(src).then(r => { if (!r.ok) throw new Error('voice'); return r.arrayBuffer(); });
-    p.then(ab => new Promise((res, rej) => AC.decodeAudioData(ab, res, rej)))
-      .then(b => { voiceBuf[src] = b; }).catch(() => {});
-  }
+  VOICES.forEach(prepareVoice);
   decodeSfxSamples();
+}
+const pendingVoices = new Set();
+async function prepareVoice(src) {
+  if (!AC || location.protocol === 'file:' || voiceBuf[src] || pendingVoices.has(src)) return;
+  pendingVoices.add(src);
+  try {
+    let data = voiceRaw[src]?.slice(0);
+    if (!data) {
+      const response = await fetch(src);
+      if (!response.ok) return;
+      data = await response.arrayBuffer();
+    }
+    voiceBuf[src] = await new Promise((resolve, reject) => AC.decodeAudioData(data, resolve, reject));
+  } catch {} finally { pendingVoices.delete(src); }
 }
 function preloadAssets(onProg) {
   let done = 0;
@@ -2918,13 +3092,28 @@ function playVoice(src, vol = 1.9) {
   if (AC && b) {
     try {
       if (AC.state !== 'running') audioInit();
-      const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(master); s.start(); return;
+      const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(master); s.start();
+      return () => {
+        const now = AC.currentTime;
+        g.gain.setTargetAtTime(0, now, .004);
+        s.stop(now + .025);
+      };
     } catch (e) {}
   }
   try {                                                // 还没解码完或不支持：退回 <audio>
     let a = voiceEl[src]; if (!a) { a = voiceEl[src] = new Audio(src); a.preload = 'auto'; }
     a.volume = Math.min(1, vol / 2); a.currentTime = 0; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {});
+    return () => a.pause();
   } catch (e) {}
+}
+let cancelDialogue;
+function stopDialogue() {
+  cancelDialogue?.();
+  cancelDialogue = null;
+}
+function playDialogue(src) {
+  stopDialogue();
+  cancelDialogue = playVoice(src);
 }
 function tone(f, d, type = 'square', v = 0.12, f2 = 0, delay = 0) {
   if (!AC || muted) return;
@@ -3291,22 +3480,22 @@ const CLASSES = {
   knight: {
     id: 'knight', name: '铁誓骑士', tag: '骑士', rune: '骑', role: '近战 · 坚韧', blurb: '重甲剑盾，一步不退；自带 26% 减伤、破釜沉舟与旋风斩。', pips: [5, 4, 2],
     hp: 215, armor: 0.74, speed: 6.8, atkCd: 0.41, atkDur: 0.22, style: 'melee', build: buildKnight, atkName: '重斩', atkIco: 'slash', atkDesc: '单体劈砍面前敌人，命中获得 14 怒气',
-    mastery: '重斩额外溅射 +1 目标（单挑伤害 +15%），顺劈范围 +15%', move: { name: '冲锋', ico: 'dash', desc: '优先锁定当前目标突进，无目标时朝面向冲锋，撞晕沿途敌人、短暂免伤，命中目标获得 25 怒气', cd: 5, kind: 'charge' }, res: 'rage', cost: [0, 18, 0, 35],
-    skills: [{ name: '顺劈斩', ico: 'slash', desc: '消耗 18 怒气，横扫面前扇形群敌造成范围伤害并击退（2.2 秒冷却）', cd: 2.2 }, { name: '破釜沉舟', ico: 'bash', desc: '架起盾墙，持续 3 秒获得 80% 伤害减免', cd: 14.0 }],
-    ult: { name: '旋风斩', ico: 'spin', desc: '持续 2.4 秒移动旋转（移速略降）切割近身敌人，并根据命中回复生命', cd: 20, cast: 0, range: 3.4, self: true, dur: 2.4, iv: 0.3, dmg: 19, kind: 'spin', zone: { r: 3.4, delay: 0, dmg: 19 } },
+    mastery: '重斩多溅射 1 人（40% 伤害），单挑 +8% 伤害，顺劈距离 +8%', move: { name: '冲锋', ico: 'dash', desc: '优先锁定当前目标突进，无目标时朝面向冲锋，撞晕沿途敌人、短暂免伤，命中目标获得 25 怒气', cd: 5, kind: 'charge' }, res: 'rage', cost: [0, 18, 0, 35],
+    skills: [{ name: '顺劈斩', ico: 'slash', desc: '消耗 18 怒气，击退前方敌人。单人竞技场命中主目标及最多 2 个副目标，副目标受 65% 伤害', cd: 2.2 }, { name: '破釜沉舟', ico: 'bash', desc: '架起盾墙，持续 3 秒获得 80% 伤害减免', cd: 14.0 }],
+    ult: { name: '旋风斩', ico: 'spin', desc: '持续 2.4 秒移动旋转，反复切割周围所有敌人，命中最多回复 16 点生命', cd: 20, cast: 0, range: 3.4, self: true, dur: 2.4, iv: 0.3, dmg: 19, kind: 'spin', zone: { r: 3.4, delay: 0, dmg: 19 } },
   },
   ranger: {
     id: 'ranger', name: '翠林游侠', tag: '游侠', rune: '弓', role: '远程 · 迅捷', blurb: '箭总比敌人的脚步快。', pips: [3, 5, 5],
     hp: 140, armor: 0.90, speed: 7.1, atkCd: 0.36, atkDur: 0.30, style: 'bow', build: buildRanger, atkName: '射击', atkIco: 'shoot', atkDesc: '射出可穿透一个敌人的利箭',
-    mastery: '每次射击多射 1 支箭', move: { name: '翻滚', ico: 'roll', desc: '朝移动方向翻滚闪避，期间短暂无敌并解除减速', cd: 2.8, kind: 'roll' }, res: 'energy', cost: [0, 25, 30, 45],
+    mastery: '普攻多射 1 支侧箭，造成 50% 伤害', move: { name: '翻滚', ico: 'roll', desc: '朝移动方向翻滚闪避，期间短暂无敌并解除减速', cd: 2.8, kind: 'roll' }, res: 'energy', cost: [0, 25, 30, 45],
     skills: [{ name: '扇形齐射', ico: 'fan', desc: '一次射出一排穿透箭，命中敌人造成减速', cd: 6.5 }, { name: '箭雨', ico: 'rain', desc: '在目标处降下箭雨，持续造成范围伤害', cd: 8.5 }],
-    ult: { name: '爆裂齐射', ico: 'fan', desc: '蓄力 1.05 秒，向目标方向射出 5 支爆裂箭，命中后延迟 0.8 秒爆炸；同一目标仅承受首枚全额、第二枚半额爆炸', cd: 21, cast: 1.05, range: 19, kind: 'blastarrow', arrows: 5, impact: 10, blast: 70, fuse: 0.8, zone: { r: 2.6 } },
+    ult: { name: '爆裂齐射', ico: 'fan', desc: '蓄力 0.85 秒（联机 1.05 秒），向目标方向射出 5 支爆裂箭，命中后延迟 0.8 秒爆炸；同一目标仅承受首枚全额、第二枚半额爆炸', cd: 21, cast: 0.85, range: 19, kind: 'blastarrow', arrows: 5, impact: 10, blast: 70, fuse: 0.8, zone: { r: 2.6 } },
   },
   mage: {
     id: 'mage', name: '余烬法师', tag: '法师', rune: '焰', role: '法术 · 爆发', blurb: '火能解决的事，不必多说。', pips: [3, 3, 5],
     hp: 136, armor: 0.90, speed: 6.6, atkCd: 0.46, atkDur: 0.2, style: 'cast', build: buildMage, atkName: '火球', atkIco: 'fire', atkDesc: '命中后爆炸，波及周围敌人',
-    mastery: '火球爆炸范围 +25%，法术伤害 +15%', move: { name: '闪现', ico: 'blink', desc: '朝移动方向瞬间传送并解除控制与减速', cd: 6.5, kind: 'blink', dist: 7.2 }, res: 'mana', cost: [0, 20, 30, 45],
-    skills: [{ name: '冰霜新星', ico: 'nova', desc: '冻结身边一圈敌人', cd: 7.5 }, { name: '陨石术', ico: 'meteor', desc: '片刻后陨石砸在目标处，范围巨额伤害', cd: 9.2 }],
+    mastery: '火球爆炸半径 +12%，法术伤害 +9%', move: { name: '闪现', ico: 'blink', desc: '朝移动方向瞬间传送并解除控制与减速', cd: 6.5, kind: 'blink', dist: 7.2 }, res: 'mana', cost: [0, 20, 30, 45],
+    skills: [{ name: '冰霜新星', ico: 'nova', desc: '冻结身边一圈敌人', cd: 7.5, radius: 6.2 }, { name: '陨石术', ico: 'meteor', desc: '片刻后陨石砸在目标处，范围巨额伤害', cd: 9.2 }],
     ult: { name: '炼狱火海', ico: 'inferno', desc: '原地引导 1.8 秒，烈焰在大范围内持续灼烧并减速，停留越久伤害越高', cd: 24, cast: 0, chan: 1.8, range: 19, kind: 'inferno', zone: { r: 6.2, delay: 0.15, dmg: 60, ticks: 4, interval: 0.55, kb: 1.5, slow: 0.9, ramp: [0.55, 0.85, 1.15, 1.45] } },
   },
 };
@@ -3317,33 +3506,55 @@ const ENEMY = {
   slime: { name: '史莱姆', hp: 48, speed: 4.6, r: 0.7, h: 1.1, dmg: 9, mass: 1.3, cost: 2, from: 2, build: buildSlime, ai: aiSlime, blood: 0x4fd6c0 },
   skeleton: { name: '骷髅弓手', hp: 30, speed: 3.6, r: 0.5, h: 1.75, dmg: 9, mass: 1, cost: 2, from: 3, build: buildSkeleton, ai: aiRanged, style: 'bow', near: 6, far: 12, wind: 0.55, cdMin: 1.8, cdMax: 2.8, blood: 0xeee6d0,
     fire: (e, a) => { spawnProj({ team: 1, kind: 'earrow', x: e.x, z: e.z, a, speed: 15, dmg: e.dmg, life: 2.2, r: 0.3 }); sfx.shoot(); } },
-  orc: { name: '兽人蛮兵', hp: 125, speed: 3.3, r: 0.85, h: 2.35, dmg: 20, mass: 3, cost: 4, from: 4, build: buildOrc, ai: aiMelee, style: 'smash', reach: 2.0, wind: 0.8, rec: 1.2, smash: 2.4, blood: 0x5d8a4a },
+  orc: { name: '兽人蛮兵', hp: 90, speed: 3.3, r: 0.85, h: 2.35, dmg: 20, mass: 3, cost: 4, from: 4, build: buildOrc, ai: aiMelee, style: 'smash', reach: 2.0, wind: 0.8, rec: 1.2, smash: 2.4, blood: 0x5d8a4a },
   cultist: { name: '暗影术士', hp: 52, speed: 3.2, r: 0.5, h: 1.8, dmg: 12, mass: 1, cost: 3, from: 6, build: buildCultist, ai: aiRanged, style: 'cast', near: 6, far: 11, wind: 0.7, cdMin: 2.6, cdMax: 3.6, blood: 0x8a4ac8,
     fire: (e, a) => { spawnProj({ team: 1, kind: 'orb', x: e.x, z: e.z, a, speed: 7, dmg: e.dmg, life: 4, r: 0.4, homing: 1.3 }); sfx.cast(); } },
   ogre: { name: '碎岩食人魔', hp: 700, speed: 3.6, r: 1.7, h: 4.3, dmg: 24, mass: 14, boss: true, build: buildOgre, ai: aiOgre, style: 'smash', blood: 0xc7906a },
   lich: { name: '枯冠巫妖', hp: 820, speed: 3.2, r: 1.1, h: 3.5, dmg: 15, mass: 10, boss: true, build: buildLich, ai: aiLich, style: 'cast', floaty: true, blood: 0x5fe0a5 },
-  blackKnight: { name: '「黑暗骑士」格雷塔', quote: '老鼠，你竟敢破坏我的大门。', voice: 'greta_yell.mp3', cine: true, hp: 760, speed: 4.5, r: 1.2, h: 3.6, dmg: 22, mass: 11, boss: true, build: buildBlackKnight, ai: aiBlackKnight, style: 'melee', blood: 0x8a1c2e },
+  blackKnight: { name: '「黑暗骑士」格雷塔', quote: '老鼠，你竟敢破坏我的大门。', voice: GRETA_VOICE, cine: true, hp: 760, speed: 4.5, r: 1.2, h: 3.6, dmg: 22, mass: 11, boss: true, build: buildBlackKnight, ai: aiBlackKnight, style: 'melee', blood: 0x8a1c2e },
 };
 
+// Keep catalog indices stable for saves. Moonfall grants its own choices.
+function boonGrowth(n,first,late) {
+  return Math.min(n,3)*first + Math.max(0,n-3)*late;
+}
 const BOONS = [
-  { rune: '力', ico: 'slash', name: '巨人之力', desc: '所有伤害 +18%（第 5 次起 +9%）', apply: p => { p.nDmg = (p.nDmg || 0) + 1; p.dmgMul *= 1 + (p.nDmg > 4 ? 0.09 : 0.18); } },
-  { rune: '疾', ico: 'spin', name: '疾风之手', desc: '攻击速度 +14%（第 5 次起 +7%）', apply: p => { p.nAtk = (p.nAtk || 0) + 1; p.atkMul *= 1 + (p.nAtk > 4 ? 0.07 : 0.14); } },
-  { rune: '体', ico: 'heart', name: '铁石之躯', desc: '生命上限 +18%（前 8 次，之后每次 +24）', apply: p => {
-    p.nHp = (p.nHp || 0) + 1;
-    const g = p.nHp <= 8 ? Math.max(24, Math.round(p.maxHp * 0.18)) : 24;
-    // Preserve missing HP even while the equipment bonus is temporarily excluded.
-    p.maxHp += g; p.hp += g;
-    if (game.state === 'upgrade') floatText(p.x, 2.2, p.z, '+' + g, 'heal');
+  { rune: '力', ico: 'slash', name: '巨人之力', desc: '基础伤害 +11%，第 4 层起每层 +5%', apply: (p,n) => p.dmgMul = 1 + boonGrowth(n,11,5)/100 },
+  { rune: '疾', ico: 'spin', name: '疾风之手', desc: '基础攻速 +9%，第 4 层起每层 +4%', apply: (p,n) => p.atkMul = 1 + boonGrowth(n,9,4)/100 },
+  { rune: '体', ico: 'heart', name: '铁石之躯', desc: '生命上限增加基础生命的 9%，第 4 层起每层 +6 点', apply: (p,n) => {
+    const max = p.def.hp + boonGrowth(n,Math.round(p.def.hp*0.09),6);
+    const gain = max - p.maxHp;
+    p.maxHp = max; p.hp += gain;
+    if (game.state === 'upgrade') floatText(p.x, 2.2, p.z, '+' + gain, 'heal');
   } },
-  { rune: '风', ico: 'dash', name: '迅捷之靴', desc: '移动速度 +10%', apply: p => p.speed *= 1.1 },
-  { rune: '血', ico: 'fang', name: '嗜血獠牙', desc: '每次击杀回复 3 点生命（每秒最多回复最大生命的 2%）', apply: p => p.killHeal += 3 },
-  { rune: '暴', ico: 'crit', name: '致命直觉', desc: '暴击率 +10%，暴击造成双倍伤害', apply: p => p.crit += 0.10, cond: p => p.crit < 0.6 },
-  { rune: '智', ico: 'nova', name: '奥术沙漏', desc: '技能冷却缩短 12%', apply: p => p.cdr *= 0.88, cond: p => p.cdr > 0.5 },
-  { rune: '艺', ico: 'blade', name: '武艺精通', desc: p => p.def.mastery, apply: p => p.mastery++, cond: p => p.mastery < 4 },
-  { rune: '盾', ico: 'bash', name: '守护符文', desc: '受到的伤害 -10%', apply: p => p.armor *= 0.90, cond: p => p.armor > 0.42 },
-  { rune: '愈', ico: 'heal', instant: true, name: '生命泉水', desc: '立刻回复 60% 生命', apply: p => heal(p.maxHp * 0.6), cond: p => p.hp < p.maxHp * 0.7 },
-  { rune: '翔', ico: 'blink', name: '轻羽披风', desc: '位移技能（5 号键）冷却缩短 25%', apply: p => p.dodgeMul *= 0.75, cond: p => p.dodgeMul > 0.4 },
+  { rune: '风', ico: 'dash', name: '迅捷之靴', limit:3, desc: '基础移速 +4%', apply: (p,n) => p.speed = p.def.speed*(1+0.04*n) },
+  { rune: '血', ico: 'fang', name: '嗜血獠牙', limit:2, desc: '每次击杀回复 1 点生命，每秒最多回复生命上限的 1%', apply: (p,n) => p.killHeal = n },
+  { rune: '暴', ico: 'crit', name: '致命直觉', limit:4, desc: '暴击率 +6%，暴击造成双倍伤害', apply: (p,n) => p.crit = 0.05 + 0.06*n },
+  { rune: '智', ico: 'nova', name: '奥术沙漏', limit:4, desc: '技能冷却缩短 6%', apply: (p,n) => p.cdr = 0.94**n },
+  { rune: '艺', ico: 'blade', name: '武艺精通', limit:2, desc: p => p.def.mastery, apply: (p,n) => p.mastery = n },
+  { rune: '盾', ico: 'bash', name: '守护符文', limit:4, desc: '受到的伤害 -5%', apply: (p,n) => p.armor = (p.def.armor??1)*0.95**n },
+  { rune: '愈', ico: 'heal', instant: true, name: '生命泉水', desc: '本次回复提高至生命上限的 35%', apply: p => heal(p.maxHp*0.35), cond: p => p.hp < p.maxHp*0.7 },
+  { rune: '翔', ico: 'blink', name: '轻羽披风', limit:3, desc: '位移技能（5 号键）冷却缩短 12%', apply: (p,n) => p.dodgeMul = 0.88**n },
 ];
+// The arena uses a fixed draft. Never replay old stacked blessings into a new run.
+const OPENING_BOONS = [BOONS[1], BOONS[6], BOONS[2]];
+function boonCount(p,b) {
+  return p.boons.find(x=>x.boon===b)?.count || 0;
+}
+function canOfferBoon(p,b) {
+  return (!b.limit || boonCount(p,b)<b.limit) && (!b.cond || b.cond(p));
+}
+// Apply to unequipped stats. Replay old saves in one step per blessing, clamping
+// both the live effect and the visible stack count to the current limits.
+function grantBoon(p,b,count=1) {
+  if(!b || b.instant || !Number.isSafeInteger(count) || count<=0)return false;
+  const hit=p.boons.find(x=>x.boon===b),old=hit?.count||0;
+  const n=Math.min(b.limit??Infinity,old+count);
+  if(n===old)return false;
+  b.apply(p,n);
+  if(hit)hit.count=n;else p.boons.push({boon:b,count:n});
+  return true;
+}
 
 /* ================= helpers ================= */
 function collectMeshes(root) { const a = []; root.traverse(o => { if (o.isMesh && !o.userData.noFlash) { o.userData.m = o.material; a.push(o); } }); return a; }
@@ -3353,7 +3564,7 @@ function confine(e) {
     const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz), min = p.r + e.r;
     if (d < min) { const k = d > 0.001 ? min / d : 1; e.x = p.x + (d > 0.001 ? dx * k : min); e.z = p.z + dz * k; }
   }
-  const d = Math.hypot(e.x, e.z), max = R_ARENA - e.r;
+  const d = Math.hypot(e.x, e.z), max = (game.ruins?.radius || R_ARENA) - e.r;
   if (d > max) { e.x *= max / d; e.z *= max / d; return true; }
   return false;
 }
@@ -3367,14 +3578,14 @@ function heal(v) {
   const before = p.hp; p.hp = Math.min(p.maxHp, p.hp + v);
   const got = Math.round(p.hp - before); if (got > 0) floatText(p.x, 2.2, p.z, '+' + got, 'heal');
 }
-/* 击杀回血单独走预算：每 1 秒最多回复最大生命的 2%，防止高密度刷怪时无限吸血 */
+/* 击杀回血单独走预算：每 1 秒最多回复最大生命的 1%，防止高密度刷怪时无限吸血 */
 function healKill(v) {
   const p = player; if (!p || p.dead || !v) return;
-  const now = performance.now() / 1000;
-  if (!(now - (p.hkAt || 0) < 1)) { p.hkAt = now; p.hkGot = 0; }
-  const room = Math.max(0, p.maxHp * 0.02 - (p.hkGot || 0));
+  const now = game.time;
+  if (p.hkAt == null || now - p.hkAt >= 1) { p.hkAt = now; p.hkGot = 0; }
+  const room = Math.max(0, p.maxHp * 0.01 - (p.hkGot || 0));
   const g = Math.min(v, room);
-  if (g <= 0.5) return;
+  if (g <= 0) return;
   p.hkGot = (p.hkGot || 0) + g;
   heal(g);
 }
@@ -3387,7 +3598,7 @@ function banner(h, sub = '') {
 /* ================= solo equipment ================= */
 const lootModels = new Map();
 function dropGear(e) {
-  const item=RunGear.roll(player.def.id,game.wave,game.kills,e,player.gear);
+  const item=RunGear.roll(player.def.id,game.wave,game.kills,e,player.gear,game.cycle,game.soloId);
   if(!item) return;
   const tier=RunGear.tier(item);
   if(!lootModels.has(tier)) {
@@ -3426,6 +3637,7 @@ function collectLoot(dt,all=false) {
     }
     scene.remove(g);game.loot.splice(i,1);
     if(!RunGear.store(gear,item,true)) {duplicate=item;continue;}
+    game.pendingLoot.push(item.id);
     count++;
     if(!best || best.rank<item.rank) best=item;
   }
@@ -3444,49 +3656,162 @@ function collectLoot(dt,all=false) {
 }
 function wearGear(p) {
   // Restore original materials before collecting the newly attached meshes.
-  setFlash(p,false);p.rig.wear(RunGear.look(p));p.meshes=collectMeshes(p.root);
+  const outfit=GearStash.outfit(p.def.id,p.gear,p.baseOutfit);
+  if(game.ruins?.dawn)outfit.cape='dawn';
+  setFlash(p,false);p.rig.wear(outfit);p.meshes=collectMeshes(p.root);
   poseHumanoid(p.rig,p);setFlash(p,p.flash>0);
 }
 function gearStats(values) { return Object.entries(values).map(([key,x])=>RunGear.bonus(key,x,t)).join(' · '); }
-function gearBonus(item) { return gearStats(RunGear.attributes(item)); }
+function appendGearLore(parent,item) {
+  const set=RunGear.setText(player.gear,item,t);
+  if(set){
+    const line=document.createElement('small');line.className='gear-set';line.textContent=set;parent.append(line);
+  }
+  const text=RunGear.flavor(item,t);
+  if(!text)return;
+  const lore=document.createElement('em');lore.className='gear-lore';lore.textContent=text;parent.append(lore);
+}
+function gearBonus(item) {
+  const level=item.armorType===player.gear.armorType?RunGear.level(player.gear,item.slot):0;
+  return gearStats(RunGear.attributes(item,level));
+}
 function gearScoreLabel(item,low=false) {
   const label=document.createElement('span');
   label.className='gear-score'+(low?' low':'');
-  label.textContent='GS '+RunGear.score(item)+(low?' ↓':'');
+  const level=item.armorType===player.gear.armorType?RunGear.level(player.gear,item.slot):0;
+  label.textContent='GS '+RunGear.score(item)+(level?'  ◆ +'+level:'')+(low?' ↓':'');
   return label;
 }
 let bagFrom='',bagFocus=null,charOpenedByBag=false,bagBeforeClean=null;
+function bagPadGuide() {
+  return t('View 背包 · ↑↓ 选装备 · ←→ 切栏 · LB/RB 筛选 · A 穿戴/替换/卸下 · B 返回',
+    'View Bag · ↑↓ Select · ←→ Column · LB/RB Filter · A Equip/Swap/Remove · B Back');
+}
 function changeGear(slot,item) {
+  const previous=player.gear.worn[slot];
   if(!bagFrom || !RunGear.swap(player.gear,slot,item)) return;
+  try{GearStash.equip(player.def.id,slot,item,previous);}catch{stashError();}
   bagBeforeClean=null;
+  $('forgeNote').textContent='';
   RunGear.apply(player);wearGear(player);updateHUD();saveSoloState();sfx.ui();
   renderBag();renderCharEquipment();updateChar();
-  const next=$(item && charOpen?'cpEquipment':'bagList').querySelector('[data-slot="'+slot+'"] button');
+  const next=$(forgeOpen||item && charOpen?'cpEquipment':'bagList').querySelector('[data-slot="'+slot+'"] button:enabled');
   (next||$('bagClose')).focus({preventScroll:true});
 }
+let forgeOpen=false;
+$('bagForge').onclick=()=>{
+  if(!bagFrom)return;
+  forgeOpen=!forgeOpen;
+  $('forgeNote').textContent='';
+  renderBag();
+  $('bagPanel').querySelector('.bag-body').scrollTop=0;
+  ((forgeOpen&&$('forgeList').querySelector('button:enabled'))||$('bagForge')).focus({preventScroll:true});
+};
+function renderForge(bank,balance){
+  const {gear,def}=player,cls=def.id;
+  const owned=new Set([...bank.bag,...Object.values(bank.worn)].map(x=>x.id));
+  $('forgeHint').textContent=t('清理装备按品质返还 1～5 份粉尘。清波和副本首领也会奖励碎片。材料三职业共享，部位强化换装保留。',
+    'Salvage grants 1–5 dust by rarity. Waves and dungeon bosses also grant embers. Materials are shared. Upgrades stay on the class slot.');
+  if(bagBeforeClean)$('forgeHint').textContent+=t(' 强化后无法撤销清理。',' Forging finalizes cleanup.');
+  const list=$('forgeList');list.replaceChildren();
+  for(const slot of RunGear.slots(cls)){
+    const item=gear.worn[slot],level=RunGear.level(gear,slot),cost=RunGear.costs[level];
+    const row=document.createElement('div'),body=document.createElement('div');
+    row.className='forge-row';row.dataset.slot=slot;row.append(body);list.append(row);
+    const title=document.createElement('b'),track=document.createElement('div'),preview=document.createElement('small');
+    title.textContent=t(...RunGear.catalog[slot].title)+' +'+level+(item?' · '+RunGear.name(cls,item,t):'');
+    track.className='forge-track';
+    for(let i=0;i<RunGear.costs.length;i++){const pip=document.createElement('i');pip.classList.toggle('lit',i<level);track.append(pip);}
+    body.append(title,track,preview);
+    if(!item||!owned.has(item.id)){
+      preview.textContent=item?t('结算入库后可强化','Bank this item first'):t('先穿戴此部位的装备','Equip this slot first');
+      continue;
+    }
+    const key=RunGear.stat(item);
+    const amount=n=>RunGear.bonus(key,RunGear.attributes(item,n)[key],t);
+    preview.className='forge-next';
+    preview.textContent=amount(level)+(cost?' → '+amount(level+1):t(' · 已满级',' · Max level'));
+    if(!cost)continue;
+    const upgrade=document.createElement('button');upgrade.type='button';
+    upgrade.textContent=t('强化 ','Forge ')+ '◆ '+cost;
+    upgrade.disabled=balance<cost;
+    upgrade.setAttribute('aria-label',t(...RunGear.catalog[slot].title)+' '+upgrade.textContent);
+    upgrade.onclick=()=>{
+      if(!bagFrom||!forgeOpen||gear.worn[slot]!==item)return;
+      try{
+        if(!GearStash.temper(cls,item,level)){
+          $('forgeNote').textContent=t('余额或装备已变化，请重新打开背包。','Balance or item changed. Reopen the bag.');
+          return;
+        }
+      }catch{stashError();$('forgeNote').textContent=t('保存失败，未扣除碎片。','Save failed. No embers spent.');return;}
+      bagBeforeClean=null;
+      (gear.temper??={})[slot]=level+1;
+      RunGear.apply(player);updateHUD();saveSoloState();sfx.bless();
+      renderBag();renderCharEquipment();updateChar();
+      $('forgeNote').textContent=t(...RunGear.catalog[slot].title)+' +'+(level+1)+' · '+amount(level+1);
+      ($('forgeList').querySelector('[data-slot="'+slot+'"] button:enabled')||$('bagForge')).focus({preventScroll:true});
+    };
+    row.append(upgrade);
+  }
+}
 function renderBag() {
+  show('ruinsBag', !!game.ruins?.combat);
+  $('ruinsBag').textContent=t('重试将恢复战前背包','Retry restores your pre-fight pack.');
   const p=player, gear=p.gear, cls=p.def.id, bag=$('bagList'), filter=$('lootFilter');
   bag.replaceChildren();
-  $('bagTitle').textContent=t('背包','Backpack');
+  const bank=GearStash.fresh(cls),{embers,dust}=GearStash.materials(),rate=GearStash.dustPerEmber;
+  $('bagTitle').textContent=forgeOpen?t('强化 · ◆ ','Forge · ◆ ')+embers:t('共享背包','Shared pack');
+  $('bagForge').textContent=forgeOpen?t('返回背包','Back to bag'):t('强化 ◆ ','Forge ◆ ')+embers;
+  $('bagForge').setAttribute('aria-pressed',forgeOpen);
+  show('stashBody',!forgeOpen);show('forgeBody',forgeOpen);
+  if(forgeOpen)renderForge(bank,embers);
+  $('bagPadGuide').textContent=forgeOpen?t('上下选择 · A 强化 · B 返回','↑↓ Select · A Forge · B Return'):bagPadGuide();
   const visible=gear.bag.filter(item=>!filter.value || (filter.value==='relics'?RunGear.tier(item)>=3:item.slot===filter.value));
   $('stashTitle').textContent=t('战利品','Loot')+'  '+(filter.value?visible.length+' / ':'')+gear.bag.length;
+  const bankIds=new Set(bank.bag.map(x=>x.id));
+  const pendingIds=new Set(game.ruins?[]:game.pendingLoot);
   const discard=RunGear.cleanupCandidates(gear,visible),clean=$('bagClean');
+  const banked=[],pending=[];
+  for(const item of discard){
+    if(pendingIds.has(item.id))pending.push(item);
+    else if(bankIds.has(item.id))banked.push(item);
+    else discard.delete(item);
+  }
+  const amount=GearStash.dustValue(banked),later=GearStash.dustValue(pending);
+  const queued=game.ruins?0:GearStash.dustValue(game.pendingSalvage);
+  const made=Math.floor((dust+amount)/rate);
+  const rule=t('每 '+rate+' 份自动合成 1 枚碎片',rate+' dust auto-crafts 1 ember');
+  $('dustCount').textContent=t('余烬粉尘 ','Ember dust ')+dust+'/'+rate;
+  $('dustLine').style.setProperty('--dust',100*dust/rate+'%');
+  const hints=[];
+  if(!forgeOpen&&amount)hints.push(t('清理 +','Salvage +')+amount+(made?' → ◆ +'+made:''));
+  if(!forgeOpen&&later)hints.push(t('清理 +'+later+'（清波到账）','Salvage +'+later+' on clear'));
+  if(!hints.length)hints.push(rule);
+  if(queued)hints.push(t('待清波 +','Pending +')+queued);
+  $('dustHint').textContent=hints.join(' · ');
+  $('dustLine').title=rule;
   clean.disabled=!discard.size;
   clean.textContent=t('一键清理','Clean up')+' ('+discard.size+')';
-  clean.title=t('只清理当前列表中标 ↓ 的装备。每个部位保留最高 GS、并列最高和已穿戴装备。',
-    'Remove marked (↓) items from this list. Keep the highest GS per slot, ties and all worn gear.');
+  clean.title=t('按套装与部位保留最高 GS 和并列装备，只移除标 ↓ 的散件或重复件。',
+    'Remove marked (↓) items from this list. Keep the best GS per set and slot, ties and worn gear.');
   clean.onclick=()=>{
     if(!bagFrom || !discard.size) return;
-    bagBeforeClean=gear.bag;
+    let receipt;
+    try{receipt=GearStash.clean(cls,banked);}catch{stashError();return;}
+    if(!receipt){renderBag();showErr(t('仓库已变化，请重新选择','Stash changed. Review the selection.'));return;}
+    bagBeforeClean={bag:gear.bag,receipt,pending:pending.length};
+    if(pending.length)game.pendingSalvage.push(...pending);
     gear.bag=gear.bag.filter(item=>!discard.has(item));
     saveSoloState();sfx.ui();renderBag();$('bagUndo').focus({preventScroll:true});
   };
   const totals=gearStats(RunGear.totals(gear));
   $('bagTotals').textContent=totals?t('装备加成 · ','Gear · ')+totals:t('穿戴装备即可获得加成','Equip loot to gain bonuses');
-  $('bagUndo').hidden=!bagBeforeClean;
-  if(bagBeforeClean) {
-    const count=bagBeforeClean.length-gear.bag.length;
-    $('bagTotals').textContent=t('已清理 '+count+' 件低分装备','Removed '+count+' lower GS items');
+  $('bagUndo').hidden=forgeOpen||!bagBeforeClean;
+  if(bagBeforeClean&&!forgeOpen) {
+    const count=bagBeforeClean.bag.length-gear.bag.length;
+    const {amount,made}=bagBeforeClean.receipt;
+    $('bagTotals').textContent=t('已清理 '+count+' 件','Salvaged '+count)
+      +(amount?t(' · 粉尘 +',' · Dust +')+amount:'')+(made?t(' · 合成 ◆ +',' · Crafted ◆ +')+made:'');
     $('bagUndo').textContent=t('撤销','Undo');
   }
   const append=(parent,tag,text)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;};
@@ -3502,9 +3827,14 @@ function renderBag() {
     const line=append(info,'small','');
     append(line,'span',t(...RunGear.rarity[tier])+(item.special?' · '+t(...RunGear.specialties[item.special].title):'')).className='gear-quality';
     line.append(' · '+gearBonus(item));
+    if(item.source.startsWith('ruins:'))line.append(t(' · 眠月遗迹',' · Moonfall Ruins'));
+    appendGearLore(info,item);
+    if(!game.ruins&&game.pendingLoot.includes(item.id))line.append(t(' · 清波后入库',' · Banked on clear'));
     if(current) append(info,'em',t('当前 GS ','Worn GS ')+RunGear.score(current)+' · '+gearBonus(current));
-    const label=current?t('替换','Swap'):t('穿戴','Equip');
+    const usable=item.armorType===gear.armorType;
+    const label=usable?(current?t('替换','Swap'):t('穿戴','Equip')):t(...RunGear.armorTypes[item.armorType].title);
     const btn=append(row,'button',label);btn.type='button';btn.setAttribute('aria-label',label+' '+name);
+    btn.disabled=!usable;
     btn.onclick=()=>changeGear(slot,item);
   }
   if(!visible.length && gear.bag.length) {
@@ -3512,17 +3842,24 @@ function renderBag() {
   } else if(!gear.bag.length) {
     const empty=append(bag,'div','');empty.className='loot-empty';
     empty.innerHTML=icon('pack');append(empty,'b',t('背包为空','Empty pack'));
-    append(empty,'span',t('击败敌人可获得装备，清波时自动收取剩余宝箱。','Defeat enemies for gear. Remaining chests are collected at wave end.'));
+    append(empty,'span',game.ruins?t('清场后自动收取装备。','Gear is collected after encounters.'):t('击败敌人可获得装备，清波时自动收取剩余宝箱。','Defeat enemies for gear. Remaining chests are collected at wave end.'));
   }
 }
 $('bagUndo').onclick=()=>{
   if(!bagFrom || !bagBeforeClean) return;
-  player.gear.bag=bagBeforeClean;bagBeforeClean=null;
+  try{
+    if(!GearStash.undo(player.def.id,bagBeforeClean.receipt)){
+      bagBeforeClean=null;renderBag();showErr(t('材料或仓库已变化，无法撤销','Materials or stash changed. Cannot undo.'));return;
+    }
+  }catch{stashError();return;}
+  if(bagBeforeClean.pending)game.pendingSalvage.splice(-bagBeforeClean.pending);
+  player.gear.bag=bagBeforeClean.bag;bagBeforeClean=null;
   saveSoloState();sfx.ui();renderBag();
   ($('bagClean').disabled?$('lootFilter'):$('bagClean')).focus();
 };
 function closeBagView() {
-  bagBeforeClean=null;
+  forgeOpen=false;bagBeforeClean=null;
+  clearGpFocus();
   show('bagPanel',false);$('hud').inert=false;
   $('respawn').before($('charPanel'));
   bagFrom='';toggleChar(charOpen&&!charOpenedByBag);charOpenedByBag=false;
@@ -3531,11 +3868,12 @@ function toggleBag() {
   if(bagFrom) {
     const from=bagFrom;closeBagView();
     if(from==='playing') {game.state='playing';last=performance.now();}
-    else show(from,true);
+    else {show(from,true);if(from==='upgrade'&&!game.ruins)updateHUD();}
     clearInputs();bagFocus?.focus({preventScroll:true});bagFocus=null;return;
   }
   if(!player || player.dead || !['playing','paused','upgrade'].includes(game.state) || settingsOpen()) return;
   bagFrom=game.state==='paused'?'pause':game.state;
+  padWasPlay=false;
   bagFocus=document.activeElement;
   if(bagFrom==='playing') game.state='paused';else show(bagFrom,false);
   closeBuffPop();clearInputs();$('hud').inert=true;$('lootToast').hidden=true;
@@ -3549,11 +3887,26 @@ function toggleBag() {
   $('bagPanel').prepend($('charPanel'));show('bagPanel',true);toggleChar(true);renderBag();
   $('bagPanel').querySelector('.bag-body').scrollTop=0;$('charPanel').scrollTop=0;$('bagClose').focus();
 }
-for(const id of ['btnBag','upgradeBag','pauseBag','bagClose']) $(id).onclick=toggleBag;
+function bindMenuButton(id, action) {
+  const button = $(id);
+  button.addEventListener('click', action);
+  // A second finger or a recent stick flick can suppress the browser's click.
+  // Touchend stays on the original target, so check where that finger lifted.
+  button.addEventListener('touchend', e => {
+    if (e.cancelable) e.preventDefault(); // avoid a second, synthetic click
+    for (const touch of e.changedTouches) {
+      if (button.contains(touch.target) && button.contains(document.elementFromPoint(touch.clientX, touch.clientY))) {
+        button.click();
+        break;
+      }
+    }
+  }, {passive:false});
+}
+for(const id of ['btnBag','upgradeBag','pauseBag','bagClose']) bindMenuButton(id,toggleBag);
 $('bagChar').onclick=()=>toggleChar();
 
 function makePlayer(cls) {
-  const def = CLASSES[cls], rig = makeRig(def.id);
+  const def = CLASSES[cls], rig = makeRig(def.id, !game.ruins);
   scene.add(rig.root);
   const shield = makeWallDome(); rig.root.add(shield);
   const p = {
@@ -3588,9 +3941,10 @@ function hurtPlayer(dmg, sx, sz, kb = 7) {
   if (p.hp <= 0) { p.hp = 0; killPlayer(); }
 }
 function killPlayer() {
+  clearSpecial(game.boss);
   const p = player; castStop(p); ctl.aiming = false; p.dead = true; p.deadT = 0; sfx.dead(); game.shake = 0.8;
   burst(p.x, 1, p.z, 0xffc23d, 20, 7, 0.2, 0.9);
-  setTimeout(showOver, 1500);
+  if (!game.ruins) setTimeout(showOver, 1500);
 }
 function spawnChicken(edge = false) {
   const rig = makeRig('chicken'), root = rig.root;
@@ -3676,17 +4030,24 @@ function heroAttack(p, fa) {
     list.sort((a, b) => (a.e === ctl.target ? -1 : b.e === ctl.target ? 1 : a.dd - b.dd));
     const maxHits = 1 + p.mastery, n = Math.min(list.length, maxHits);
     for (let i = 0; i < n; i++) {
-      const dmg = i === 0 ? (list.length === 1 ? Math.round(30 * (1 + 0.15 * p.mastery)) : 30) : Math.round(30 * 0.65);
+      const dmg = i === 0 ? (list.length === 1 ? Math.round(30 * (1 + 0.08 * p.mastery)) : 30) : Math.round(30 * 0.40);
       hurtEnemy(list[i].e, dmg, { kb: 2.5, fx: p.x, fz: p.z });
     }
     if (n) { game.hitstop = 0.035; gainRage(p, 14); }
     hitCrittersInArc(p.x, p.z, fa, range, half);
   } else if (d.id === 'ranger') {
-    const n = 1 + p.mastery;
-    for (let i = 0; i < n; i++) spawnProj({ team: 0, kind: 'arrow', x: p.x + Math.sin(fa) * 0.6, z: p.z + Math.cos(fa) * 0.6, a: fa + (i - (n - 1) / 2) * 0.11, speed: 30, dmg: 16, pierce: 1, life: 1.1, r: 0.4 });
+    // Keep the main arrow on the reticle, including at one stack.
+    const shoot=(offset,scale)=>spawnProj({ team: 0, kind: 'arrow', x: p.x + Math.sin(fa) * 0.6, z: p.z + Math.cos(fa) * 0.6, a: fa + offset, speed: 30, dmg: 16*scale, pierce: 1, life: 1.1, r: 0.4 });
+    shoot(0,1);
+    if(p.mastery===1){
+      p.arrowSide=-(p.arrowSide||1);
+      shoot(p.arrowSide*0.11,0.5);
+    }else if(p.mastery>=2){
+      shoot(-0.11,0.5);shoot(0.11,0.5);
+    }
     sfx.shoot();
   } else {
-    spawnProj({ team: 0, kind: 'fire', x: p.x + Math.sin(fa) * 0.7, z: p.z + Math.cos(fa) * 0.7, a: fa, speed: 24.5, dmg: Math.round(24 * (1 + 0.15 * p.mastery)), splash: 2.35 * (1 + 0.25 * p.mastery), life: 1.35, r: 0.5 });
+    spawnProj({ team: 0, kind: 'fire', x: p.x + Math.sin(fa) * 0.7, z: p.z + Math.cos(fa) * 0.7, a: fa, speed: 24.5, dmg: Math.round(24 * (1 + 0.09 * p.mastery)), splash: 2.35 * (1 + 0.12 * p.mastery), life: 1.35, r: 0.5 });
     sfx.fire();
   }
 }
@@ -3701,15 +4062,27 @@ function useSkill(p, slot, fa) {
   const s = p.def.skills[slot]; p.cds[key] = p.cdMax[key] = s.cd * p.cdr;
   const id = p.def.id; p.atkT = p.atkDur; p.castRelease = false; p.aimA = fa; p.aimT = 0.45;
   if (id === 'knight' && slot === 0) {
-    const range = 3.6 * (1 + 0.15 * p.mastery), half = 1.25;
+    const range = 3.6 * (1 + 0.08 * p.mastery), half = 1.25;
     slashFx(p.x, p.z, fa, range, half, 0xffd27a, 0.9 + p.y); sfx.cleave();
-    for (const e of game.enemies.slice()) {
-      const dx = e.x - p.x, dz = e.z - p.z, dd = Math.hypot(dx, dz);
-      if (dd < range + e.r && (dd < e.r + 0.9 || Math.abs(angDiff(Math.atan2(dx, dz), fa)) < half)) hurtEnemy(e, 52, { kb: 3.5, fx: p.x, fz: p.z, sk: 1 });
+    const targets=[];
+    for (const e of game.enemies) {
+      if(e.dead||e.immune||e.cine)continue;
+      const dx=e.x-p.x, dz=e.z-p.z, dist=Math.hypot(dx,dz);
+      if(dist>=range+e.r)continue;
+      const inFront=Math.abs(angDiff(Math.atan2(dx,dz),fa))<half;
+      if(inFront || (game.ruins && dist<e.r+0.9))targets.push({e,dist});
+    }
+    // In the arena, prioritise the selected foe within the arc, then the nearest two.
+    if(!game.ruins)targets.sort((a,b)=>a.e===ctl.target?-1:b.e===ctl.target?1:a.dist-b.dist);
+    const count=game.ruins?targets.length:Math.min(3,targets.length);
+    for(let i=0;i<count;i++){
+      const damage=!game.ruins && i>0 ? 52*0.65 : 52;
+      hurtEnemy(targets[i].e,damage,{kb:3.5,fx:p.x,fz:p.z,sk:1});
     }
     hitCrittersInArc(p.x, p.z, fa, range, half);
   } else if (id === 'knight') {
-    p.wallT = 3.0;
+    p.wallT = p.wallDuration = p.classSet==='plate'?4:3;
+    if (game.ruins) game.ruins.taunt(p);
     shockFx(p.x, p.z, 2.6, 0xffd859, 0.4); burst(p.x, 1, p.z, 0xffd859, 12, 4, 0.2, 0.5); sfx.wall();
     floatText(p.x, 2.3 + p.y, p.z, t('破釜沉舟', 'Last Stand'), 'note');
   } else if (id === 'ranger' && slot === 0) {
@@ -3719,14 +4092,15 @@ function useSkill(p, slot, fa) {
     const t = aimPoint(p, 15);
     addZone({ x: t.x, z: t.z, r: 4.5, delay: 0.35, dmg: 16, team: 0, ticks: 6, interval: 0.28, color: ZCOL.rain, kind: 'rain' }); sfx.storm();
   } else if (id === 'mage' && slot === 0) {
-    shockFx(p.x, p.z, 5.8, 0xaee8ff, 0.5); sfx.freeze();
-    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; spark(p.x, 0.6, p.z, Math.sin(a) * 13, rand(1, 3), Math.cos(a) * 13, 0xcff3ff, 0.2, 0.45, 4); }
-    const mDmg = Math.round(28 * (1 + 0.15 * p.mastery));
-    for (const e of game.enemies.slice()) if (Math.hypot(e.x - p.x, e.z - p.z) < 5.8 + e.r) hurtEnemy(e, mDmg, { freeze: 2.4, sk: 1 });
-    hitCrittersInRadius(p.x, p.z, 5.8);
+    const life = 0.45, speed = s.radius / life;
+    shockFx(p.x, p.z, s.radius, 0xaee8ff, 0.5); sfx.freeze();
+    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; spark(p.x, 0.6, p.z, Math.sin(a) * speed, rand(1, 3), Math.cos(a) * speed, 0xcff3ff, 0.2, life, 4); }
+    const mDmg = Math.round(28 * (1 + 0.09 * p.mastery));
+    for (const e of game.enemies.slice()) if (Math.hypot(e.x - p.x, e.z - p.z) < s.radius + e.r) hurtEnemy(e, mDmg, { freeze: 2.4, sk: 1 });
+    hitCrittersInRadius(p.x, p.z, s.radius);
   } else {
     const t = aimPoint(p, 17);
-    addZone({ x: t.x, z: t.z, r: 4.6, delay: 0.62, dmg: Math.round(105 * (1 + 0.15 * p.mastery)), team: 0, color: ZCOL.meteor, kind: 'meteor', kb: 9 }); sfx.meteor();
+    addZone({ x: t.x, z: t.z, r: 4.6, delay: 0.62, dmg: Math.round(105 * (1 + 0.09 * p.mastery)), team: 0, color: ZCOL.meteor, kind: 'meteor', kb: 9 }); sfx.meteor();
   }
 }
 /* ---- 5 号位移技能：骑士冲锋 / 游侠翻滚 / 法师闪现 ---- */
@@ -3921,7 +4295,8 @@ function ultPress() {
 function clampRange(p, o, range) {
   const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz);
   if (d > range) { o.x = p.x + dx / d * range; o.z = p.z + dz / d * range; }
-  const dd = Math.hypot(o.x, o.z); if (dd > R_ARENA - 0.5) { o.x *= (R_ARENA - 0.5) / dd; o.z *= (R_ARENA - 0.5) / dd; }
+  const dd = Math.hypot(o.x, o.z), edge = (game.ruins?.radius || R_ARENA) - 0.5;
+  if (dd > edge) { o.x *= edge / dd; o.z *= edge / dd; }
 }
 function ultCast(x, z) {
   ctl.aiming = false;
@@ -3932,7 +4307,7 @@ function ultCast(x, z) {
   if (p.dead || p.cast || p.spinUltT > 0) return;
   if (u.self) {
     p.res = Math.max(0, p.res - p.def.cost[3]); p.cds.u = p.cdMax.u = u.cd * p.cdr;
-    p.spinUltT = u.dur || 2.4; p.spinTickT = 0; p.spinHealed = 0;
+    p.spinUltT = u.dur || 2.4; p.spinTickT = 0; p.spinTicksLeft = Math.round(p.spinUltT / SPIN_INTERVAL); p.spinHealed = 0;
     castShow(clsText(p.def).ult.name, true);
     sfx.spinStart(); game.shake = Math.max(game.shake, 0.3);
     return;
@@ -3941,7 +4316,7 @@ function ultCast(x, z) {
     p.res = Math.max(0, p.res - p.def.cost[3]); p.cds.u = p.cdMax.u = u.cd * p.cdr;
     p.cast = { t: 0, dur: u.chan, chan: true, x, z };
     if (Math.hypot(x - p.x, z - p.z) > 0.2) p.aimA = Math.atan2(x - p.x, z - p.z);
-    const zDmg = p.def.id === 'mage' ? Math.round(u.zone.dmg * (1 + 0.15 * p.mastery)) : u.zone.dmg;
+    const zDmg = p.def.id === 'mage' ? Math.round(u.zone.dmg * (1 + 0.09 * p.mastery)) : u.zone.dmg;
     addZone(Object.assign({ x, z, team: 0, color: ZCOL[u.kind], kind: u.kind, chan: true }, u.zone, { dmg: zDmg }));
     castShow(clsText(p.def).ult.name, true); sfx.inferno();
     return;
@@ -3967,7 +4342,7 @@ function castDone(p) {
     for (let i = 0; i < u.arrows; i++) spawnProj({ team: 0, kind: 'blastarrow', x: p.x + Math.sin(a) * .7, z: p.z + Math.cos(a) * .7, a: a + (i - 2) * .16, speed: 27, life: u.range / 27, r: .35, dmg: u.impact, blast: u.blast, fuse: u.fuse, blastR: u.zone.r, blastHits, sk: 1 });
     return;
   }
-  const zDmg = p.def.id === 'mage' ? Math.round(u.zone.dmg * (1 + 0.15 * p.mastery)) : u.zone.dmg;
+  const zDmg = p.def.id === 'mage' ? Math.round(u.zone.dmg * (1 + 0.09 * p.mastery)) : u.zone.dmg;
   addZone(Object.assign({ x: c.x, z: c.z, team: 0, color: ZCOL[u.kind], kind: u.kind }, u.zone, { dmg: zDmg }));
 }
 function updatePlayer(dt) {
@@ -3991,12 +4366,13 @@ function updatePlayer(dt) {
     p.spinUltT -= dt; p.spinTickT -= dt;
     if (p.spinUltT <= 0) castEnd(true);
     else castProg(p.spinUltT / (p.def.ult.dur || 2.4), p.spinUltT);
-    if (p.spinTickT <= 0) {
+    if (p.spinTickT <= 0 && (game.ruins || p.spinTicksLeft > 0)) {
+      if (!game.ruins) p.spinTicksLeft--;
       p.spinTickT += SPIN_INTERVAL; p.spinT = SPIN_INTERVAL;
-      const sr = 3.4 * (1 + 0.1 * p.mastery);
+      const sr = game.ruins ? 3.4 * (1 + 0.1 * p.mastery) : 4.2;
       spinFx(p, sr, 0xffc34a); sfx.spinSweep();
       let hits = 0;
-      for (const e of game.enemies.slice()) if (Math.hypot(e.x - p.x, e.z - p.z) < sr + e.r) { hurtEnemy(e, 19, { kb: 1.2, fx: p.x, fz: p.z, sk: 1 }); hits++; }
+      for (const e of game.enemies.slice()) if (Math.hypot(e.x - p.x, e.z - p.z) < sr + e.r) { hurtEnemy(e, p.def.ult.dmg, { kb: 1.2, fx: p.x, fz: p.z, sk: 1 }); hits++; }
       hitCrittersInRadius(p.x, p.z, sr);
       if (hits && p.spinHealed < 16) { const got = Math.min(16 - p.spinHealed, hits * 2); p.spinHealed += got; heal(got); }
     }
@@ -4054,18 +4430,19 @@ function updatePlayer(dt) {
       } else {
       const atkR = p.def.style === 'melee' ? 3.3 * (1 + 0.25 * p.mastery) + (ctl.target ? ctl.target.r || 0 : 0) : 22;
       const atkCone = p.def.style === 'melee' ? Math.min(2.5, 1.15 * (1 + 0.15 * p.mastery)) : 0.22;
-      stepAutoTurn(p, dt, ml, atkR, atkCone);
+      if (!gazeActive()) stepAutoTurn(p, dt, ml, atkR, atkCone);
       let autoHit = null;
-      if (autoAtk && !p.cast && !ctl.aiming) {
+      if (autoAtk && !gazeActive() && !game.ruins?.reviving && !p.cast && !ctl.aiming) {
         const meleeReach = p.def.style === 'melee' ? 3.3 * (1 + 0.25 * p.mastery) : 22;
         const inHitRange = t => (p.def.style === 'melee' ? Math.hypot(t.x - p.x, t.z - p.z) < meleeReach + (t.r || 0) - 0.05 : Math.hypot(t.x - p.x, t.z - p.z) <= 22);
         if (validTarget(ctl.target) && inHitRange(ctl.target)) autoHit = ctl.target;
         else {
           let best = null, bd = Infinity;
-          for (const e of game.enemies) if (!e.dead && inHitRange(e)) { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; best = e; } }
+          for (const e of game.enemies) if (!e.dead && !e.immune && inHitRange(e)) { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; best = e; } }
           autoHit = best;
         }
       }
+      if (game.ruins && autoHit && !game.ruins.manual) autoHit = ruins.priority(p) || autoHit;
       if (p.spinUltT <= 0 && (held('atk') || autoHit) && p.cds.atk <= 0) {
         const atkAng = !held('atk') && autoHit ? Math.atan2(autoHit.x - p.x, autoHit.z - p.z) : fa;
         heroAttack(p, atkAng);
@@ -4103,16 +4480,16 @@ function updatePlayer(dt) {
   else p.root.rotation.y = p.face;
   p.root.position.set(p.x, p.y, p.z);
   // 盾墙期间不闪白：护盾罩本身承担受击反馈，罩体跟着淡出
-  syncWallDome(p.shield, p.wallT > 0 && !p.dead, game.time, (3.0 - p.wallT) / 0.16, p.wallT < 0.3 ? p.wallT / 0.3 : 1);
+  syncWallDome(p.shield, p.wallT > 0 && !p.dead, game.time, ((p.wallDuration||3) - p.wallT) / 0.16, p.wallT < 0.3 ? p.wallT / 0.3 : 1);
   p.root.visible = !(p.inv > 0 && p.dashT <= 0 && p.wallT <= 0 && Math.floor(game.time * 22) % 2 === 0);
 }
 
 /* ================= enemies ================= */
 function spawnEnemy(type, x, z, o = {}) {
-  const d = ENEMY[type], tier = o.tier || 0, elite = !!o.elite && !tier && !d.boss && game.wave >= BAL.elite.from && d.cost >= 2;
-  const rig = makeRig(type + tier), sz = (tier ? 0.6 : 1) * (elite ? BAL.elite.scale : 1);
+  const d = ENEMY[type], tier = o.tier || 0, elite = !!o.elite && !tier && !d.boss && (game.wave >= BAL.elite.from || game.cycle>0) && d.cost >= 2;
+  const rig = o.rig || makeRig(type + tier), sz = (tier ? 0.6 : 1) * (elite ? BAL.elite.scale : 1);
   if (elite) rig.root.scale.multiplyScalar(BAL.elite.scale);
-  const hp = Math.round(d.hp * game.waveHp * (tier ? 0.4 : 1) * (d.boss ? (game.bossHp || 1) : 1) * (elite ? BAL.elite.hp : 1));
+  const hp = Math.round(d.hp * (d.boss ? game.bossHp : game.waveHp) * (tier ? 0.4 : 1) * (elite ? BAL.elite.hp : 1));
   const e = {
     type, d, rig, root: rig.root, x, z, y: 0, face: Math.atan2(-x, -z), r: d.r * sz, h: d.h * sz, hp, maxHp: hp,
     speed: d.speed * rand(0.9, 1.1) * (elite ? BAL.elite.speed : 1), dmg: d.dmg * game.waveDmg * (tier ? 0.6 : 1) * (elite ? BAL.elite.dmg : 1), mass: d.mass * (tier ? 0.6 : 1), kx: 0, kz: 0,
@@ -4166,7 +4543,7 @@ function bossYell(e) {
   feedEl.appendChild(fd); while (feedEl.childElementCount > 4) feedEl.firstChild.remove();
   setTimeout(() => fd.remove(), 6500);
   showSayBubble(e, ld.quote, 4.8);
-  playVoice(e.d.voice);
+  if (e.d.voice) playDialogue(e.d.voice);
 }
 // 首领登场演出：闸门升起 → 首领从闸门阴影中缓缓走出（共 10 秒，期间玩家禁止攻击、首领无敌）
 const CINE_DUR = 10;
@@ -4267,9 +4644,11 @@ function showRecoil(e,dt) {
   if (kick.time<=0) e.recoil=null;
 }
 function hurtEnemy(e, base, o = {}) {
-  if (e.dead || e.cine) return;
-  const p = player; let v = base * p.dmgMul * rand(0.9, 1.1); const crit = Math.random() < p.crit; if (crit) v *= 2;
+  if (e.dead || e.cine || e.immune) return;
+  const p = player; let v = base * p.dmgMul * rand(0.9, 1.1); const crit = !o.ally && Math.random() < p.crit; if (crit) v *= 2;
+  if(!o.ally)v*=RunGear.skillMultiplier(p,e,o.sk,game.time);
   v = Math.max(1, Math.round(v * (e.elite ? 1 - BAL.elite.resist : 1)));
+  if (game.ruins) v = ruins.damage(e,v,o);
   e.hp -= v; e.flash = 0.09; setFlash(e, true); e.barT = 3.5;
   if (o.kb) { const fx = o.fx === undefined ? p.x : o.fx, fz = o.fz === undefined ? p.z : o.fz, dx = e.x - fx, dz = e.z - fz, d = Math.hypot(dx, dz) || 1; e.kx += dx / d * o.kb / e.mass; e.kz += dz / d * o.kb / e.mass; }
   if (o.slow) e.slow = Math.max(e.slow, o.slow);
@@ -4279,21 +4658,33 @@ function hurtEnemy(e, base, o = {}) {
     else if (!e.elite) { if (o.freeze) e.freeze = Math.max(e.freeze, o.freeze); else e.stun = Math.max(e.stun, o.stun); if (e.state !== 'hop') { e.state = 'chase'; e.windK = 0; } }
   }
   floatText(e.x, e.h + 0.3 + (e.y || 0), e.z, crit ? v + '!' : v, (crit ? 'crit ' : '') + (o.sk ? 'sk' : ''));
-  strikeFx(e,o.fx===undefined?p:{x:o.fx,z:o.fz},p.def.id,crit,o.sk,o.freeze);
-  if (e.hp <= 0) killEnemy(e);
+  strikeFx(e,o.fx===undefined?p:{x:o.fx,z:o.fz},o.ally?.id||p.def.id,crit,o.sk,o.freeze);
+  if (e.hp <= 0) killEnemy(e, o.ally);
 }
-function killEnemy(e) {
+// Reward fighting through a pack. No refunds for ultimates, movement or Last Stand.
+function rallyOnKill(p) {
+  if (p.rallyAt == null || game.time - p.rallyAt >= 1) { p.rallyAt = game.time; p.rallyCount = 0; }
+  if (p.rallyCount >= 3) return;
+  p.rallyCount++;
+  p.res = Math.min(100, p.res + 3);
+  if (p.def.res === 'rage') p.calm = RES.rage.calm;
+  p.cds.q = Math.max(0, p.cds.q - 0.45);
+  if (p.def.id !== 'knight') p.cds.e = Math.max(0, p.cds.e - 0.45);
+}
+function killEnemy(e, ally) {
   e.dead = true; setFlash(e, false); e.ice.visible = false; syncDebuffFx(e.debuff, false, false, false, 0);
   const i = game.enemies.indexOf(e); if (i >= 0) game.enemies.splice(i, 1);
   if (e.bar) scene.remove(e.bar.g);
   game.corpses.push({ e, t: 0 });
+  if (game.ruins) return ruins.killed(e, ally);
   game.kills++; game.excite = Math.min(1, game.excite + (e.boss ? 1 : 0.14));
   tpKill(e);
   dropGear(e);
   burst(e.x, e.h * 0.5, e.z, e.d.blood, e.boss ? 40 : 12, e.boss ? 10 : 6, e.boss ? 0.3 : 0.2, 0.7);
-  if (player.killHeal) healKill(player.killHeal);
+  if (!e.boss && !e.tier && !player.dead) rallyOnKill(player);
   if (e.type === 'slime' && !e.tier) for (const s of [-1, 1]) { const c = spawnEnemy('slime', e.x + s * 0.6, e.z + rand(-0.4, 0.4), { tier: 1 }); c.kx = s * 5; c.t = rand(0.1, 0.4); }
   if (e.boss) {
+    clearSpecial(e);
     game.boss = null; $('bossBar').hidden = true; game.shake = 1; sfx.boom(); sfx.cheer(); shockFx(e.x, e.z, 9, 0xffc23d, 0.7);
     for (let k = 0; k < 3; k++) dropPotion(e.x + rand(-2, 2), e.z + rand(-2, 2));
   } else if (e.elite || Math.random() < 0.09) dropPotion(e.x, e.z);
@@ -4402,7 +4793,7 @@ function aiLich(e, dt, P_) {
   else if (d < 7) steer(e, -dx / d, -dz / d, e.speed, dt);
   else { steer(e, dz / d * e.strafe, -dx / d * e.strafe, e.speed * 0.7, dt); if (Math.random() < dt * 0.3) e.strafe *= -1; }
   e.cd -= dt / (e.enraged ? BAL.enrage.lichCd : 1);
-  if (e.cd <= 0) { e.state = 'cast'; e.t = 0.8; e.spell = pick(['ring', 'ring', 'blast', 'blast', 'summon', 'blink']); if (e.spell === 'summon' && game.enemies.length > 7) e.spell = 'ring'; sfx.cast(); }
+  if (e.cd <= 0) { e.state = 'cast'; e.t = 0.8; e.spell = pick(['ring', 'ring', 'blast', 'blast', 'summon', 'blink']); if (e.spell === 'summon' && (game.enemies.length > 7 || e.summonLock)) e.spell = 'ring'; sfx.cast(); }
 }
 function castLich(e, P_, a, enr) {
   if (e.spell === 'ring') {
@@ -4412,6 +4803,7 @@ function castLich(e, P_, a, enr) {
     const n = enr ? 6 : 4;
     for (let i = 0; i < n; i++) { const o = { x: P_.x + (i ? rand(-5, 5) : 0), z: P_.z + (i ? rand(-5, 5) : 0), r: 0.1 }; confine(o); addZone({ x: o.x, z: o.z, r: 2.8, delay: 0.9 + i * 0.3, dmg: e.dmg * 1.2, team: 1, kind: 'hex' }); }
   } else if (e.spell === 'summon') {
+    if (!game.ruins && (game.cycle === 1 || game.cycle === 2)) e.summonLock = 3;
     for (let i = 0; i < 3; i++) { const o = { x: e.x + rand(-3.5, 3.5), z: e.z + rand(-3.5, 3.5), r: 0.6 }; confine(o); spawnEnemy(pick(['skeleton', 'goblin', 'goblin']), o.x, o.z); burst(o.x, 1, o.z, 0x7dffb0, 10, 4, 0.2, 0.5); }
   } else {
     burst(e.x, 1.5, e.z, 0x7dffb0, 18, 6, 0.22, 0.6);
@@ -4494,30 +4886,120 @@ function updateBossEnrage(e, dt) {
   }
   if (e.enraged && Math.random() < dt * 12) spark(e.x + rand(-e.r, e.r), e.h * 0.5, e.z + rand(-e.r, e.r), 0, 2, 0, 0xff583d, 0.16, 0.5);
 }
+function gazeActive() { return !!game.boss?.special?.gaze; }
+function clearSpecial(e, impact = false) {
+  if (!e?.special) return;
+  const root = e.warning.root;
+  e.special = e.warning = null;
+  e.windK = 0;
+  show('bossCast',false);
+  if (impact) {
+    addFx(root,.22,k => root.traverse(m => { if (m.isMesh) m.material.opacity = .85*(1-k); }));
+  } else {
+    scene.remove(root);
+    root.traverse(m => { if (m.isMesh) m.material.dispose(); });
+  }
+}
+function startSpecial(e,p,previous) {
+  if (previous?.gaze) {
+    const spot = ArenaBoss.blink(e,p,confine);
+    e.x = spot.x; e.z = spot.z;
+    burst(e.x,1.8,e.z,0x73ffca,15);
+  }
+  const mark = e.special = ArenaBoss.lock(e,p,previous);
+  e.warning = ArenaBoss.warning(mark,T,geo,fxMat,R_ARENA);
+  scene.add(e.warning.root);
+  e.warning.animate(0,camera);
+  e.kx = e.kz = 0;
+  e.face = mark.width ? mark.angle : Math.atan2(p.x-e.x,p.z-e.z);
+  if (mark.gaze) {
+    ctl.autoTurn = false;
+    if (!p.cast) p.aimT = 0;
+  }
+  sfx.cast();
+}
+function updateSpecial(e,p,dt) {
+  if (game.state !== 'playing' || game.phase !== 'fight') return false;
+  const mark = e.special;
+  if (!mark) {
+    if (!ArenaBoss.ready(e,game.cycle,dt)) return false;
+    startSpecial(e,p);
+    return true;
+  }
+  mark.left = Math.max(0,mark.left-dt);
+  e.windK = 1-mark.left/mark.duration;
+  if (mark.gaze) e.y = .45 + .55*e.windK;
+  e.warning.animate(e.windK,camera);
+  if (mark.left > 0) return true;
+
+  const hit = ArenaBoss.danger(mark,p);
+  clearSpecial(e,true);
+  e.atkT = e.atkDur = .28;
+  if (mark.gaze) {
+    e.y = .45;
+    burst(e.x,3.7,e.z,0x98ffcf,18,6,.21,.4);
+    shockFx(e.x,e.z,4,0x6fffd7,.36);
+    sfx.cast();
+    if (hit) hurtPlayer(p.maxHp*(mark.id === 'echo' ? .2 : .3),mark.x,mark.z,0);
+    else floatText(p.x,2.4+p.y,p.z,t('已避开','Evaded'),'heal');
+  } else {
+    if (mark.width) sfx.cleave(); else sfx.thud();
+    game.shake = Math.max(game.shake,.22);
+    if (hit) hurtPlayer(e.dmg*1.15,e.x,e.z,4);
+  }
+  if (!p.dead && game.cycle === 2 && !mark.follow) {
+    startSpecial(e,p,mark);
+  } else {
+    e.specialCD = e.hp < e.maxHp*.5 ? 10 : 14;
+    e.cd = Math.max(e.cd,1.2);
+    if (mark.gaze) {
+      e.summonLock = 3;
+      // A held movement key should keep moving in the same direction when strafing resumes.
+      if (!touchMode && !padMode && ctl.ml > .15) ctl.yaw = ctl.camYaw;
+    }
+  }
+  return true;
+}
+function updateSpecialHUD(mark,p) {
+  const unsafe = ArenaBoss.danger(mark,p);
+  const el = $('bossCast'), arrow = $('bossDirection');
+  el.hidden = false;
+  el.classList.toggle('safe',!unsafe);
+  arrow.toggleAttribute('hidden',!mark.gaze);
+  if (mark.gaze) arrow.style.transform = 'rotate('+(ctl.camYaw-Math.atan2(p.x-mark.x,p.z-mark.z))+'rad)';
+  setTxt('bossSpell',t(...mark.name));
+  setTxt('bossHint',unsafe ? t(...mark.hint) : mark.gaze ? t('安全 · 保持','Safe · Hold') : t('安全','Safe'));
+  setTxt('bossTime',(Math.ceil(mark.left*10)/10).toFixed(1)+'s');
+  $('bossProgress').style.transform = 'scaleX('+(1-mark.left/mark.duration)+')';
+}
 function updateEnemies(dt) {
   const P_ = player, es = game.enemies;
   for (let i = es.length - 1; i >= 0; i--) {
     const e = es[i]; if (e.dead) continue;
     if (e.cine) { updateBossCine(e, dt); continue; }
-    if (e.boss) updateBossEnrage(e, dt);
+    if (e.boss && !game.ruins) updateBossEnrage(e, dt);
     if (e.flash > 0) { e.flash -= dt; if (e.flash <= 0) setFlash(e, false); }
     if (e.spawnT > 0) { e.spawnT -= dt; const k = clamp(1 - e.spawnT / 0.4, 0.02, 1); e.root.scale.setScalar(e.baseS * (k < 1 ? k * (1.25 - 0.25 * k) : 1)); }
+    if (e.special) e.kx = e.kz = 0;
     e.x += e.kx * dt; e.z += e.kz * dt; const damp = Math.exp(-8 * dt); e.kx *= damp; e.kz *= damp;
     if (e.slow > 0) e.slow -= dt;
     e.moving = false;
     if (e.freeze > 0) { e.freeze -= dt; e.ice.visible = e.freeze > 0; }
     else if (e.stun > 0) { e.stun -= dt; e.root.rotation.z = Math.sin(game.time * 22) * 0.12; if (e.stun <= 0) e.root.rotation.z = 0; }
-    else if (P_.dead) { e.y = Math.abs(Math.sin(game.time * 6 + e.seed)) * 0.4; e.windK = 0; }
-    else { if (e.atkT > 0) e.atkT -= dt; e.d.ai(e, dt, P_); }
+    else if (P_.dead && !game.ruins) { e.y = Math.abs(Math.sin(game.time * 6 + e.seed)) * 0.4; e.windK = 0; }
+    else {
+      if (e.atkT > 0) e.atkT -= dt;
+      if (game.ruins || e !== game.boss || !updateSpecial(e,P_,dt)) e.d.ai(e, dt, P_);
+    }
     syncDebuffFx(e.debuff, e.stun > 0, e.freeze > 0, e.slow > 0, game.time);
     if (e.dead) continue;
     // separation
     for (let j = 0; j < i; j++) {
       const o = es[j]; if (o.dead) continue;
       const dx = e.x - o.x, dz = e.z - o.z, d = Math.hypot(dx, dz), min = e.r + o.r;
-      if (d < min && d > 0.001) { const push = (min - d) / d * 0.5, we = o.mass / (e.mass + o.mass), wo = 1 - we; e.x += dx * push * we * 2; e.z += dz * push * we * 2; o.x -= dx * push * wo * 2; o.z -= dz * push * wo * 2; }
+      if (d < min && d > 0.001) { const push = (min - d) / d * 0.5, we = e.special ? 0 : o.special ? 1 : o.mass / (e.mass + o.mass), wo = 1 - we; e.x += dx * push * we * 2; e.z += dz * push * we * 2; o.x -= dx * push * wo * 2; o.z -= dz * push * wo * 2; }
     }
-    if (!P_.dead && e.state !== 'charge') {
+    if (!P_.dead && !game.ruins && e.state !== 'charge') {
       const dx = e.x - P_.x, dz = e.z - P_.z, d = Math.hypot(dx, dz), min = e.r + P_.r - 0.1;
       if (d < min && d > 0.001) { const k = (min - d) / d; if (e.mass > 5) { P_.x -= dx * k; P_.z -= dz * k; } else { e.x += dx * k; e.z += dz * k; } }
     }
@@ -4525,7 +5007,7 @@ function updateEnemies(dt) {
     e.root.position.set(e.x, e.y || 0, e.z); e.root.rotation.y = e.face;
     showRecoil(e,dt);
     if (e.rig.legL) poseHumanoid(e.rig, e);
-    else if (e.rig.blob) e.rig.adjustPose(e, game.time);
+    else e.rig.adjustPose?.(e, game.time);
     if (e.bar) {
       if (e.barT > 0) e.barT -= dt;
       e.bar.g.visible = e.spawnT <= 0;
@@ -4593,7 +5075,7 @@ function updateProjectiles(dt) {
     if (gone) { if (p.kind === 'blastarrow') armBlastArrow(p, null); else if (p.splash) explode(p, null); else burst(p.x, 1, p.z, 0xf3dcae, 3, 3, 0.12, 0.25); killProj(p, i); continue; }
     if (p.team === 0) {
       for (const e of game.enemies) {
-        if (e.dead || (p.hit && p.hit.has(e))) continue;
+        if (e.dead || e.immune || (p.hit && p.hit.has(e))) continue;
         if (Math.hypot(e.x - p.x, e.z - p.z) < p.r + e.r) {
           if (p.kind === 'blastarrow') armBlastArrow(p, e);
           hurtEnemy(e, p.dmg, { kb: 3.5, fx: p.x - p.vx, fz: p.z - p.vz, slow: p.slow, sk: p.sk });
@@ -4613,6 +5095,8 @@ function updateProjectiles(dt) {
         }
       }
       if (gone) killProj(p, i);
+    } else if (game.ruins) {
+      if (game.ruins.collide(p)) killProj(p,i);
     } else if (!pl.dead && Math.hypot(pl.x - p.x, pl.z - p.z) < p.r + pl.r) {
       if (pl.inv <= 0) { hurtPlayer(p.dmg, p.x - p.vx, p.z - p.vz, 4); killProj(p, i); }
     }
@@ -4794,7 +5278,10 @@ function updatePickups(dt) {
   for (let i = ps.length - 1; i >= 0; i--) {
     const k = ps[i]; k.t += dt;
     const dx = p.x - k.x, dz = p.z - k.z, d = Math.hypot(dx, dz) || 1;
-    if (!p.dead && d < pull) { k.x += dx / d * 13 * dt; k.z += dz / d * 13 * dt; }
+    if (!p.dead && d < pull && d > 0) {
+      const step=Math.min(1,(game.phase==='cleared'?32:13)*dt/d);
+      k.x+=dx*step;k.z+=dz*step;
+    }
     k.g.position.set(k.x, 0.75 + Math.sin(k.t * 4) * 0.15, k.z); k.g.rotation.y = k.t * 2.5;
     if (!p.dead && d < 0.9) { heal(p.maxHp * 0.2); sfx.pickup(); burst(k.x, 1, k.z, 0x5fe0a5, 10, 4, 0.16, 0.5); scene.remove(k.g); ps.splice(i, 1); }
     else if (k.t > 20) { scene.remove(k.g); ps.splice(i, 1); }
@@ -4810,15 +5297,15 @@ function updateFx(dt) {
 
 /* ================= waves ================= */
 const BOSS_ROT = ['ogre', 'lich', 'blackKnight'];
-// 单人难度曲线：整个平衡的唯一改动点，与 scripts/balance_model.py 的 PROPOSED 逐项对应。
-// 改这里之前先跑一遍模型，别凭手感调。
+// Separate pack and boss curves. Keep scripts/balance_model.py in sync.
 const BAL = {
-  hp:     n => 1.70 + 0.130 * (n - 1) + 0.0128 * (n - 1) * (n - 1),    // 单体血量倍率：第 30 波 16.2x
+  hp:     n => 1.08 + 0.065 * (n - 1),
   dmg:    n => 1.00 + 0.050 * (n - 1) + 0.0006 * (n - 1) * (n - 1),    // 单体伤害倍率：第 30 波 2.95x
   budget: n => (n % 5 === 0) ? 4 + 1.8 * (n - 1) : 6 + 2.2 * (n - 1),  // 出怪预算（首领波少配小怪）
-  bossHp: n => 0.52 + 0.009 * (n - 1),                                  // 首领额外血量倍数（实测校准：使首领波≈邻波 1.5–1.8 倍）
-  spawn:  n => Math.max(0.18, 0.50 - 0.015 * n),                        // 出怪间隔（秒）
-  elite: { from: 15, step: 5, max: 3, hp: 2.2, dmg: 1.25, speed: 0.92, scale: 1.18, resist: 0.15 },
+  bossHp: n => 0.72 + 0.095 * (n - 1),
+  grunts: n => Math.min(18, Math.floor(BAL.budget(n) / 3)),
+  spawn:  n => Math.max(0.32, 0.62 - 0.015 * n),
+  elite: { from: 15, step: 5, max: 3, hp: 1.6, dmg: 1.25, speed: 0.92, scale: 1.18, resist: 0.15 },
   enrage: { from: 15, warn: 10, ogre: 90, lich: 90, blackKnight: 90, damage: 1.2, ogreSpeed: 1.25, ogreCd: 0.8, lichCd: 0.7, knightCd: 1 / 1.3 },
   cap:    n => Math.min(26, 10 + n),                                    // 同屏上限
 };
@@ -4826,8 +5313,11 @@ function buildWave(n) {
   const q = []; const bossWave = n % 5 === 0;
   let budget = BAL.budget(n);
   if (bossWave) q.push(BOSS_ROT[(n / 5 - 1) % BOSS_ROT.length]);
-  const pool = Object.keys(ENEMY).filter(k => ENEMY[k].cost && ENEMY[k].from <= n);
-  // 按造价加权：预算涨上去后自然偏向兽人/术士，避免被 1 费小怪把血池稀释掉
+  const pool = Object.keys(ENEMY).filter(k => ENEMY[k].cost && ENEMY[k].from <= n+(game.cycle||0)*3);
+  // Reserve part of each wave for light melee packs, including late cycles.
+  const grunts = BAL.grunts(n);
+  for (let i = 0; i < grunts; i++) q.push(pick(['goblin','deepOne']));
+  budget -= grunts;
   const wsum = pool.reduce((s, k) => s + Math.pow(ENEMY[k].cost, 1.3), 0);
   let guard = 260;
   while (budget >= 1 && guard--) {
@@ -4836,7 +5326,7 @@ function buildWave(n) {
     const c = ENEMY[t].cost; if (c > budget + 0.5) continue;
     q.push(t); budget -= c;
   }
-  const count = n < BAL.elite.from ? 0 : Math.min(BAL.elite.max, 1 + Math.floor((n - BAL.elite.from) / BAL.elite.step));
+  const count = Math.min(BAL.elite.max,Math.min(2,game.cycle||0)+(n < BAL.elite.from ? 0 : 1 + Math.floor((n - BAL.elite.from) / BAL.elite.step)));
   const candidates = q.map((type, i) => ({ type, i })).filter(o => !ENEMY[o.type].boss && ENEMY[o.type].cost >= 2);
   for (let i = 0; i < count && candidates.length; i++) {
     const o = candidates.splice(Math.random() * candidates.length | 0, 1)[0];
@@ -4845,14 +5335,19 @@ function buildWave(n) {
   return q;
 }
 function startWave(n) {
+  clearSpecial(game.boss);
   if (devStartWave > 1 && n < devStartWave) n = devStartWave;   // 仅当服务器设置了 DEV_START_WAVE
-  game.wave = n; game.waveHp = BAL.hp(n); game.waveDmg = BAL.dmg(n); game.bossHp = BAL.bossHp(n);
-  game.spawnQ = buildWave(n); game.spawnT = 0; game.phase = 'intro'; game.phaseT = 1.5;
+  const cycle=game.cycle??0;
+  game.waveEmbers=0;
+  game.wave = n; game.waveHp = BAL.hp(n)*[1,1.12,1.24,1.32][cycle];
+  game.waveDmg = BAL.dmg(n)*[1,1.08,1.17,1.22][cycle];
+  game.bossHp = BAL.bossHp(n)*[1,1.22,1.45,1.55][cycle]*(cycle===3&&n%15===0?1.18:1);
+  game.spawnQ = buildWave(n); game.spawnT = 0; game.packLeft = 0; game.phase = 'intro'; game.phaseT = 1.5;
   $('skipWaitWrap').hidden = true;
   saveSoloState();
   const boss = n % 5 === 0 ? ENEMY[game.spawnQ[0]] : null;
   const lb = boss ? enemyText(boss) : null;
-  banner(t('第 ' + n + ' 波', 'Wave ' + n), lb ? t('首领登场：', 'Boss Appears: ') + lb.name : t('闸门升起，怪物涌入', 'The gates rise—monsters pour in!'));
+  banner(ruins.cycleName(cycle)+' · '+t('第 ' + n + ' 波', 'Wave ' + n), lb ? t('首领登场：', 'Boss Appears: ') + lb.name : n===1?t('击杀小怪回复资源，加快攻击技能冷却','Kills restore resources and recharge attack skills'):t('闸门升起，怪物涌入', 'The gates rise—monsters pour in!'));
   sfx.horn();
   if (!(boss && boss.cine)) { setGates(true); sfx.thud(); }
   tpWaveStart(n);
@@ -4865,41 +5360,51 @@ function updateWave(dt) {
     const cap = BAL.cap(game.wave);
     if (game.spawnQ.length && game.spawnT <= 0 && game.enemies.length < cap) {
       const entry = game.spawnQ.shift(), type = typeof entry === 'string' ? entry : entry.type, boss = ENEMY[type].boss;
-      let k = Math.random() * 4 | 0;
+      // Stagger three enemies through one gate so a single cleave can catch them.
+      if (!boss && !game.packLeft) { game.packGate = Math.random() * 4 | 0; game.packLeft = 3; }
+      let k = game.packGate;
       if (boss) { let bd = -1; for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2, d = Math.hypot(Math.sin(a) * R_ARENA - player.x, Math.cos(a) * R_ARENA - player.z); if (d > bd) { bd = d; k = j; } } }
       if (ENEMY[type].cine) { startBossCine(type, k); return; }
       const a = k * Math.PI / 2 + rand(-0.07, 0.07), r = R_ARENA - (boss ? 3.2 : 1.6);
       spawnEnemy(type, Math.sin(a) * r, Math.cos(a) * r, typeof entry === 'string' ? {} : entry);
       if (boss) { game.shake = 0.5; sfx.thud(); }
-      game.spawnT = boss ? 1.2 : BAL.spawn(game.wave);
+      game.spawnT = boss ? 1.2 : --game.packLeft > 0 ? 0.14 : BAL.spawn(game.wave);
       if (!game.spawnQ.length) setTimeout(() => { if (game.state === 'playing' && !game.spawnQ.length) setGates(false); }, 1500);
     }
-    if (!game.spawnQ.length && !game.enemies.length) {
+    if (!player.dead && !game.spawnQ.length && !game.enemies.length) {
       collectLoot(0,true);
-      game.phase = 'cleared'; game.phaseT = 5; game.excite = 1; sfx.cheer(); setGates(false);
+      game.phase = 'cleared'; game.phaseT = 2; game.excite = 1; sfx.cheer(); setGates(false);
       tpWaveEnd();
+      heal(player.maxHp * 0.06);
+      const saved=saveSoloState();
+      if(game.cycle<3&&game.wave===15)return finishCycle(saved);
       $('skipWaitWrap').hidden = false; syncSkipWaitBtn();
-      banner(t('肃清！', 'Wave Cleared!'), padMode
-        ? t('第 ' + game.wave + ' 波结束 · 5 秒后选祝福，按 A 可立刻跳过', 'Wave ' + game.wave + ' cleared · 5s to collect health packs (A to skip)')
-        : touchMode
-        ? t('第 ' + game.wave + ' 波结束 · 5 秒后选祝福，点按钮可立刻跳过', 'Wave ' + game.wave + ' cleared · 5s to collect health packs (tap to skip)')
-        : t('第 ' + game.wave + ' 波结束 · 5 秒后选祝福，按空格可立刻跳过', 'Wave ' + game.wave + ' cleared · 5s to collect health packs (Space to skip)'));
+      const reward=game.waveEmbers?t(' · 余烬碎片 +',' · Embers +')+game.waveEmbers:'';
+      banner(ruins.waveNotice(game.wave)||t('肃清！', 'Wave Cleared!'),
+        t('2 秒后进入下一波', 'Next wave in 2s') + reward);
       for (const p of game.projectiles) scene.remove(p.mesh); game.projectiles.length = 0;
     }
   } else if (game.phase === 'cleared') {
     game.phaseT -= dt;
-    if (game.phaseT <= 0 && !player.dead) { $('skipWaitWrap').hidden = true; openUpgrade(); }
+    if (game.phaseT <= 0 && !player.dead) startWave(game.wave + 1);
   }
+}
+function finishCycle(saved=true){
+  tpEndRun('clear');
+  game.state='cycleClear';clearInputs();
+  show('hud',false);show('skipWaitWrap',false);show('btnBag',false);
+  if(saved)clearSoloSave();
+  ruins.finishArena(saved?null:()=>finishCycle(saveSoloState()));
 }
 function syncSkipWaitBtn() {
   const b = $('btnSkipWait'); if (!b) return;
-  b.textContent = padMode ? t('立刻选祝福（手柄 A）', 'Skip Wait (Pad A)')
-    : touchMode ? t('立刻选祝福', 'Skip Wait')
-    : t('立刻选祝福（空格）', 'Skip Wait (Space)');
+  b.textContent = padMode ? t('下一波（手柄 A）', 'Next wave (Pad A)')
+    : touchMode ? t('下一波', 'Next wave')
+    : t('下一波（空格）', 'Next wave (Space)');
 }
 function skipWaveWait() {
   if (game.state !== 'playing' || game.phase !== 'cleared' || !player || player.dead) return;
-  game.phaseT = 0; $('skipWaitWrap').hidden = true; sfx.ui(); openUpgrade();
+  sfx.ui(); startWave(game.wave + 1);
 }
 
 /* ================= UI ================= */
@@ -5091,9 +5596,10 @@ function slotCd(s, left, max, res) {
 function updateHUD() {
   const p = player; if (!p) return;
   hpHUD(Math.ceil(p.hp), p.maxHp, p.dead); resHUD(p.res, p.def);
-  setTxt('waveN', game.wave); setTxt('left', game.phase === 'cleared' ? Math.max(1, Math.ceil(game.phaseT)) + 's' : game.phase === 'bossIntro' && game.cine ? Math.max(1, Math.ceil(CINE_DUR - game.cine.t)) + 's' : (game.enemies.length + game.spawnQ.length)); setTxt('kills', game.kills);
+  setTxt('waveN', game.wave+(game.cycle<3?'/15':'')); setTxt('left', game.phase === 'cleared' ? Math.max(1, Math.ceil(game.phaseT)) + 's' : game.phase === 'bossIntro' && game.cine ? Math.max(1, Math.ceil(CINE_DUR - game.cine.t)) + 's' : (game.enemies.length + game.spawnQ.length)); setTxt('kills', game.kills);
   if (game.boss) { const k = clamp(game.boss.hp / game.boss.maxHp, 0, 1); if (hudC.boss !== k) { hudC.boss = k; $('bossFill').style.width = (k * 100) + '%'; } }
   const boss = game.boss, enrage = $('bossEnrage');
+  if (boss?.special) updateSpecialHUD(boss.special,p);
   enrage.hidden = !boss || boss.enrageLeft === null;
   if (!enrage.hidden) setTxt('bossEnrage', boss.enraged ? t('狂暴中', 'Enraged') : t('狂暴倒计时 ', 'Enrage in ') + Math.ceil(boss.enrageLeft) + 's');
   for (const s of slots) if (s.k === 'jump') continue; else slotCd(s, p.cds[s.k], s.k === 'atk' ? p.def.atkCd / p.atkMul : p.cdMax[s.k], p.res);
@@ -5132,6 +5638,7 @@ function renderCharEquipment() {
       info.append(gearScoreLabel(item));
       const detail=document.createElement('small');
       detail.textContent=(item.special?t(...RunGear.specialties[item.special].title)+' · ':'')+gearBonus(item);info.append(detail);
+      appendGearLore(info,item);
       if(bagFrom) {
         const remove=document.createElement('button');remove.type='button';remove.textContent=t('卸下','Remove');
         remove.setAttribute('aria-label',remove.textContent+' '+name.textContent);
@@ -5202,23 +5709,34 @@ function renderMenu() {
     });
     kit.appendChild(btn);
   }
-  let best = 0; try { best = +localStorage.getItem('embercrown-best') || 0; } catch (e) {}
-  $('best').textContent = best ? t('· 最佳 第 ' + best + ' 波', '· Best Wave ' + best) : '';
+  ruins.syncPath();
+  $('styleButton').innerHTML=icon('cloak')+t('幻化','Wardrobe');
   $('hint').innerHTML = touchMode
     ? ''
     : t('<b>WASD</b> 移动（<b>A/D</b> 平移）· <b>右键拖动</b> 转向 · <b>空格</b> 跳跃 · <b>1–5</b> 技能 · <b>Tab / 点击</b> 选目标 · <b>C</b> 角色与装备', '<b>WASD</b> Move (<b>A/D</b> Strafe) · <b>RMB Drag</b> Turn · <b>Space</b> Jump · <b>1–5</b> Skills · <b>Tab / Click</b> Target · <b>C</b> Character') + (KEY2ACT.KeyB?'':t(' · <b>B</b> 背包',' · <b>B</b> Bag'));
 }
 $('kitPop').addEventListener('click', () => closeKitPop());
 document.addEventListener('pointerdown', e => { if (!$('kitPop').hidden && !$('kitPop').contains(e.target) && !$('kit').contains(e.target)) closeKitPop(); });
+const gallery=StyleGallery({$,t,icon,clsText:id=>clsText(CLASSES[id]),
+  turnDelta:(x,y)=>(rot90?y:x)/uiS,
+  close(){
+    setPreview(selCls);renderMenu();show('menu',true);$('styleButton').focus();
+  }
+});
+function openStyles(id=selCls,full=false){
+  if(game.state!=='menu')return;
+  selCls=id;closeKitPop();show('menu',false);setPreview(id);
+  gallery.open(id,preview.rig,preview.actual,full);
+}
+$('styleButton').onclick=()=>openStyles();
 function setPreview(id) {
   if (preview) scene.remove(preview.rig.root);
   const rig = makeRig(id), saved = loadSoloState();
-  if (saved?.cls === id && saved.gear?.worn) {
-    const gear = RunGear.create(id, {worn:saved.gear.worn});
-    rig.wear(RunGear.look({gear,baseOutfit:rig.outfit}));
-  }
+  const gear=saved?.cls===id?RunGear.create(id,saved.gear):GearStash.fresh(id);
+  const actual=RunGear.look({gear,baseOutfit:rig.outfit});
+  rig.wear({...actual,...GearStash.wardrobe(id).worn});
   scene.add(rig.root);
-  preview = { rig, moving: false, walk: 0, windK: 0, atkT: 0, atkDur: 0.3, style: CLASSES[id].style, seed: 0 };
+  preview = { rig, actual, moving: false, walk: 0, windK: 0, atkT: 0, atkDur: 0.3, style: CLASSES[id].style, seed: 0 };
 }
 function syncStickVis() {
   const el = $('stick'); if (!el) return;
@@ -5265,6 +5783,11 @@ function enterMobileFs(toggle) {
   }
 }
 function clearWorld() {
+  clearSpecial(game.boss);
+  for (const bubble of sayBubbles) bubble.el.remove();
+  sayBubbles.length = 0;
+  stopDialogue();arenaLight(0);
+  if (game.ruins) ruins.leave();
   if (settingsOpen()) pausePage(null);
   mpClear();
   if(bagFrom) closeBagView();
@@ -5301,45 +5824,71 @@ function loadSoloState() {
     return d;
   } catch (e) { return null; }
 }
+function stashError(){showErr(t('无法保存本地装备或进度','Local gear or progress could not be saved'));}
 function saveSoloState() {
-  if (!['playing','paused','upgrade'].includes(game.state) || !player || player.dead) return;
+  if (game.ruins) return ruins.save();
+  if (!['playing','paused','upgrade','cycleClear'].includes(game.state) || !player || player.dead) return;
   try {
     const boons = (player.boons || []).map(x => ({ i: BOONS.indexOf(x.boon), c: x.count | 0 })).filter(x => x.i >= 0 && x.c > 0);
-    localStorage.setItem(SOLO_SAVE_KEY, JSON.stringify({
-      v: 1, cls: player.def.id, wave: game.wave | 0, kills: game.kills | 0,
-      hp: Math.max(1, Math.round(player.hp)), res: Math.round(player.res || 0), boons, gear:player.gear, ts: Date.now()
-    }));
-  } catch (e) {}
+    const cleared=game.phase==='cleared',gear=player.gear;
+    const present=new Set([...gear.bag,...Object.values(gear.worn)].map(x=>x.id));
+    const pendingLoot=game.pendingLoot.filter(id=>present.has(id));
+    const rewards=cleared?[...gear.bag,...Object.values(gear.worn)].filter(x=>pendingLoot.includes(x.id)):null;
+    const payout=GearStash.save('solo',{
+      v: 1,cycle:game.cycle,runId:game.soloId,pendingLoot:cleared?[]:pendingLoot,cls:player.def.id,wave:game.wave|0,kills:game.kills|0,cleared,
+      opening: true,pendingSalvage:cleared?[]:game.pendingSalvage,
+      hp: Math.max(1, Math.round(player.hp)), res: Math.round(player.res || 0), boons, gear, ts: Date.now()
+    },rewards,cleared?game.pendingSalvage:[]);
+    if(cleared){
+      if(payout)game.waveEmbers=payout;
+      game.pendingLoot=[];game.pendingSalvage=[];
+      const best=Number(localStorage.getItem('embercrown-best-cleared'));
+      if(!Number.isSafeInteger(best)||game.wave>best)localStorage.setItem('embercrown-best-cleared',game.wave);
+    }
+    return true;
+  } catch (e) {stashError();return false;}
 }
 function clearSoloSave() { try { localStorage.removeItem(SOLO_SAVE_KEY); } catch (e) {} }
+function savedCycle(save){
+  if([0,1,2,3].includes(save.cycle))return save.cycle;
+  // Pre-cycle checkpoints beyond the first run can still finish their original endless run.
+  return save.wave>15||(save.wave===15&&save.cleared)?3:0;
+}
 function syncContinueBtn() {
   const btn = $('btnContinue'); if (!btn) return;
   const s = loadSoloState();
   btn.hidden = !s;
   if (s) {
     const cname = clsText(CLASSES[s.cls]).tag || clsText(CLASSES[s.cls]).name;
-    btn.textContent = t('继续第 ' + s.wave + ' 波 · ' + cname, 'Continue W' + s.wave + ' · ' + cname);
+    btn.textContent=t('续关 ','Resume ')+['Ⅰ','Ⅱ','Ⅲ','∞'][savedCycle(s)]+' · W'+s.wave+' '+cname;
   }
 }
-function startGame(resumeData = null) {
+function startGame(resumeData = null,retryCycle = null) {
   if (!demoToken) { lockGate(t('请先输入访问口令', 'Please enter the access passcode first')); return; }
   if (touchMode) enterMobileFs(false);
   audioInit(); mpLeave(); clearWorld();
   if (preview) { scene.remove(preview.rig.root); preview = null; }
   const useResume = resumeData && CLASSES[resumeData.cls] && resumeData.wave >= 1;
+  const route=ruins.path();
+  game.cycle=useResume?savedCycle(resumeData):Math.min(retryCycle??route.cycle,route.highest);
+  arenaLight(game.cycle);
   if (useResume) selCls = resumeData.cls; else clearSoloSave();
   player = makePlayer(selCls); game.kills = useResume ? (resumeData.kills | 0) : 0; game.excite = 0.6;
+  game.waveEmbers=0;
+  game.soloId=useResume&&resumeData.runId||RunGear.newId();
+  game.pendingLoot=useResume&&Array.isArray(resumeData.pendingLoot)?resumeData.pendingLoot:[];
+  game.pendingSalvage=useResume&&!resumeData.cleared&&Array.isArray(resumeData.pendingSalvage)
+    ?resumeData.pendingSalvage.filter(item=>item?.id&&Number.isInteger(item.rank)&&item.rank>=1&&item.rank<=9):[];
   if (useResume) {
-    for (const item of (resumeData.boons || [])) {
-      const b = BOONS[item.i]; if (!b || b.instant) continue;
-      for (let k = 0; k < item.c; k++) b.apply(player);
-      player.boons.push({ boon: b, count: item.c });
-    }
+    const chosen=resumeData.opening===true && BOONS[resumeData.boons?.[0]?.i];
+    if(OPENING_BOONS.includes(chosen))grantBoon(player,chosen);
     RunGear.capture(player);
-    player.gear=RunGear.create(selCls,resumeData.gear);
+    player.gear=GearStash.restore(selCls,resumeData.gear,game.pendingLoot,true);
     RunGear.apply(player);wearGear(player);
     player.hp = clamp(resumeData.hp || player.maxHp, 1, player.maxHp);
     player.res = clamp(resumeData.res || 0, 0, 100);
+  } else {
+    player.gear=GearStash.fresh(selCls);RunGear.apply(player);wearGear(player);player.hp=player.maxHp;
   }
   for (const k in hudC) delete hudC[k];
   if (location.protocol !== 'file:') { const t0 = performance.now(); fetch('healthz', { cache: 'no-store' }).then(r => { if (r.ok) setPingHUD(performance.now() - t0); }).catch(() => {}); }
@@ -5349,15 +5898,29 @@ function startGame(resumeData = null) {
   show('menu', false); show('over', false); show('pause', false); show('upgrade', false); show('hud', true);
   camTarget.set(0, 1.5, 0); ctlReset(Math.PI);
   initCritters();
-  tpStartRun(selCls, useResume, useResume ? resumeData.wave : 1);
-  game.state = 'playing'; renderBuffs(); syncStickVis(); startWave(useResume ? resumeData.wave : 1);
+  game.state = 'playing'; renderBuffs(); syncStickVis();
+  game.wave=useResume?resumeData.wave:1;
+  if(useResume && resumeData.cleared===true) {
+    if(game.cycle<3&&game.wave===15)return finishCycle();
+    game.wave++;
+  }
+  tpStartRun(selCls, useResume, game.wave);
+  if(player.boons.length)startWave(game.wave);
+  else {
+    game.phase='opening';
+    tgtHUD(null);updateHUD();
+    openUpgrade();
+    saveSoloState();
+  }
 }
 function toMenu() {
   if (game.state === 'playing' || game.state === 'paused') saveSoloState();
   tpEndRun('quit');
   $('skipWaitWrap').hidden = true;
+  show('ruinsPanel',false);$('menu').inert=false;
   mpLeave(); clearWorld(); game.state = 'menu'; syncStickVis(); renderBuffs();
   show('hud', false); show('over', false); show('pause', false); show('upgrade', false); show('menu', true); closeLobby();
+  if (ruins.standalone) { location.href='index.html'; return; }
   setPreview(selCls); renderMenu(); syncContinueBtn(); refreshMenuBadge();
 }
 let activeBuffKey = '';
@@ -5367,7 +5930,7 @@ function renderBuffs() {
   bar.innerHTML = ''; closeBuffPop(); bar.hidden = !list.length;
   for (const item of list) {
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'buff-btn';
-    btn.setAttribute('aria-label', item.boon.name);
+    btn.setAttribute('aria-label', boonText(item.boon).name);
     btn.innerHTML = icon(item.boon.ico) + (item.count > 1 ? '<b>×' + item.count + '</b>' : '');
     btn.addEventListener('click', e => {
       e.stopPropagation(); audioInit(); sfx.ui();
@@ -5385,47 +5948,57 @@ function renderBuffs() {
 }
 $('buffPop').addEventListener('click', () => closeBuffPop());
 document.addEventListener('pointerdown', e => { if (!$('buffPop').hidden && !$('buffPop').contains(e.target) && !$('buffBar').contains(e.target)) closeBuffPop(); });
-function openUpgrade() {
+function dungeonPicks(p,savedPicks) {
+  const pool=BOONS.filter(b=>!b.instant&&canOfferBoon(p,b));
+  const kept=Array.from({length:3},(_,i)=>{
+    const index=pool.indexOf(BOONS[savedPicks?.[i]]);
+    return index<0?null:pool.splice(index,1)[0];
+  });
+  return kept.map(b=>b||pool.splice(Math.random()*pool.length|0,1)[0]);
+}
+function openUpgrade(savedPicks) {
+  if(!game.ruins && (game.phase!=='opening'||player.boons.length))return;
   collectLoot(0,true);syncBagBadge();
-  game.state = 'upgrade'; reticle.visible = rangeRing.visible = false; clearInputs();
-  const p = player, baseline = {...p,...p.beforeGear};
-  const pool = BOONS.filter(b => !b.cond || b.cond(b.instant ? p : baseline)), picks = [];
-  while (picks.length < 3 && pool.length) picks.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
+  game.state = 'upgrade'; reticle.visible = rangeRing.visible = false; clearInputs();syncStickVis();
+  const p=player,picks=game.ruins?dungeonPicks(p,savedPicks):OPENING_BOONS;
   const el = $('boons'); el.innerHTML = '';
   picks.forEach((b, i) => {
     const lb = boonText(b), btn = document.createElement('button'); btn.className = 'boon'; btn.id = 'boon-' + i;
     btn.innerHTML = '<div class="rune"></div><b></b><span></span><kbd></kbd>';
-    btn.children[0].innerHTML = icon(b.ico); btn.children[1].textContent = lb.name; btn.children[2].textContent = typeof lb.desc === 'function' ? lb.desc(p) : lb.desc; btn.children[3].textContent = padMode ? ['X', 'Y', 'B'][i] : (touchMode ? '' : t('按 ', 'Press ') + (i + 1));
+    btn.children[0].innerHTML = icon(b.ico); btn.children[1].textContent = lb.name + (game.ruins&&b.limit?' '+(boonCount(p,b)+1)+'/'+b.limit:''); btn.children[2].textContent = typeof lb.desc === 'function' ? lb.desc(p) : lb.desc; btn.children[3].textContent = padMode ? ['X', 'Y', 'B'][i] : (touchMode ? '' : t('按 ', 'Press ') + (i + 1));
     btn.addEventListener('click', () => chooseBoon(b));
     el.appendChild(btn);
   });
   game.boonPicks = picks;
-  $('upSub').textContent = t('第 ' + game.wave + ' 波已肃清。带上一份力量，迎接下一波。', 'Wave ' + game.wave + ' cleared. Claim a blessing for the next wave.');
+  if (game.ruins) ruins.upgrade(picks);
+  else $('upSub').textContent=ruins.cycleName(game.cycle)+' · '+t('第 '+game.wave+' 波　只选一次，整局生效','Wave '+game.wave+' · Pick once for this run');
   show('upgrade', true);
 }
 function chooseBoon(b) {
-  if (game.state !== 'upgrade' || bagFrom) return;
-  if (b.instant) b.apply(player);
-  else {
-    Object.assign(player,player.beforeGear);
-    b.apply(player);RunGear.capture(player);RunGear.apply(player);
-  }
-  heal(player.maxHp * 0.12); sfx.bless();
-  if (!b.instant) {
-    const hit = player.boons.find(x => x.boon === b);
-    if (hit) hit.count++; else player.boons.push({ boon: b, count: 1 });
-  }
+  if (game.state !== 'upgrade' || bagFrom || !game.boonPicks.includes(b)) return;
+  if (!game.ruins && (game.phase!=='opening'||player.boons.length)) return;
+  Object.assign(player,player.beforeGear);
+  const granted=grantBoon(player,b);
+  RunGear.capture(player);RunGear.apply(player);
+  if(!granted)return;
+  if(game.ruins)heal(player.maxHp * 0.06);
+  sfx.bless();
   burst(player.x, 1, player.z, 0xffc23d, 22, 6, 0.2, 0.8);
-  show('upgrade', false); game.state = 'playing'; renderBuffs(); syncStickVis(); startWave(game.wave + 1);
+  show('upgrade', false); game.state = 'playing'; renderBuffs(); syncStickVis();
+  if (game.ruins) ruins.chosen(); else startWave(game.wave);
 }
 function showOver() {
+  if (game.ruins) return;
   if (game.state !== 'playing' && game.state !== 'paused') return;
   clearSoloSave(); $('skipWaitWrap').hidden = true;
   tpEndRun('dead');
   game.state = 'over'; pausePage(null);
-  let best = 0; try { best = +localStorage.getItem('embercrown-best') || 0; if (game.wave > best) { best = game.wave; localStorage.setItem('embercrown-best', best); } } catch (e) { best = Math.max(best, game.wave); }
+  try { if (game.wave > Number(localStorage.getItem('embercrown-best'))) localStorage.setItem('embercrown-best',game.wave); } catch {}
+  const route=ruins.path();
+  const best=game.cycle===3?route.endless[selCls]||0:route.waves[game.cycle];
   $('oWave').textContent = game.wave; $('oKills').textContent = game.kills; $('oBest').textContent = best;
   $('overSub').textContent = game.wave >= 10 ? t('观众会记住这一场很久。', 'The crowd will remember this battle for a long time.') : game.wave >= 5 ? t('打得漂亮，看台还在喊你的名字。', 'Well fought—the stands are still chanting your name.') : t('沙子还热着，再来一次。', 'The sand is still warm. Step back in.');
+  $('overSub').textContent=ruins.cycleName(game.cycle)+' · '+$('overSub').textContent;
   show('over', true);
 }
 function clearInputs() {
@@ -5461,7 +6034,7 @@ function togglePause() {
     if (net.menu) { toggleRoster(false); clearInputs(); }
     show('pause', net.menu);
   }
-  else if (game.state === 'playing') { game.state = 'paused'; clearInputs(); show('pause', true); }
+  else if (game.state === 'playing') { game.state = 'paused'; stopDialogue(); clearInputs(); show('pause', true); }
   else if (game.state === 'paused') { game.state = 'playing'; show('pause', false); last = performance.now(); }
   syncStickVis();
 }
@@ -5471,11 +6044,13 @@ function togglePause() {
    两个鼠标键一起按：前进；空格跳；1–5 动作条；Tab / 左键点击选目标；4 进入选范围，左键确认、右键或 Esc 取消。 */
 const keys = {}, mouse = { x: 0, y: 0, down: false }, act = { atk: false, q: false, e: false, u: false, dodge: false, jump: false }, taps = {};
 const stick = { id: null, ox: 0, oy: 0, dx: 0, dz: 0 };
-const pad = { lx: 0, ly: 0, rx: 0, ry: 0, prev: [] };
-let padMode = false, padIdx = -1, padWasPlay = false, lastPadAt = 0;
+const pad = { lx: 0, ly: 0, rx: 0, ry: 0, prev: [], bagHeld:new Set() };
+let padMode = false, padIdx = -1, padWasPlay = false;
 function setPad(on) {
   if (padMode === on) return;
   padMode = on;
+  if(on) {stick.id=null;stick.dx=stick.dz=0;}
+  else clearGpFocus();
   document.body.classList.toggle('pad', on);
   if (player) buildSkillBar(); else if (game.state === 'mp') buildSkillBar(CLASSES[net.cls]);
   syncStickVis();
@@ -5511,7 +6086,7 @@ document.addEventListener('pointerdown', () => { gpSuppressed = true; clearGpFoc
 function activeMenuScreen() {
   const rp = $('rosterPanel');
   if (rp && !rp.hidden) return rp;
-  const ids = ['bagPanel','keybinds','settings', 'pause', 'upgrade', 'over', 'mpEnd', 'wowQueue', 'verModal', 'aboutModal', 'lobbyCreate', 'lobbyDiff', 'lobbyJoin', 'lobbyRooms', 'lobby', 'menu', 'login', 'gate'];
+  const ids = ['stylePanel','ruinsPanel','bagPanel','keybinds','settings', 'pause', 'upgrade', 'over', 'mpEnd', 'wowQueue', 'verModal', 'aboutModal', 'lobbyCreate', 'lobbyDiff', 'lobbyJoin', 'lobbyRooms', 'lobby', 'menu', 'login', 'gate'];
   for (const id of ids) {
     const el = $(id);
     if (el && !el.hidden) return el;
@@ -5526,6 +6101,50 @@ function gpMenuItems(scr) {
   }
   return out;
 }
+function gpBagNav(dir,filterStep,confirm,back,setFocus) {
+  if(forgeOpen){
+    const options=[...$('forgeList').querySelectorAll('button:enabled'),$('bagForge')];
+    let i=Math.max(0,options.indexOf(gpFocusEl));
+    if(dir)i=(i+(dir==='U'||dir==='L'?-1:1)+options.length)%options.length;
+    setFocus(options[i]);
+    if(back||confirm){
+      (back?$('bagForge'):options[i]).click();
+      setFocus(document.activeElement);
+    }
+    return;
+  }
+  if(back) {toggleBag();return;}
+  if(!charOpen) toggleChar(true);
+  if(filterStep) {
+    const filter=$('lootFilter'), n=filter.options.length;
+    filter.selectedIndex=(filter.selectedIndex+filterStep+n)%n;
+    renderBag();sfx.ui();
+  }
+  const worn=[...$('cpEquipment').querySelectorAll('button')];
+  const loot=[...$('bagList').querySelectorAll('button:enabled')];
+  const actions=[$('bagClean'),$('bagUndo'),$('bagForge')].filter(el=>!el.disabled&&!el.hidden);
+  const right=loot.concat(actions);
+  let target=gpFocusEl;
+  if(!worn.includes(target)&&!right.includes(target)) target=loot[0]||worn[0]||actions[0]||$('bagClose');
+  if(dir==='L'||dir==='R') {
+    const column=dir==='L'?worn:right;
+    const slot=target.closest('[data-slot]')?.dataset.slot;
+    if(column.length&&!column.includes(target)) target=column.find(el=>el.closest('[data-slot]')?.dataset.slot===slot)||column[0];
+  } else if(dir) {
+    const column=worn.includes(target)?worn:right;
+    if(column.length) target=column[(column.indexOf(target)+(dir==='D'?1:-1)+column.length)%column.length];
+  }
+  if(dir&&target!==gpFocusEl) sfx.ui();
+  setFocus(target);
+  if(confirm&&!filterStep) {
+    target.click();
+    // Swapping rebuilds both lists. changeGear focuses the corresponding slot.
+    if(bagFrom) {
+      const next=document.activeElement;
+      setFocus(next.matches('#bagPanel button:enabled')?next:$('bagClose'));
+    }
+  }
+}
 function gpMenuNav(dt, lx, ly, down, edge) {
   const scr = activeMenuScreen();
   if (!scr) { clearGpFocus(); return; }
@@ -5534,7 +6153,7 @@ function gpMenuNav(dt, lx, ly, down, edge) {
     if (gpFocusEl) gpFocusEl.classList.remove('gp-focus');
     gpFocusEl = el;
     gpFocusEl.classList.add('gp-focus');
-    if (scr.id === 'lobbyRooms' || scr.id === 'rosterPanel' || scr.id === 'settings' || scr.id === 'bagPanel') gpFocusEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (scr.id === 'stylePanel' || scr.id === 'ruinsPanel' || scr.id === 'lobbyRooms' || scr.id === 'rosterPanel' || scr.id === 'settings' || scr.id === 'bagPanel') gpFocusEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
   const du = edge(12), dd = edge(13), dl = edge(14), dr = edge(15);
   let dir = du ? 'U' : dd ? 'D' : dl ? 'L' : dr ? 'R' : null;
@@ -5549,10 +6168,16 @@ function gpMenuNav(dt, lx, ly, down, edge) {
     } else { gpStickDir = null; gpStickHold = 0; }
   }
   const e0 = edge(0), e1 = edge(1);
-  if (dir || e0 || e1) gpSuppressed = false;
+  const filterStep=scr.id==='bagPanel'?Number(edge(5))-Number(edge(4)):0;
+  if (dir || e0 || e1 || filterStep) gpSuppressed = false;
   if (scr !== gpLastScr) gpSuppressed = false;
   if (gpSuppressed) return;
   const needFocus = scr !== gpLastScr || !gpFocusEl || !gpFocusEl.isConnected || gpFocusEl.hidden || gpFocusEl.disabled || !scr.contains(gpFocusEl);
+  if(scr.id==='bagPanel') {
+    gpLastScr=scr;
+    if(needFocus||dir||filterStep||e0||e1) gpBagNav(dir,filterStep,e0,e1,setFocus);
+    return;
+  }
   if (needFocus || dir) {
     gpLastScr = scr;
     const items = gpMenuItems(scr);
@@ -5594,7 +6219,7 @@ function gpMenuNav(dt, lx, ly, down, edge) {
     return;
   }
   if (e1 && scr.id !== 'upgrade') {
-    const backMap = { bagPanel:'bagClose', settings:'btnSettingsBack', keybinds: 'btnCloseBinds', rosterPanel: 'rpClose', pause: 'btnResume', lobbyRooms: 'btnRoomsBack', lobbyCreate: 'btnCreateBack', lobbyDiff: 'btnDiffBack', lobbyJoin: 'btnJoinBack', lobby: 'btnLobbyBack', over: 'btnMenu', mpEnd: 'btnEndLeave' };
+    const backMap = { stylePanel:'styleClose', ruinsPanel:'ruinsBack', bagPanel:'bagClose', settings:'btnSettingsBack', keybinds: 'btnCloseBinds', rosterPanel: 'rpClose', pause: 'btnResume', lobbyRooms: 'btnRoomsBack', lobbyCreate: 'btnCreateBack', lobbyDiff: 'btnDiffBack', lobbyJoin: 'btnJoinBack', lobby: 'btnLobbyBack', over: 'btnMenu', mpEnd: 'btnEndLeave' };
     const bId = backMap[scr.id];
     const bEl = bId && $(bId);
     if (bEl && !bEl.hidden && !bEl.disabled) { sfx.ui(); bEl.click(); }
@@ -5610,6 +6235,7 @@ function pollGamepad(dt) {
   const list = navigator.getGamepads ? navigator.getGamepads() : null;
   const gp = pickGamepad(list);
   if (!gp) {
+    pad.bagHeld.clear();
     pad.lx = pad.ly = pad.rx = pad.ry = 0;
     if (padMode) for (const k in act) act[k] = false;
     padWasPlay = false;
@@ -5619,11 +6245,13 @@ function pollGamepad(dt) {
   const lx = dz(gp.axes[0] || 0), ly = dz(gp.axes[1] || 0);
   const rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0);
   const down = i => { const b = gp.buttons[i]; return !!b && (b.pressed || b.value > 0.35); };
+  // A held menu button cannot become a skill until the player releases it.
+  for(const i of pad.bagHeld) if(!down(i)) pad.bagHeld.delete(i);
+  if(bagFrom) for(let i=0;i<16;i++) if(down(i)) pad.bagHeld.add(i);
   const edge = i => { const cur = down(i), was = !!pad.prev[i]; pad.prev[i] = cur; return cur && !was; };
   let anyBtn = false;
   for (let i = 0; i < Math.min(16, gp.buttons.length); i++) if (down(i)) { anyBtn = true; break; }
   if (anyBtn || lx || ly || rx || ry) {
-    lastPadAt = performance.now();
     if (!padMode) setPad(true);
     bumpInp('pad');
   }
@@ -5643,9 +6271,10 @@ function pollGamepad(dt) {
     return;
   }
   if (edge(9) && (game.state === 'playing' || game.state === 'paused' || game.state === 'mp')) { togglePause(); syncPadPrev(gp); return; }
-  if (edge(8) && (bagFrom || game.state==='playing' || game.state==='upgrade')) {toggleBag();syncPadPrev(gp);return;}
-  if (edge(8) && game.state === 'mp' && !net.menu && net.phase === 0) { sfx.ui(); toggleRoster(); syncPadPrev(gp); return; }
-  if (edge(8) && game.state === 'menu' && activeMenuScreen()?.id === 'menu') { returnToLogin(); syncPadPrev(gp); return; }
+  const view=edge(8);
+  if (view && (bagFrom || game.state==='playing' || game.state==='upgrade' || (game.state==='paused'&&!settingsOpen()))) {toggleBag();syncPadPrev(gp);return;}
+  if (view && game.state === 'mp' && !net.menu && net.phase === 0) { sfx.ui(); toggleRoster(); syncPadPrev(gp); return; }
+  if (view && game.state === 'menu' && activeMenuScreen()?.id === 'menu') { returnToLogin(); syncPadPrev(gp); return; }
   if (inPlay() && edge(12) && !PAD_USED.has(12)) { toggleChar(); syncPadPrev(gp); return; }
   if (!inPlay()) {
     if (padWasPlay) {
@@ -5659,6 +6288,7 @@ function pollGamepad(dt) {
       if (pickIdx >= 0 && game.boonPicks[pickIdx]) { chooseBoon(game.boonPicks[pickIdx]); syncPadPrev(gp); return; }
     }
     if (padMode) gpMenuNav(dt, lx, ly, down, edge);
+    syncPadPrev(gp);
     return;
   }
   if (gpFocusEl) clearGpFocus();
@@ -5688,7 +6318,7 @@ function pollGamepad(dt) {
     }
   }
   if (!down(1)) pad.cancelHeld=false;
-  const padDown = k => { const arr = PADMAP[k]; if (!arr) return false; for (const i of arr) if (down(i) && !(i===1 && pad.cancelHeld)) return true; return false; };
+  const padDown = k => { const arr = PADMAP[k]; if (!arr) return false; for (const i of arr) if (down(i) && !pad.bagHeld.has(i) && !(i===1 && pad.cancelHeld)) return true; return false; };
   const map = {};
   for (const k in DEFAULT_PADMAP) map[k] = padDown(k);
   const ultWasHeld = !!pad.prev['a_u'];
@@ -5771,7 +6401,8 @@ function ctlInput(dt, frozen) {
     fwd -= (ctl.aiming ? 0 : stick.dz) + pad.ly; str += (ctl.aiming ? 0 : stick.dx) + pad.lx;
   }
   if (turn) ctl.yaw -= turn * 2.9 * dt;
-  const freeCam = touchMode || padMode;
+  // During gaze, WASD also turns the hero toward the movement direction.
+  const freeCam = touchMode || padMode || gazeActive();
   const b = freeCam ? ctl.camYaw : ctl.yaw;
   let mx = Math.sin(b) * fwd - Math.cos(b) * str, mz = Math.cos(b) * fwd + Math.sin(b) * str, ml = Math.hypot(mx, mz);
   if (ml > 1) { mx /= ml; mz /= ml; ml = 1; }
@@ -5808,14 +6439,14 @@ function stepAutoTurn(actor, dt, ml, atkRange, coneHalf) {
 /* ---- target ---- */
 function foesList() {
   if (game.state === 'mp') { const a = []; for (const e of net.ents.values()) if (!e.mine && !e.dead) a.push(e); return a; }
-  return game.enemies.filter(e => !e.dead);
+  return game.enemies.filter(e => !e.dead && !e.immune);
 }
-function validTarget(t) { return !!t && !t.dead && (game.state === 'mp' ? (net.ents.get(t.id) === t || net.critters.get(t.id) === t) : (game.enemies.includes(t) || game.critters.includes(t))); }
+function validTarget(t) { return !!t && !t.dead && !t.immune && (game.state === 'mp' ? (net.ents.get(t.id) === t || net.critters.get(t.id) === t) : (game.enemies.includes(t) || game.critters.includes(t))); }
 function nearestFoe(p, maxD) { let best = null, bd = maxD; for (const e of foesList()) { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; best = e; } } return best; }
 function cycleTarget() {
   const p = game.state === 'mp' ? net.lp : player; if (!p) return;
   const l = foesList().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); if (!l.length) return;
-  ctl.target = l[(l.indexOf(ctl.target) + 1) % l.length]; lookPauseT = 0; sfx.ui();
+  ctl.target = l[(l.indexOf(ctl.target) + 1) % l.length]; if(game.ruins) game.ruins.manual=ctl.target; lookPauseT = 0; sfx.ui();
 }
 function lockNearestCritter() {
   const list = game.state === 'mp' ? net.critters.values() : game.state === 'playing' ? game.critters : null;
@@ -5837,7 +6468,7 @@ function pickTarget(cx, cy) {
     const d = Math.hypot((v3.x + 1) / 2 * viewW - cx, (1 - v3.y) / 2 * viewH - cy);
     if (d < bd) { bd = d; best = e; }
   }
-  if (best) { ctl.target = best; lookPauseT = 0; sfx.ui(); }
+  if (best) { ctl.target = best; if(game.ruins) game.ruins.manual=best; lookPauseT = 0; sfx.ui(); }
 }
 const tRing = new T.Mesh(geo('ring', 0.8, 1, 28), new T.MeshBasicMaterial({ color: 0xff4a55, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide }));
 tRing.rotation.x = -Math.PI / 2; tRing.visible = false; scene.add(tRing);
@@ -5853,6 +6484,8 @@ function ctlTarget(p) {
   const isKnight = (game.state === 'mp' ? net.cls : p.def.id) === 'knight';
   const want = held('atk') || held('q') || held('e') || (isKnight && held('dodge'));
   if (!validTarget(ctl.target)) ctl.target = null;
+  if (game.ruins && !validTarget(game.ruins.manual)) game.ruins.manual=null;
+  if (game.ruins && !game.ruins.manual && (want || touchMode || autoAtk)) ctl.target = ruins.priority(p) || ctl.target;
   if (!ctl.target && (touchMode || want)) ctl.target = nearestFoe(p, touchMode ? 30 : 22);
   const tgt = ctl.target;
   tRing.visible = !!tgt;
@@ -5923,6 +6556,15 @@ function showAfk(left, kicked) {
 /* ---- events ---- */
 window.addEventListener('keydown', e => {
   if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if(gallery.active){
+    if(e.code==='Escape')$('styleClose').click();
+    if(e.code==='Tab'){
+      const items=gpMenuItems($('stylePanel')),i=items.indexOf(document.activeElement);
+      e.preventDefault();items[(i+(e.shiftKey?-1:1)+items.length)%items.length].focus();
+    }
+    return;
+  }
+  if (!$('ruinsPanel').hidden) { if(e.code==='Escape') $('ruinsBack')?.click(); return; }
   if(bagFrom) {
     if(e.code==='KeyC') {e.preventDefault();if(!e.repeat) toggleChar();return;}
     if(['KeyB','Escape','KeyP'].includes(e.code)) {e.preventDefault();if(!e.repeat) toggleBag();}
@@ -6009,8 +6651,7 @@ window.addEventListener('mouseup', e => {
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (game.state !== 'menu') ctl.dist = clamp(ctl.dist * (e.deltaY > 0 ? 1.12 : 0.89), 4, 28); }, { passive: false });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 function setTouch() {
-  const keepPad = padMode && performance.now() - lastPadAt < 3000;
-  if (padMode && !keepPad) setPad(false);
+  if (padMode) setPad(false);
   if (touchMode) return;
   touchMode = true; document.body.classList.add('touch'); resize();
   if (player) buildSkillBar(); else if (game.state === 'mp') buildSkillBar(CLASSES[net.cls]);
@@ -6173,7 +6814,7 @@ const endTouch = e => {
   pruneTouches(e.touches);
 };
 canvas.addEventListener('touchend', endTouch); canvas.addEventListener('touchcancel', endTouch);
-window.addEventListener('touchstart', setTouch, { passive: true, once: true });
+window.addEventListener('touchstart', setTouch, { passive: true });
 window.addEventListener('touchstart', () => bumpInp('touch'), { passive: true });
 
 $('btnStart').addEventListener('click', () => startGame());
@@ -6256,18 +6897,19 @@ document.querySelectorAll('.pwd-eye').forEach(b => b.addEventListener('click', (
 $('btnBotDec').addEventListener('click', () => { sfx.ui(); $('inBots').value = clamp((parseInt($('inBots').value, 10) || 0) - 1, 0, 7); });
 $('btnBotInc').addEventListener('click', () => { sfx.ui(); $('inBots').value = clamp((parseInt($('inBots').value, 10) || 0) + 1, 0, 7); });
 $('inBots').addEventListener('change', () => { $('inBots').value = clamp(parseInt($('inBots').value, 10) || 0, 0, 7); });
-$('btnGate').addEventListener('click', () => submitGate());
-$('inPass').addEventListener('keydown', e => { if (e.key === 'Enter') submitGate(); });
+$('btnGate').addEventListener('click', () => { if (ruins.standalone && touchMode) enterMobileFs(false); submitGate(); });
+$('inPass').addEventListener('keydown', e => { if (e.key === 'Enter') { if (ruins.standalone && touchMode) enterMobileFs(false); submitGate(); } });
 $('btnContinue').addEventListener('click', () => { const s = loadSoloState(); if (s) startGame(s); else startGame(); });
 $('btnSkipWait').addEventListener('click', skipWaveWait);
-$('btnRetry').addEventListener('click', () => startGame());
+$('btnRetry').addEventListener('click', () => startGame(null,game.cycle));
 $('btnMenu').addEventListener('click', toMenu);
 $('btnQuit').addEventListener('click', toMenu);
-$('btnResume').addEventListener('click', () => { if (touchMode) enterMobileFs(false); togglePause(); });
-$('btnPause').addEventListener('click', togglePause);
+bindMenuButton('btnResume', () => { if (touchMode) enterMobileFs(false); togglePause(); });
+bindMenuButton('btnPause', togglePause);
 function swapEntRig(ent, key) {
   const oldRoot = ent.root;
-  const rig = makeRig(key, ent.mine !== false);
+  const rig = makeRig(key, ent.mine !== false && !game.ruins);
+  if(ent.mine!==undefined&&ent.def)rig.wear(mpLook(key,ent.mine,ent.look));
   rig.root.position.copy(oldRoot.position);
   rig.root.rotation.copy(oldRoot.rotation);
   rig.root.scale.copy(oldRoot.scale);
@@ -6300,7 +6942,7 @@ function rebuildAllRigs() {
   }
   if (game.enemies) {
     for (const e of game.enemies) {
-      if (e.dead) continue;
+      if (e.dead || game.ruins) continue;
       const tier = e.tier || 0;
       const rig = swapEntRig(e, e.type + tier);
       if (e.ice) rig.root.add(e.ice);
@@ -6355,7 +6997,7 @@ function cycleQuality() {
 if ($('btnQuality')) $('btnQuality').addEventListener('click', cycleQuality);
 $('btnCrowd').addEventListener('click', () => { crowdOn = !crowdOn; try { localStorage.setItem('ec_crowd', crowdOn ? '1' : '0'); } catch (e) {} syncCrowd(); sfx.ui(); });
 $('btnCamFollow').addEventListener('click', () => { camFollow = !camFollow; try { localStorage.setItem('ec_camfollow', camFollow ? '1' : '0'); } catch (e) {} syncCamFollow(); sfx.ui(); });
-$('btnSound').addEventListener('click', () => { muted = !muted; $('btnSound').classList.toggle('off', muted); $('btnSound').querySelector('span').textContent = muted ? t('音效：关', 'Sound: Off') : t('音效：开', 'Sound: On'); audioInit(); sfx.ui(); });
+$('btnSound').addEventListener('click', () => { muted = !muted; if (muted) stopDialogue(); $('btnSound').classList.toggle('off', muted); $('btnSound').querySelector('span').textContent = muted ? t('音效：关', 'Sound: Off') : t('音效：开', 'Sound: On'); audioInit(); sfx.ui(); });
 function applyI18n() {
   document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
   document.title = t('烬冠竞技场', 'Embercrown Arena');
@@ -6461,6 +7103,7 @@ function applyI18n() {
   syncPrivOpt();
   setH('#menuEyebrow', '单人闯关 · 8 人联机混战 <span id="best"></span>', 'Solo Waves · 8-Player FFA <span id="best"></span>');
   setQ('#menuTitle', '烬冠竞技场', 'Embercrown Arena');
+  setQ('#btnRuins', 'PvE 副本', 'PvE Dungeon');
   setQ('#btnStart', '单人闯关', 'Solo Waves');
   setQ('#btnOnlineTxt', '联机对战', 'Online FFA');
   syncSkipWaitBtn();
@@ -6535,7 +7178,6 @@ function applyI18n() {
   setQ('#rosterPanel .cp-h b', '房间完整用户列表', 'Room Players');
   setQ('#rosterPanel .hint', '点击战榜、按 O 或右上角 × 关闭', 'Click Board, press O, or × to close');
   setQ('#charPanel .hint', '按 C 关闭', 'Press C to close');
-  setQ('#rotTip span', '建议横屏全屏游玩', 'Landscape fullscreen recommended');
   setQ('#fail h2', '无法启动', 'Unable to Start');
   setQ('#fail p', '这个浏览器没有开启 WebGL，竞技场画不出来。请换用新版 Chrome、Edge、Firefox 或 Safari 再试。', 'WebGL is unavailable in this browser. Please try a modern Chrome, Edge, Firefox, or Safari.');
   renderMenu();
@@ -6575,7 +7217,7 @@ function renderControlGuide() {
   if (foot) {
     foot.hidden = false;
     foot.textContent = padMode
-      ? t('固定键位：左摇杆移动 · 右摇杆视角 · LT 切目标 · ↓/R3 锁小鸡 · → 自动普攻 · ↑ 属性 · Menu 暂停', 'Fixed: L Stick Move · R Stick Camera · LT Target · ↓/R3 Chicken · → Auto · ↑ Stats · Menu Pause')
+      ? t('左摇杆移动 · 右摇杆视角 · LT 切目标 · ↓/R3 锁小鸡 · → 自动普攻 · ↑ 属性 · Menu 暂停', 'L Stick Move · R Stick Camera · LT Target · ↓/R3 Chicken · → Auto · ↑ Stats · Menu Pause')+' · '+bagPadGuide()
       : t('固定键位：WASD 移动 · 右键视角 · Tab 选目标 · C 属性 · O 战榜', 'Fixed: WASD Move · RMB Camera · Tab Target · C Stats · O Board') + (KEY2ACT.KeyB?'':t(' · B 背包',' · B Bag'));
   }
   g.querySelectorAll('.bind-btn').forEach(b => b.addEventListener('click', () => {
@@ -6707,7 +7349,7 @@ function showSayBubble(ent, text, dur = 4.6) {
 function updateSayBubbles(dt) {
   for (let i = sayBubbles.length - 1; i >= 0; i--) {
     const b = sayBubbles[i]; b.left -= dt;
-    if (b.left <= 0 || !b.ent || b.ent.dead) { b.el.remove(); sayBubbles.splice(i, 1); continue; }
+    if (b.left <= 0 || !b.ent || b.ent.dead || b.ent.special) { b.el.remove(); sayBubbles.splice(i, 1); continue; }
     if (b.left < 0.4) b.el.style.opacity = '0';
     v3.set(b.ent.x, (b.ent.h || 2.5) + 0.55 + (b.ent.y || 0), b.ent.z).project(camera);
     const vis = v3.z < 1 && Math.abs(v3.x) < 1.15 && Math.abs(v3.y) < 1.15;
@@ -6833,6 +7475,7 @@ function submitGate(silentToken) {
       try { sessionStorage.setItem('embercrown-demo-token', demoToken); sessionStorage.removeItem('embercrown-demo-pass'); } catch (e) {}
       audioInit(); sfx.ui();
       show('gate', false);
+      if (ruins.standalone) { ruins.ready(); return; }
       if (game.state !== 'login') { show('menu', true); syncContinueBtn(); refreshMenuBadge(); }
     })
     .catch(() => { if (!isSilent) showGateErr(t('无法连接服务器验证口令', 'Unable to reach server for verification')); });
@@ -6874,6 +7517,7 @@ function openLoginDoorAndEnter() {
 }
 $('btnEnterGame').addEventListener('click', () => {
   if (!loginReady || loginOpening) return;
+  if (touchMode) enterMobileFs(false);
   audioInit(); sfx.ui();
   const btn = $('btnEnterGame');
   btn.disabled = true;
@@ -6959,7 +7603,7 @@ function mpConnect(roomArg, botsArg, diffArg, createArg, pwdArg, funArg) {
   try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); }
   catch (e) { mpStatus('连不上服务器，请确认服务器已经启动。', true); return; }
   net.ws = ws; net.joined = false; net.full = false;
-  ws.onopen = () => ws.send(JSON.stringify({ t: 'join', cls: selCls, token: demoToken, room, bots, diff, create, roomPwd, fun, input: inpMode(), ver: APP_VER }));
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'join', cls: selCls, look:HeroGear.encode(GearStash.wardrobe(selCls).worn), token: demoToken, room, bots, diff, create, roomPwd, fun, input: inpMode(), ver: APP_VER }));
   ws.onmessage = ev => {
     if (net.ws !== ws) return;
     let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
@@ -7063,9 +7707,15 @@ function mpStart(m) {
   camTarget.set(m.x, 1.5, m.z); ctlReset(Math.atan2(-m.x, -m.z)); game.excite = 0.6; game.state = 'mp'; syncStickVis();
   banner(net.fun ? t('娱乐乱斗', 'Chaos Fun FFA') : t('自由混战', 'Free-For-All'), net.fun ? t('抢盲盒、放回旋镖、死亡之握抓风筝，先 ' + m.cfg.target + ' 杀胜！', 'Grab Mystery Boxes, Boomerangs & Death Grip — first to ' + m.cfg.target + ' kills!') : t('先拿到 ' + m.cfg.target + ' 次击杀的勇士获胜', 'First to ' + m.cfg.target + ' kills wins')); sfx.horn();
 }
+function mpLook(cls,mine,code){
+  return mine?{...HeroGear.read(cls),...GearStash.wardrobe(cls).worn}:HeroGear.decode(cls,code);
+}
 function mpEnt(id, ci) {
   const def = CLASSES[CLS_IDS[ci]] || CLASSES.knight, mine = id === net.id, rig = makeRig(def.id, mine), st = net.cfg.cls[def.id];
+  const look=net.roster.find(row=>row.id===id)?.look;
+  rig.wear(mpLook(def.id,mine,look));
   const e = {
+    look,
     id, def, rig, root: rig.root, meshes: collectMeshes(rig.root), buf: [], x: 0, z: 0, face: 0, hp: st.hp, maxHp: st.hp, speed: st.speed,
     flags: 0, dead: false, deadT: 9, walk: 0, moving: false, windK: 0, atkT: 0, atkDur: def.atkDur, style: def.style, seed: id,
     y: 0, vy: 0, air: false, casting: false, landT: 0, r: 0.5, h: 1.9, spinT: 0, rollT: 0, flash: 0, mine, fresh: true, spawnFx: false, tagHp: -1, tagVis: true, tagDebuff: '',
@@ -7096,6 +7746,11 @@ function mpRoster(list) {
   net.roster.forEach((r, i) => {
     net.names.set(r.id, r.n);
     const e = net.ents.get(r.id); if (e) e.tag.children[1].textContent = dispName(r.n);
+    if(e&&!e.mine&&e.look!==r.look){
+      e.look=r.look;setFlash(e,false);
+      e.rig.wear(mpLook(e.def.id,false,r.look));e.meshes=collectMeshes(e.root);
+      setFlash(e,e.flash>0);
+    }
     if (r.id === net.id) { myRank = i + 1; setTxt('mpKills', r.k); }
   });
   $('boardRank').textContent = '#' + myRank;
@@ -7653,6 +8308,12 @@ function updateCamera(dt) {
   setCamFov(42);
   if (game.state === 'menu') {
     ultCamK = 0;
+    if(gallery.active){
+      const portrait=aspect<1,z=portrait?10.9:Math.max(5.15,6.1/aspect);
+      const half=z*Math.tan(camera.fov*Math.PI/360);
+      const x=portrait?0:half*aspect*.54, y=1.11-(portrait?half*.59:0);
+      camera.position.set(x,portrait?2.35:y+.45,z);camera.lookAt(x,y,0);return;
+    }
     const t = game.time, wide = aspect > 1.05, a = Math.sin(t * 0.28) * 0.38, rad = wide ? 6.4 : 8.2;
     camera.position.set(Math.sin(a) * rad, wide ? 2.35 : 2.8, Math.cos(a) * rad);
     v3.set(0, wide ? 1.1 : 0.85, 0);
@@ -7661,16 +8322,21 @@ function updateCamera(dt) {
   // 第三人称跟随：镜头在角色身后，绕角色旋转 / 俯仰 / 缩放（结算时聚焦本局 MVP）
   const mvpEnt = game.state === 'mp' && net.phase === 1 && net.roster[0] ? net.ents.get(net.roster[0].id) : null;
   const p = mvpEnt || (game.state === 'mp' ? net.lp : player); if (!p) return;
-  if (camFollow && !ctl.rmb && !ctl.lmb && ctl.target && validTarget(ctl.target) && lookT.id === null && !ctl.aiming && performance.now() > lookPauseT) {   // 视角跟随敌人（默认关）
+  if (camFollow && !gazeActive() && !ctl.rmb && !ctl.lmb && ctl.target && validTarget(ctl.target) && lookT.id === null && !ctl.aiming && performance.now() > lookPauseT) {   // 视角跟随敌人（默认关）
     const dx = ctl.target.x - p.x, dz = ctl.target.z - p.z;
     if (dx * dx + dz * dz > 0.36) ctl.camYaw += angDiff(Math.atan2(dx, dz), ctl.camYaw) * (1 - Math.exp(-5 * dt));
   }
   const castingUlt = !mvpEnt && (ctl.aiming || (game.state === 'mp' ? net.ct > 0 : !!(p && p.cast)));
   ultCamK += ((castingUlt ? 1 : 0) - ultCamK) * (1 - Math.exp(-(castingUlt ? 9 : 7) * dt));
   const f = 1 - Math.exp(-12 * dt), ty = 1.5 + (p.y || 0) * 0.6;
-  camTarget.x += (p.x - camTarget.x) * f; camTarget.z += (p.z - camTarget.z) * f; camTarget.y += (ty - camTarget.y) * f;
+  // Fit the platform between the boss bar and action bar in the overhead shot.
+  const arenaAim = game.ruins ? ultCamK : 0, inset = arenaAim * (game.ruins?.radius || 0) * .16;
+  const tx = p.x * (1 - arenaAim) - Math.sin(ctl.camYaw) * inset;
+  const tz = p.z * (1 - arenaAim) - Math.cos(ctl.camYaw) * inset;
+  camTarget.x += (tx - camTarget.x) * f; camTarget.z += (tz - camTarget.z) * f; camTarget.y += (ty - camTarget.y) * f;
   const zoom = aspect < 1 ? 1 + (1 - aspect) * 0.5 : 1;
-  const aimDist = clamp(Math.max(ctl.dist * 1.8, 30), ctl.dist, 42), aimPitch = Math.max(ctl.pitch, 1.24);
+  const aimDist = game.ruins ? game.ruins.radius * 3.5 : clamp(Math.max(ctl.dist * 1.8, 30), ctl.dist, 42);
+  const aimPitch = Math.max(ctl.pitch, game.ruins ? 1.38 : 1.24);
   const effDist = ctl.dist + (aimDist - ctl.dist) * ultCamK, effPitch = ctl.pitch + (aimPitch - ctl.pitch) * ultCamK;
   const d = effDist * zoom, h = Math.cos(effPitch) * d;
   const s = game.shake * game.shake * 0.8;
@@ -7691,7 +8357,8 @@ function frame(now) {
     if (game.hitstop > 0) { game.hitstop -= real; dt = 0; }
     if (dt > 0) {
       updatePlayer(dt); updateEnemies(dt); updateCritters(dt); updateProjectiles(dt); updateZones(dt); updatePickups(dt);
-      if (st === 'playing') updateWave(dt);
+      if (game.ruins) ruins.tick(dt);
+      else if (st === 'playing') updateWave(dt);
     }
     updateFx(real); updateParticles(real);
     game.shake = Math.max(0, game.shake - real * 1.8);
@@ -7729,24 +8396,76 @@ function frame(now) {
     updateParticles(real);
   } else if (st === 'menu') {
     if (loginStage) loginStage.root.visible = false;
-    if (preview) { poseHumanoid(preview.rig, preview); preview.rig.root.rotation.y = Math.sin(game.time * 0.6) * 0.35; }
+    if (preview) { poseHumanoid(preview.rig, preview); preview.rig.root.rotation.y = gallery.active?gallery.angle:Math.sin(game.time * 0.6) * 0.35; }
     updateParticles(real);
   }
-  if (st !== 'paused') { game.excite = Math.max((st === 'menu' || st === 'login') ? 0.25 : 0, game.excite - real * 0.35); animateArena(game.time, real); }
+  if (st !== 'paused') { game.excite = Math.max((st === 'menu' || st === 'login') ? 0.25 : 0, game.excite - real * 0.35); if (!game.ruins) animateArena(game.time, real); }
   updateChar();
   updateGates(real);
-  updateCamera(st === 'mp' ? raw : real);
+  if (!ruins.ending()) updateCamera(st === 'mp' ? raw : real);
+  if(game.ruins) ruins.backdrop();
   updateOccluders(real, st === 'mp' ? net.lp : ((st === 'menu' || st === 'login') ? null : player));
   updateSayBubbles(real);
   renderer.render(scene, camera);
 }
 
+const arenaStart = scene.children.length;
 buildArena();
+const ruins = window.MoonRuins({T, $, t, game, ctl, scene, camera, P, Gp, bake, toon, M, pillars, occluders, addOccluder,
+  arena:scene.children.slice(arenaStart), syncCrowd, makeRig, poseHumanoid, collectMeshes, setFlash, confine,
+  get quality(){return quality;}, get player(){return player;}, get cls(){return selCls;},
+  CLASSES, BOONS, canOfferBoon, openStyles, RES, resName, icon, clsText, spawnEnemy, spawnProj, hurtEnemy, hurtPlayer, killPlayer, healKill, floatText, burst,
+  tone, noise, show, showErr, clearInputs, syncBagBadge, openUpgrade, toMenu, togglePause, held,
+  prepareVoice, playDialogue, stopDialogue,
+  resetFight(){
+    if (player.cast) castStop(player);
+    clearFloatTexts();
+    for(const effect of game.fx){scene.remove(effect.mesh);effect.mesh.traverse(o=>{if(o.isMesh&&o.material)o.material.dispose();});}
+    game.fx.length=0;
+    for(const particle of parts)particle.life=0;
+    player.spinUltT=player.spinT=player.dashT=0;player.charging=player.rolling=false;
+    ctl.target=null; ctl.aiming=false; tRing.visible=reticle.visible=rangeRing.visible=false;castEnd(false);
+    for(const p of game.projectiles) scene.remove(p.mesh);
+    game.projectiles.length=0;
+    for(let i=game.zones.length-1;i>=0;i--) removeZone(game.zones[i],i);
+  },
+  mount(run){
+    audioInit();mpLeave();clearWorld();
+    if(preview){scene.remove(preview.rig.root);preview=null;}
+    game.ruins=run; game.state='playing';game.phase='ruins';game.wave=game.kills=0;
+    player=makePlayer(run.cls);
+    for(const i of run.boons)grantBoon(player,BOONS[i]);
+    RunGear.capture(player);player.gear=run.gear?GearStash.restore(run.cls,run.gear):GearStash.fresh(run.cls);
+    RunGear.apply(player);wearGear(player);player.hp=player.maxHp;
+    for(const k in hudC) delete hudC[k];
+    $('hRune').innerHTML=runeIcon(player.def.rune);$('hName').textContent=clsText(player.def).name;
+    for(const id of ['menu','pause','upgrade','over','wavePlate','killPlate','ruinsPanel','skipWaitWrap']) show(id,false);
+    for(const id of ['hud','btnBag','pauseBag','ruinsHUD']) show(id,true);
+    syncBagBadge();buildSkillBar();renderBuffs();clearInputs();
+  },
+  position(){ctlReset(player.face);ctl.dist=15;ctl.pitch=.29;camTarget.set(player.x,1.5,player.z);},
+  get ready(){return loginReady && !!demoToken;},
+  openDungeon(){audioInit();syncLoginArena(false);show('login',false);show('menu',false);game.state='menu';
+    if(preview){scene.remove(preview.rig.root);preview=null;}
+  },
+  restoreMenu(){syncLoginArena(false);game.state='menu';renderMenu();syncContinueBtn();if(!preview)setPreview(selCls);},
+  enter(){if(touchMode) enterMobileFs(false);}
+});
 buildLoginStage();
 syncLoginArena(true);
+try{
+  const {claims}=GearStash.load(),solo=loadSoloState();
+  GearStash.migrate('solo',solo);
+  ruins.migrate(solo,claims);
+}catch{stashError();}
 selCls = loadSoloState()?.cls || selCls;
 setPreview(selCls);
 if (window.matchMedia && matchMedia('(pointer: coarse)').matches) setTouch();
+if (ruins.standalone && touchMode) { forceLand=true; resize(); }
+if (ruins.standalone) $('ruinsPanel').addEventListener('pointerdown', ev => {
+  if (ev.pointerType === 'touch' && !touchMode) setTouch();
+  if (touchMode && !document.fullscreenElement && !document.webkitFullscreenElement) enterMobileFs(false);
+}, { capture: true });
 applyI18n();
 probeVersion();
 function refreshLocalRealmInfo() {
@@ -7787,6 +8506,7 @@ preloadAssets((p, done) => {
   if (txt) txt.textContent = done ? t('资源加载完成 100%', 'Assets Ready 100%') : t('正在加载资源… ' + pct + '%', 'Loading Assets… ' + pct + '%');
   if (done) {
     loginReady = true;
+    ruins.ready();
     if (wrap) wrap.hidden = true;
     if (btn) {
       btn.disabled = false;
@@ -7794,7 +8514,7 @@ preloadAssets((p, done) => {
     }
   }
 });
-if (location.protocol === 'file:') { demoToken = 'offline'; show('gate', false); }
+if (location.protocol === 'file:') { demoToken = 'offline'; show('gate', false); ruins.ready(); }
 else { try { const saved = sessionStorage.getItem('embercrown-demo-token'); if (saved) submitGate(saved); } catch (e) {} }
 window.__arenaCtl = ctl;
 window.__arena = { info: renderer.info, cam: camera, net, game, get player() { return player; }, startGame, startWave, buildWave, spawnEnemy, hurtEnemy, openUpgrade, keys, mouse, aim };

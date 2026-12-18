@@ -23,7 +23,7 @@ main(async () => {
     browser = await launch();
     const { page, ctx, errors } = await openGame(browser, srv.url, options);
     await pickClass(page, 'knight');
-    await page.click('#btnStart');
+    await page.click('#btnStart'); await page.click('#boon-0');
     await page.waitForFunction(() => __arena.game.state === 'playing');
     await page.evaluate(() => { __arena.player.res = 100; __arena.game.phaseT = 500; });
     await page.keyboard.press('Digit4');

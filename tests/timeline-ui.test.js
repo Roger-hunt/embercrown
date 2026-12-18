@@ -66,10 +66,10 @@ main(async () => {
       return output;
     });
     assert(skills.every(s=>s.ok&&s.finite));
-    assert.equal(skills.find(s=>s.cls==='ranger'&&s.slot==='u').initial,1.05);
+    assert.equal(skills.find(s=>s.cls==='ranger'&&s.slot==='u').initial,0.85);
     assert.equal(skills.find(s=>s.cls==='mage'&&s.slot==='u').initial,1.8);
     const volley=skills.find(s=>s.cls==='ranger'&&s.slot==='u').samples;
-    assert(!volley[0].draw && volley.slice(7,21).every(s=>s.draw) && volley.slice(22).every(s=>!s.draw),
+    assert(!volley[0].draw && volley.slice(7,16).every(s=>s.draw) && volley.slice(18).every(s=>!s.draw),
       'one draw, hold until the end of the cast, release without drawing twice');
     const channel=skills.find(s=>s.cls==='mage'&&s.slot==='u').samples;
     assert(channel[0].pitch>channel[3].pitch && channel[31].pitch<channel[34].pitch && channel[34].pitch<channel[35].pitch,

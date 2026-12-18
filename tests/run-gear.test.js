@@ -14,7 +14,7 @@ main(async () => {
     });
     page.setDefaultTimeout(12000);
     await page.click('#hero-knight');
-    await page.click('#btnStart');
+    await page.click('#btnStart');await page.click('#boon-0');
     const read = () => page.evaluate(() => {
       const {gear, hp, maxHp, dmgMul, rig, beforeGear} = __arena.player;
       return {gear, hp: Math.round(hp), maxHp, dmgMul, outfit: rig.outfit, beforeGear};
@@ -72,7 +72,8 @@ main(async () => {
     await page.keyboard.press('c');
     const drops=await page.evaluate(()=>{
       const a=__arena,g=a.game;
-      a.startWave(15);
+      // This fixture needs another blessing after the third boss, so use endless.
+      g.cycle=3;g.soloId='0'.repeat(32);a.startWave(15);
       const boss=a.spawnEnemy('ogre',-15,0), elite=a.spawnEnemy('orc',0,-15,{elite:true});
       const random=Math.random;
       try {
@@ -82,38 +83,31 @@ main(async () => {
         a.hurtEnemy(boss,1e8);a.hurtEnemy(elite,1e8);
         const items=g.loot.map(d=>d.item.rank);
         const potions=g.pickups.length;
+        for(const [slot,rank] of [['armor',9],['cape',3]]){
+          const {item}=RunGear.receive(a.player.gear,{slot,style:'base',rank,source:'solo:15'});
+          g.pendingLoot.push(item.id);
+        }
         g.phase='fight';g.spawnQ.length=0;lootTest.updateWave(0);
         return {dealt,items,potions,left:g.loot.length,phase:g.phase,bag:a.player.gear.bag.length};
       } finally { Math.random=random; }
     });
-    assert.deepEqual(drops,{dealt:Math.round(100*equipped.dmgMul),items:[9,6],potions:4,left:0,phase:'cleared',bag:2});
-    await page.evaluate(()=>{
-      const p=__arena.player;
-      RunGear.store(p.gear,{slot:'armor',style:'base',rank:9});
-      RunGear.store(p.gear,{slot:'cape',style:'base',rank:3});
-      __arena.openUpgrade();
-    });
-    await page.click('#upgradeBag');
+    assert.deepEqual(drops,{dealt:Math.round(100*equipped.dmgMul),items:[9,8],potions:4,left:0,phase:'cleared',bag:4});
+    await page.click('#btnBag');
     await page.keyboard.press('1');
-    assert.equal(await page.evaluate(()=>__arena.game.state),'upgrade');
+    assert.equal(await page.evaluate(()=>__arena.game.state),'paused');
     await page.click('#bagList [data-slot=armor] button');
     assert.equal((await read()).maxHp,initial.maxHp+60);
     assert.equal((await read()).hp,initial.hp);
     await page.click('#bagClose');
-    assert(await page.isVisible('#upgrade'));
-    await page.evaluate(()=>{
-      const p=__arena.player;
-      p.hp=p.maxHp;
-      lootTest.chooseBoon(lootTest.BOONS[2]);
-      __arena.openUpgrade();lootTest.chooseBoon(lootTest.BOONS[0]);
-      __arena.game.phaseT=500;
-    });
+    await page.click('#btnSkipWait');
+    await page.evaluate(()=>{__arena.game.phaseT=500;});
     const blessed=await read();
-    assert.equal(blessed.maxHp,initial.maxHp+60+Math.max(24,Math.round(initial.maxHp*.18)));
-    assert.equal(blessed.hp,blessed.maxHp);
-    assert.equal(blessed.dmgMul,1.18*equipped.dmgMul);
+    assert.equal(blessed.maxHp,initial.maxHp+60);
+    assert.equal(blessed.dmgMul,equipped.dmgMul);
+    assert.equal(blessed.beforeGear.atkMul,1.09);
     await page.keyboard.press('Escape');
     await page.click('#pauseBag');
+    await page.evaluate(()=>{__arena.player.hp=__arena.player.maxHp;});
     await page.click('#cpEquipment [data-slot=armor] button');
     await page.click('#bagList [data-slot=armor] button');
     assert.equal((await read()).hp,blessed.maxHp-60,'no healing on repeated swaps');
@@ -141,23 +135,29 @@ main(async () => {
     assert.deepEqual(await page.evaluate(()=>lootTest.preview),checkpoint.outfit,'menu matches equipped model');
     await page.click('#btnContinue');
     assert.deepEqual(await read(),checkpoint,'resume keeps loot order, stats and appearance');
-    assert.equal(await page.locator('#buffBar button').count(),2);
+    assert.equal(await page.locator('#buffBar button').count(),1);
     await page.click('#btnBag');
     await page.click('#cpEquipment [data-slot=weapon] button');
     const removed=await read();
-    assert.equal(removed.dmgMul,1.18);
+    assert.equal(removed.dmgMul,1);
     assert.equal(removed.outfit.weapon,initial.outfit.weapon);
     await page.click('#bagClose');
     await page.keyboard.press('Escape');await page.click('#btnQuit');
-    await page.click('#btnStart');
-    assert.deepEqual(await read(),initial,'new runs reset gear');
+    await page.click('#btnStart');await page.click('#boon-0');
+    const fresh=await read();
+    assert.deepEqual(fresh.gear.worn,removed.gear.worn,'new runs keep the loadout');
+    assert.deepEqual(fresh.gear.bag.map(x=>x.id).sort(),removed.gear.bag.map(x=>x.id).sort());
+    assert.deepEqual(fresh.beforeGear,initial.beforeGear,'new runs reset blessings');
+    assert.equal(fresh.hp,fresh.maxHp);
     await page.evaluate(()=>{
       const a=__arena;a.game.phaseT=500;
-      const gear=a.player.gear;
+      // Isolate the score/cleanup fixtures from the previous run's banked drops.
+      const gear=a.player.gear=RunGear.create('knight');RunGear.apply(a.player);
       for(const [slot,style,rank,special] of [
-        ['weapon','base',9,'storm'],['weapon','frost',9,'storm'],['weapon','jade',9,'stride'],
+        ['weapon','base',9,'storm'],['weapon','skeleton',9,'storm'],['weapon','jade',9,'stride'],
         ['weapon','dawn',9,'stride'],['cape','base',6],['cape','jade',3],['shield','lich',1]
       ]) RunGear.store(gear,{slot,style,rank,special});
+      a.game.pendingLoot=gear.bag.map(item=>item.id);
     });
     await page.keyboard.press('b');
     await page.click('#bagList [data-slot=weapon]:last-child button');
@@ -166,11 +166,16 @@ main(async () => {
     await page.selectOption('#lootFilter','relics');
     assert.equal(await page.textContent('#bagClean'),'一键清理 (1)');
     assert.equal(await page.textContent('#bagList .gear-score.low'),'GS 93 ↓');
+    const materials=()=>page.evaluate(()=>GearStash.materials());
+    const initialMaterials=await materials();
     await page.click('#bagClean');
+    assert.match(await page.textContent('#dustHint'),/待清波 \+5/);
+    assert.deepEqual(await materials(),initialMaterials);
     assert(await page.isDisabled('#bagClean'));
     assert.deepEqual((await read()).gear.bag.map(i=>i.style),['lich','jade','base','dawn','jade']);
     assert.deepEqual(await page.locator('#bagList .gear-score').allTextContents(),['GS 98','GS 98']);
     await page.click('#bagUndo');
+    assert.equal(await page.evaluate(()=>__arena.game.pendingSalvage.length),0);
     assert.deepEqual(await read(),beforeClean,'undo restores original order and leaves worn gear untouched');
     await page.selectOption('#lootFilter','');
     assert.equal(await page.locator('#bagList .gear-score.low').count(),2);
@@ -184,17 +189,25 @@ main(async () => {
     assert.deepEqual(await read(),afterClean,'resume keeps the cleaned bag');
     await page.keyboard.press('b');
     assert(await page.isHidden('#bagUndo') && await page.isDisabled('#bagClean'));
+    assert.match(await page.textContent('#dustHint'),/待清波 \+7/);
+    await page.click('#bagClose');
+    await page.evaluate(()=>{
+      const a=__arena,g=a.game;
+      g.phase='fight';g.spawnQ.length=0;lootTest.updateWave(0);
+    });
+    assert.deepEqual(await materials(),{dust:7,embers:initialMaterials.embers+1});
+    assert.ok(await page.evaluate(()=>GearStash.wardrobe('knight').unlocked.weapon.includes('skeleton')));
     const catalog=await page.evaluate(()=>{
       const ranks=Array.from({length:9},(_,i)=>RunGear.tier({rank:i+1}));
       const old=RunGear.create('knight',{bag:[{slot:'weapon',style:'base',rank:1}]});
       const epic=RunGear.create('mage',{bag:[{slot:'weapon',style:'lich',rank:7,special:'storm'}]}).bag[0];
-      const boss=RunGear.roll('knight',25,20,{type:'ogre',boss:true},RunGear.create('knight'));
+      const boss=RunGear.roll('knight',25,20,{type:'ogre',boss:true},RunGear.create('knight'),3);
       return {ranks,armor:Object.values(RunGear.proficiency),prefix:!!old.bag[0].prefix,
         epic:RunGear.tier(epic)===3&&!!epic.special&&!epic.prefix,
-        power:RunGear.attributes(epic).atkMul===20,boss:boss.style==='blackKnight'&&boss.rank===9&&!!boss.special,
-        noSets:!('sets' in RunGear)};
+        power:RunGear.attributes(epic).atkMul===20,boss:boss.rank===9&&!!boss.special,
+        sets:Object.keys(RunGear.sets).length,loose:RunGear.setId(epic)===null};
     });
-    assert.deepEqual(catalog,{ranks:[0,0,1,1,2,2,3,3,4],armor:['plate','leather','cloth'],prefix:true,epic:true,power:true,boss:true,noSets:true});
+    assert.deepEqual(catalog,{ranks:[0,0,1,1,2,2,3,3,4],armor:['plate','leather','cloth'],prefix:true,epic:true,power:true,boss:true,sets:7,loose:true});
     const valid=await page.evaluate(()=>{
       const item={slot:'weapon',style:'base',rank:4};
       const gear=RunGear.create('mage',{worn:{weapon:{...item,dmgMul:99},shield:{...item,slot:'shield'}},
@@ -202,13 +215,34 @@ main(async () => {
       for(const rank of [5,7,6]) RunGear.store(gear,{...item,rank},true);
       return gear;
     });
-    assert.deepEqual(valid,{worn:{weapon:{slot:'weapon',style:'base',rank:4,prefix:'fierce'}},
+    for(const item of [valid.worn.weapon,...valid.bag]) {
+      assert.match(item.id,/^[0-9a-f]{32}$/);
+      assert.equal(item.source,'legacy');assert.equal(item.armorType,'cloth');
+      delete item.id;delete item.source;delete item.armorType;
+    }
+    assert.deepEqual(valid,{armorType:'cloth',worn:{weapon:{slot:'weapon',style:'base',rank:4,prefix:'fierce'}},
       bag:[{slot:'weapon',style:'base',rank:6,prefix:'fierce'},{slot:'weapon',style:'base',rank:7,special:'storm'}],unread:2});
+    const ownership=await page.evaluate(()=>{
+      const armor={slot:'armor',style:'base',rank:2};
+      const knight=RunGear.create('knight',{worn:{armor}});
+      const mage=RunGear.create('mage',JSON.parse(JSON.stringify(knight)));
+      const plate=mage.bag[0];
+      RunGear.store(mage,armor);
+      RunGear.store(mage,{...armor,style:'jade',rank:9});
+      const discard=RunGear.cleanupCandidates(mage,mage.bag);
+      return {plate,original:knight.worn.armor,swap:RunGear.swap(mage,'armor',plate),
+        totals:RunGear.totals(mage),discard:[...discard].map(i=>i.armorType),
+        old:RunGear.create('mage',{cls:'knight',bag:[armor]}).bag[0].armorType};
+    });
+    assert.deepEqual(ownership.plate,ownership.original);
+    assert.equal(ownership.plate.armorType,'plate');assert.equal(ownership.old,'plate');
+    assert.equal(ownership.swap,false);assert.deepEqual(ownership.totals,{});
+    assert.deepEqual(ownership.discard,['cloth']);
     assert.deepEqual(errors,[]);
     await ctx.close();
     const touch=await openGame(browser,server.url,{context:{hasTouch:true,viewport:{width:812,height:375},locale:'en-US'}});
     const mobile=touch.page;
-    await mobile.tap('#hero-mage');await mobile.tap('#btnStart');
+    await mobile.tap('#hero-mage');await mobile.tap('#btnStart');await mobile.tap('#boon-0');
     await mobile.evaluate(()=>{const a=__arena;a.game.phaseT=500;a.hurtEnemy(a.spawnEnemy('goblin',0,0),1e7);});
     await mobile.waitForFunction(()=>__arena.player.gear.bag.length===1);
     await mobile.tap('#btnPause');await mobile.tap('#btnSettings');
@@ -222,11 +256,18 @@ main(async () => {
       const g=__arena.player.gear;
       RunGear.store(g,{slot:'weapon',style:'base',rank:9,special:'stride'});
       RunGear.store(g,{slot:'weapon',style:'jade',rank:6});
+      const db=GearStash.load();db.dust=9;
+      localStorage.ec_gear_stash_v1=JSON.stringify(db);
+      GearStash.save('solo',{gear:g,cls:'mage',runId:'fixture',cycle:0,wave:1},g.bag);
     });
     await mobile.tap('#btnBag');await mobile.tap('#bagList [data-slot=weapon]:last-child button');
+    assert.match(await mobile.textContent('#dustHint'),/Salvage \+3 → ◆ \+1/);
     await mobile.tap('#bagClean');
+    assert.match(await mobile.textContent('#bagTotals'),/Crafted ◆ \+1/);
+    assert.deepEqual(await mobile.evaluate(()=>GearStash.materials()),{embers:2,dust:2});
     assert.equal(await mobile.locator('#bagList .loot-row').count(),0,'highest worn score clears lower spares');
     await mobile.tap('#bagUndo');
+    assert.deepEqual(await mobile.evaluate(()=>GearStash.materials()),{embers:1,dust:9});
     assert.equal(await mobile.locator('#bagList .loot-row').count(),2);
     await mobile.tap('#cpEquipment [data-slot=weapon] button');
     assert(await mobile.isHidden('#bagUndo'));

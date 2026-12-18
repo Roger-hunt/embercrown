@@ -100,6 +100,13 @@ async function enter(page, pass = PASS, timeoutMs = 20000) {
   }
   throw new Error(Math.round(timeoutMs / 1000) + ' 秒内没有进入主菜单（口令页或登录加载页卡住）');
 }
+// The loading screen is visible behind the gate during automatic sign-in.
+// Wait for sign-in before enter() can try to fill a disappearing input.
+async function reloadToMenu(page) {
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#gate[hidden]',{state:'attached'});
+  await enter(page);
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // 等游戏时钟走过 sec 秒
 async function gameWait(page, sec) {
@@ -122,4 +129,4 @@ function main(fn) {
     console.error('测试崩溃', e); process.exit(2);
   });
 }
-module.exports = { ROOT, PASS, startServer, launch, openGame, enter, sleep, gameWait, frames, pickClass, get, reporter, main, findModule };
+module.exports = { ROOT, PASS, startServer, launch, openGame, enter, reloadToMenu, sleep, gameWait, frames, pickClass, get, reporter, main, findModule };

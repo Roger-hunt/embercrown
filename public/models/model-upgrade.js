@@ -86,7 +86,7 @@ const monster={
   lich:[0x343861,0x73ffd1,0xffbc50,0x514585],
   blackKnight:[0x321d36,0xff4048,0xb3acb6,0x504663]
 }[style];
-const dawn=style==='dawn', jade=style==='jade', ornate=!!monster||dawn||jade||style==='frost'||style===true;
+const eclipse=style==='eclipse', dawn=style==='dawn', jade=style==='jade', ornate=eclipse||!!monster||dawn||jade||style==='frost'||style===true;
 const T = THREE, TAU = Math.PI * 2;
 const {P, Gp, toon, M} = tools;
 // Stacked elliptical sections shape a part around its local Y axis. Each row is
@@ -255,9 +255,21 @@ function humanoid(o) {
   return Object.assign(g,{armL,armR,foreL,foreR,handL,handR,legL,legR,kneeL,kneeR});
 }
 // Shared seams and attachment points keep the different silhouettes interchangeable.
-const [fabric,gem,edge,enamel]=monster || (dawn ? [0x952538,0xff9d21,0xffec98,0xd95b22] :
+const [fabric,gem,edge,enamel]=eclipse?[0x191735,0x84ffe9,0xffdf9d,0x5844a1]:monster || (dawn ? [0x952538,0xff9d21,0xffec98,0xd95b22] :
   jade ? [0x103e42,0x9dfacc,0xffda80,0x178878] : [0x233465,0x76e6ef,0xd9f7ff,0x345ca3]);
 function crest(parent,x,y,z,size) {
+  if(eclipse) {
+    // An open gold crescent cradles the last star of the Moonwell.
+    const arc=[];
+    for(let i=0;i<=10;i++){
+      const a=(.28+i*.144)*Math.PI;
+      arc.push([x+Math.cos(a)*size*.77,y+Math.sin(a)*size*.77,z,size*(.018+.195*Math.sin(Math.PI*i/10)),size*.1]);
+    }
+    sweep(parent,edge,arc);
+    P(parent,'oct',[size*.69],gem,x+size*.22,y,z).scale.set(.48,1,.39);
+    P(parent,'oct',[size*.51],gem,x+size*.22,y,z).scale.set(1,.29,.31);
+    return;
+  }
   if(monster) {
     const badge=Gp(parent,x,y,z);badge.scale.setScalar(size);
     if(style==='skeleton') {
@@ -292,6 +304,17 @@ function crest(parent,x,y,z,size) {
 }
 function cape(g, cloth, hem, width = .38, depth = .22) {
   const c=slot(g,'cape',g.torso,0,.4,-depth);
+  if(eclipse) {
+    form(c,fabric,[[-.92,.015,.019,-.256],[-.63,width,.048,-.177],[-.33,width*1.14,.075,-.107],[.04,width*.72,.069,-.01]]);
+    for(const side of [-1,1]){
+      sweep(c,enamel,[[side*.22,.01,-.04,.07],[side*width,-.26,-.135,.133],[side*width*1.12,-.6,-.212,.081],[side*width*.87,-.82,-.277,.003]]);
+      sweep(c,edge,[[side*.22,.01,-.108,.008],[side*width*.78,-.29,-.207,.017],[side*width*.75,-.59,-.241,.019],[0,-.91,-.28,.005]]);
+      for(let i=0;i<3;i++)P(c,'oct',[.022],gem,side*(.095+i*.046),-.69+i*.058,-.266).scale.set(.61,1.58,.44);
+    }
+    const badge=Gp(c,0,-.384,-.235);badge.rotation.y=Math.PI;
+    crest(badge,0,0,0,.207);
+    return;
+  }
   if(jade || style==='deepOne' || style==='skeleton') {
     // Overlapping flight feathers with a scalloped hem.
     form(c,fabric,[[-.57,width,.045,-.16],[-.27,width,.086,-.092],[.04,width*.7,.069,-.01]]);
@@ -391,7 +414,7 @@ function equip(g) {
     form(axis,edge,[[.15,.075,.025],[.3,.116,.033],[.46,.079,.028],[.966,.065,.02],[1.25,.002,.002]],6);
     form(axis,gem,[[.17,.047,.036],[.34,.067,.044],[.975,.012,.027],[1.129,.002,.008]],6);
     for(const side of [-1,1]) sweep(axis,enamel,[[0,.171,0,.064],[side*.121,.13,0,.048],[side*.231,.22,0,.038],[side*.259,.32,0,.003]]);
-    if(monster || jade || dawn) crest(axis,0,.253,.056,.128);
+    if(eclipse || monster || jade || dawn) crest(axis,0,.253,.056,.128);
     jewel(.163,.086,gem);shield(g,false);
   } else if(ornate && key==='mage' && style!=='lich') {
     rod(-.563,.943,.033,fabric,.043);rod(-.1,.1,.043,leather);
@@ -399,7 +422,7 @@ function equip(g) {
     for(const side of [-1,1]) sweep(axis,edge,[[0,.885,0,.048],[side*.168,1.05,0,.044],[side*.159,1.211,0,.023],[side*.092,1.316,0,.002]]);
     if(monster) {
       jewel(1.12,.125,gem);crest(axis,0,1.126,.091,.131);
-    } else if(dawn || jade) crest(axis,0,1.132,0,.191);
+    } else if(eclipse || dawn || jade) crest(axis,0,1.132,0,.191);
     else jewel(1.132,.113,gem).scale.set(.86,1.77,.86);
     if(monster) rod(.92,1.34,.024,edge);
     jewel(monster?1.341:1.39,.045,edge);
@@ -463,7 +486,7 @@ function makeBow(g,foe) {
       sweep(limb,fabric,[[0,.078,0,.039],[0,.202,.081,.057],[0,.377,.045,.043],[0,.56,-.18,.024],[0,.59,-.21,.015]],8);
       sweep(limb,edge,[[0,.12,.045,.013],[0,.224,.134,.032],[0,.37,.095,.024],[0,.524,-.11,.002]]);
       sweep(limb,gem,[[0,.36,.052,.035],[0,.49,.069,.029],[0,.573,.035,.002]]);
-      if(monster||dawn||jade) crest(limb,0,.222,.12,.092);
+      if(eclipse||monster||dawn||jade) crest(limb,0,.222,.12,.092);
       else P(limb,'oct',[.049],gem,0,.222,.12);
     } else {
       sweep(limb,wood,[[0,.082,0,.035,.044],[0,.201,.026,.045,.058],[0,.308,.017,.033,.046],[0,.47,-.074,.025,.039],[0,.567,-.203,.021,.027],[0,.644,-.216,.012,.011]],8);
@@ -519,6 +542,12 @@ function monsterHead(h,kind) {
 function knightHorn(parent,side) {
   form(parent,ivory,[[.41,.086,.1,0,side*.31],[.66,.074,.077,0,side*.435],[.825,.044,.043,0,side*.447],[.929,.005,.005,0,side*.408]],7);
 }
+function moonWing(parent,side) {
+  for(let i=0;i<3;i++){
+    const x=side*(.465+i*.047);
+    sweep(parent,i===0?edge:gem,[[side*.276,.46,.157,.028],[side*.387,.53,.119,.054],[x,.695-i*.064,.067,.036],[x-side*.032,.873-i*.097,-.032,.002]]);
+  }
+}
 function crown(parent,side) {
   if(dawn) {
     for(let i=0;i<3;i++) {
@@ -548,6 +577,7 @@ function plate(g, dark) {
       crest(a,0,.051,.191,.066);
       if(monster) {
         if(style==='blackKnight'||style==='skeleton') P(a,'cone',[.075,.2,6],edge,side*.062,.173,0,0,0,-side*.4); }
+      else if(eclipse) moonWing(helm,side);
       else if(dawn || jade) crown(helm,side);
       else sweep(helm,edge,[[side*.328,.35,.13,.05],[side*.431,.492,.094,.076],[side*.513,.687,-.013,.038],[side*.502,.816,-.085,.003]]);
     }
@@ -632,6 +662,7 @@ function archer(foe) {
     }
     if(ornate) {
       if(monster) monsterHead(hoodPart,'hood');
+      else if(eclipse) for(const side of [-1,1]) moonWing(hoodPart,side);
       else if(dawn || jade) for(const side of [-1,1]) crown(hoodPart,side);
       else for(const side of [-1,1]) sweep(hoodPart,enamel,[[side*.238,.52,.124,.105],[side*.316,.678,.07,.094],[side*.393,.815,-.028,.004]]);
       if(!monster) crest(hoodPart,0,.595,.356,.078);
@@ -655,6 +686,10 @@ function wizard() {
     if(monster) {
       form(hat,enamel,[[.062,.4,.37],[.227,.328,.308],[.34,.23,.22],[.415,.054,.052]],14);
       monsterHead(hat,'hat');
+    } else if(eclipse) {
+      form(hat,enamel,[[.062,.4,.37],[.24,.304,.283],[.356,.151,.145],[.401,.011,.012]],14);
+      crest(hat,0,.51,0,.225);
+      for(const side of [-1,1])sweep(hat,edge,[[side*.236,.116,.031,.039],[side*.36,.262,-.019,.051],[side*.35,.461,-.104,.002]]);
     } else if(jade) {
       form(hat,enamel,[[.062,.4,.37],[.236,.326,.316],[.378,.208,.205],[.458,.012,.014]],14);
       for(const side of [-1,1]) for(let i=0;i<3;i++) sweep(hat,i===1?edge:gem,[[side*.266,.12,.14,.048],
@@ -819,7 +854,8 @@ const variants = {chicken, knight:hero, ranger:()=>archer(false), mage:wizard, s
     const g=humanoid({skin:0x29233d,socket:ink,eye:0xff414f,top:0x393449,bottom:ink,boot:ink,cuff:0x534d65,trim:0xbd3646,bulk:1.22,s:1.85});
     plate(g,true); return g;
   }};
-const rig=variants[key]();
+// Custom silhouettes can share the standard joints, mesh baking and cloning.
+const rig=tools.buildVariant ? tools.buildVariant(key,{humanoid,slot,form,sweep,oval,cape,mantle,hood,quiver,robe}) : variants[key]();
 for(const [name,node] of Object.entries(rig)) if(node?.isObject3D) node.name=name;
 return bindRig(rig,key);
 };

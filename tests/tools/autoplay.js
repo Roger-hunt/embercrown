@@ -39,11 +39,12 @@ process.on('SIGTERM', () => { interrupted = true; });
       const anchor = 'window.__arenaCtl = ctl;';
       if (!html.includes(anchor)) throw Error('Missing instrumentation anchor');
       return captureWaveEnds(html).replace(anchor, `
-        const baselineHp = BAL.hp, baselineDmg = BAL.dmg;
+        const baselineHp = BAL.hp, bossHp = BAL.bossHp, baselineDmg = BAL.dmg;
         BAL.hp = n => baselineHp(n) * ${opts.hp};
+        BAL.bossHp = n => bossHp(n) * ${opts.hp};
         BAL.dmg = n => baselineDmg(n) * ${opts.damage};
         const baseMakePlayer = makePlayer;
-        makePlayer = cls => {const p=baseMakePlayer(cls);p.dmgMul *= ${opts.offense};return p;};
+        makePlayer = cls => {const p=baseMakePlayer(cls);p.dmgMul *= ${opts.offense};RunGear.capture(p);return p;};
         window.__testRules = JSON.parse(JSON.stringify(BAL));
         window.__botUntil = ${JSON.stringify(opts.until)};
       ` + anchor);
@@ -52,10 +53,10 @@ process.on('SIGTERM', () => { interrupted = true; });
       Math.random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
     })();` });
     await pickClass(page, opts.class);
-    if (opts.wave === 1) await page.click('#btnStart');
-    else await page.evaluate(({ wave, cls }) => {
-      window.__arena.startGame({ wave, cls, boons: [], kills: 0, res: cls === 'knight' ? 20 : 100 });
-    }, { wave: opts.wave, cls: opts.class });
+    // Long-running probes use Endless, since campaign runs end at wave 15.
+    await page.evaluate(({ wave, cls, cycle }) => {
+      window.__arena.startGame({ wave, cls, cycle, boons: [], kills: 0, res: cls === 'knight' ? 20 : 100 });
+    }, { wave: opts.wave, cls: opts.class, cycle: opts.until === 'death' || opts.until > 15 ? 3 : 0 });
     if (opts.clock === 'virtual') { if (!page.clock) throw Error('Playwright clock unavailable'); await page.clock.install(); }
     await page.evaluate(require('./autoplay-policy'));
     const sourceHash = autoplaySourceHash();
@@ -67,7 +68,7 @@ process.on('SIGTERM', () => { interrupted = true; });
       if (opts.clock === 'virtual') await page.clock.runFor(1000); else await sleep(500);
       status = await page.evaluate(() => ({ state: window.__arena.game.state, wave: window.__arena.game.wave, phase: window.__arena.game.phase, hp: Math.round(window.__arena.player.hp), gameSeconds: window.__arena.game.time, kills: window.__arena.game.kills }));
       if (Date.now() - lastProgress >= 15000) { console.log('autoplay', JSON.stringify(status)); fs.writeFileSync(livePath,JSON.stringify({options:opts,...status,wallSeconds:(Date.now()-start)/1000},null,2)); lastProgress = Date.now(); }
-      if (!saved100 && opts.wave <= 100 && (status.wave > 100 || (status.wave === 100 && (status.phase === 'cleared' || status.state === 'upgrade')))) {
+      if (!saved100 && opts.wave <= 100 && (status.wave > 100 || (status.wave === 100 && status.phase === 'cleared'))) {
         const { checkpoint, samples } = await page.evaluate(() => {
           const r = window.__botReport;
           return { checkpoint: { wave: 100, completed: true, waves: r.waves.filter(w => w.wave <= 100),
@@ -81,7 +82,7 @@ process.on('SIGTERM', () => { interrupted = true; });
         fs.writeFileSync(opts.out.replace(/\.json$/, '') + '.w100.json', JSON.stringify({options:opts,...checkpoint},null,2));
         console.log('CHECKPOINT W100 completed'); saved100 = true;
       }
-      if (status.state === 'over' || (opts.until !== 'death' && (status.wave > opts.until || (status.wave === opts.until && (status.phase === 'cleared' || status.state === 'upgrade'))))) break;
+      if (status.state === 'over' || (opts.until !== 'death' && (status.wave > opts.until || (status.wave === opts.until && status.phase === 'cleared')))) break;
       if (errors.length) throw new Error(errors.join('\n'));
     }
     const { result, samples } = await page.evaluate(() => {
@@ -101,7 +102,7 @@ process.on('SIGTERM', () => { interrupted = true; });
     reconcileWaveEndHp(result.waves, samples);
     const finalWave = result.waves.find(w => w.wave === opts.until);
     if (finalWave?.cleared) result.hp = finalWave.endHp;
-    const output = { schemaVersion: 2, sourceHash, rulesSnapshot, clockMode:opts.clock, policy: opts.class === 'mage' ? 'mage-kite-v3' : 'predictive-dodge-v2', options: opts, elapsedSeconds: +((Date.now() - start) / 1000).toFixed(1), interrupted, ...result, errors, stopReason: interrupted ? 'interrupted' : result.state === 'over' ? 'death' : (opts.until !== 'death' && (result.wave > opts.until || (result.wave === opts.until && (result.phase === 'cleared' || result.state === 'upgrade')))) ? 'target' : 'wall_timeout', rules: 'enrage-90s-damage-1.2-boss-wave-mobs',
+    const output = { schemaVersion: 2, sourceHash, rulesSnapshot, clockMode:opts.clock, policy: opts.class === 'mage' ? 'mage-kite-v3' : 'predictive-dodge-v2', options: opts, elapsedSeconds: +((Date.now() - start) / 1000).toFixed(1), interrupted, ...result, errors, stopReason: interrupted ? 'interrupted' : result.state === 'over' ? 'death' : (opts.until !== 'death' && (result.wave > opts.until || (result.wave === opts.until && result.phase === 'cleared'))) ? 'target' : 'wall_timeout', rules: 'enrage-90s-damage-1.2-boss-wave-mobs',
       limitations: 'Bot policy, fresh character at selected wave; skips waits; rendering disabled; no human difficulty or FPS conclusions. Seed does not fix frame timing.' };
     fs.mkdirSync(path.dirname(path.resolve(opts.out)), { recursive: true });
     fs.writeFileSync(opts.out, JSON.stringify(output, null, 2) + '\n');

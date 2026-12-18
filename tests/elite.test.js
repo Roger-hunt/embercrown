@@ -7,7 +7,7 @@ main(async () => {
   try {
     browser = await launch();
     const { ctx, page, errors } = await openGame(browser, srv.url);
-    await page.click('#btnStart');
+    await page.click('#btnStart'); await page.click('#boon-0');
     const result = await page.evaluate(() => {
       const a = window.__arena, g = a.game;
       a.player.hp = a.player.maxHp = 1e8;
@@ -45,7 +45,7 @@ main(async () => {
     });
     assert(result.counts.every(Boolean), 'elite counts and eligible types');
     assert(Math.abs(result.scale - 1.18) < 1e-6);
-    assert(Math.abs(result.hp[1] / result.hp[0] - 2.2) < 0.01);
+    assert(Math.abs(result.hp[1] / result.hp[0] - 1.6) < 0.01);
     assert.deepEqual(result.damage, [100, 85]);
     assert.deepEqual(result.cc, [0, 0, 3]);
     assert.equal(result.drop, 1);

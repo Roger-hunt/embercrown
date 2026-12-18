@@ -10,7 +10,7 @@ main(async()=>{
  try{
   b=await launch();
   const {page,errors}=await openGame(b,srv.url,{init:padInit,documentTransform:s=>s.replace('window.__arenaCtl = ctl;','window.__inputTest={touch(){touchMode=true;document.body.classList.add("touch");syncStickVis();},clear(){ctl.aiming=false;player.cast=null;player.cds.u=0;player.res=100;stick.id=null;stick.dx=stick.dz=0;syncStickVis();},hideAttack(){hideTouchAttack=true;syncHideAttackUI();}};window.__arenaCtl = ctl;')});
-  await pickClass(page,'ranger');await page.click('#btnStart');
+  await pickClass(page,'ranger');await page.click('#btnStart'); await page.click('#boon-0');
   await page.evaluate(()=>{__arena.player.maxHp=__arena.player.hp=1e8;});
   await page.keyboard.press('Digit4');await frames(page,3);
   assert(await page.evaluate(()=>getComputedStyle(document.getElementById('c')).cursor.includes('data:image/svg+xml')));

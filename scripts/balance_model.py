@@ -17,7 +17,7 @@ DT = 0.02  # 20ms 仿真步长
 # 1. 曲线与怪物定义（同步自 public/index.html 的 BAL / ENEMY / BOONS）
 # ==============================================================================
 def bal_hp(n: int) -> float:
-    return 1.70 + 0.130 * (n - 1) + 0.0128 * ((n - 1) ** 2)
+    return 1.08 + 0.065 * (n - 1)
 
 def bal_dmg(n: int) -> float:
     return 1.00 + 0.050 * (n - 1) + 0.0006 * ((n - 1) ** 2)
@@ -25,11 +25,11 @@ def bal_dmg(n: int) -> float:
 def bal_budget(n: int) -> float:
     return (4 + 1.8 * (n - 1)) if (n % 5 == 0) else (6 + 2.2 * (n - 1))
 
-def bal_boss_hp_mul(n: int) -> float:
-    return 0.52 + 0.009 * (n - 1)
+def bal_boss_hp(n: int) -> float:
+    return 0.72 + 0.095 * (n - 1)
 
 def bal_spawn_iv(n: int) -> float:
-    return max(0.18, 0.50 - 0.015 * n)
+    return max(0.32, 0.62 - 0.015 * n)  # 同门三只，组内间隔 0.14 秒
 
 def bal_cap(n: int) -> int:
     return min(26, 10 + n)
@@ -39,7 +39,7 @@ ENEMIES = {
     "deepOne":  {"hp": 34,  "dmg": 8,  "cost": 1, "from": 1},
     "slime":    {"hp": 48 * 1.8, "dmg": 9, "cost": 2, "from": 2},  # 含分裂出的 2 只 0.4x 小史莱姆等效血池
     "skeleton": {"hp": 30,  "dmg": 9,  "cost": 2, "from": 3},
-    "orc":      {"hp": 125, "dmg": 20, "cost": 4, "from": 4},
+    "orc":      {"hp": 90, "dmg": 20, "cost": 4, "from": 4},
     "cultist":  {"hp": 52,  "dmg": 12, "cost": 3, "from": 6},
 }
 BOSSES = {5: ("ogre", 700), 10: ("lich", 820), 15: ("blackKnight", 760)}
@@ -55,10 +55,14 @@ def wave_stats(n: int) -> Dict[str, float]:
     avg_dmg0 = sum(v["dmg"] * w for v, w in zip(pool, weights)) / wsum
 
     budget = bal_budget(n)
-    mob_count = budget / avg_cost
+    grunts = min(18, math.floor(budget / 3))
+    others = (budget - grunts) / avg_cost
+    mob_count = grunts + others
     whp = bal_hp(n)
     wdmg = bal_dmg(n)
-    mob_hp_pool = mob_count * avg_hp0 * whp
+    base_pool = grunts * 34 + others * avg_hp0
+    avg_dmg0 = (grunts * 8 + others * avg_dmg0) / mob_count
+    mob_hp_pool = base_pool * whp
 
     # Elite upgrades replace existing cost>=2 mobs; slime children stay normal.
     elite_count = min(3, 1 + (n - 15) // 5) if n >= 15 else 0
@@ -67,19 +71,19 @@ def wave_stats(n: int) -> Dict[str, float]:
     if elite_count and elite_pool:
         elite_base_hp = sum((48 if v is ENEMIES["slime"] else v["hp"]) * w
                             for v, w in zip(elite_pool, elite_weights)) / sum(elite_weights)
-        mob_hp_pool += elite_count * elite_base_hp * whp * (2.2 / 0.85 - 1)
+        mob_hp_pool += elite_count * elite_base_hp * whp * (1.6 / 0.85 - 1)
     # This is an expected effective HP estimate; boss AI and enrage timing
     # require browser validation, rather than the stationary DPS model.
     boss_hp = 0.0
     if n % 5 == 0:
         b_idx = ((n // 5 - 1) % 3 + 1) * 5
         _, b_base = BOSSES[b_idx]
-        boss_hp = round(b_base * whp * bal_boss_hp_mul(n))
+        boss_hp = round(b_base * bal_boss_hp(n))
 
     return {
         "wave": n,
         "mobs": mob_count,
-        "single_hp": avg_hp0 * whp,
+        "single_hp": base_pool * whp / mob_count,
         "mob_pool": mob_hp_pool,
         "boss_hp": boss_hp,
         "total_pool": mob_hp_pool + boss_hp,
@@ -88,89 +92,55 @@ def wave_stats(n: int) -> Dict[str, float]:
 
 
 # ==============================================================================
-# 2. 祝福成长模型（按波次模拟贪心/均衡拿取）
+# 2. 祝福模型（下方竞技场样例固定选择疾风之手）
 # ==============================================================================
 @dataclass
 class BoonState:
-    n_dmg: int = 0      # 巨人之力 (+18% 前4, +9% 之后)
-    n_atk: int = 0      # 疾风之手 (+14% 前4, +7% 之后)
-    n_hp: int = 0       # 铁石之躯 (+18% 前8, +24 之后)
-    n_crit: int = 0     # 致命直觉 (+10%, 上限 6 层 -> 60% 暴击)
-    n_cdr: int = 0      # 奥术沙漏 (×0.88, 上限 6 层 -> 0.50)
-    n_mast: int = 0     # 武艺精通 (上限 4 层)
-    n_arm: int = 0      # 守护符文 (×0.90)
-    n_leech: int = 0    # 嗜血獠牙 (+3/杀，每秒上限 2% maxHp)
+    n_dmg: int = 0
+    n_atk: int = 0
+    n_hp: int = 0
+    n_crit: int = 0
+    n_cdr: int = 0
+    n_mast: int = 0
+    n_arm: int = 0
+    n_leech: int = 0
+
+    @staticmethod
+    def growth(n: int, first: int, late: int) -> int:
+        return min(n, 3) * first + max(0, n - 3) * late
 
     @property
     def dmg_mul(self) -> float:
-        m = 1.0
-        for i in range(1, self.n_dmg + 1):
-            m *= 1.09 if i > 4 else 1.18
-        return m
+        return 1.0 + self.growth(self.n_dmg, 11, 5) / 100
 
     @property
     def atk_mul(self) -> float:
-        m = 1.0
-        for i in range(1, self.n_atk + 1):
-            m *= 1.07 if i > 4 else 1.14
-        return m
+        return 1.0 + self.growth(self.n_atk, 9, 4) / 100
 
     @property
     def crit_rate(self) -> float:
-        return min(0.60, 0.05 + 0.10 * self.n_crit)
+        return 0.05 + 0.06 * min(self.n_crit, 4)
 
     @property
     def crit_mul(self) -> float:
-        # 暴击双倍伤害的期望乘区
         return 1.0 + self.crit_rate
 
     @property
     def cdr_mul(self) -> float:
-        return max(0.50, 0.88 ** self.n_cdr)
+        return 0.94 ** min(self.n_cdr, 4)
 
     def max_hp(self, base_hp: int) -> int:
-        hp = base_hp
-        for i in range(1, self.n_hp + 1):
-            g = max(24, round(hp * 0.18)) if i <= 8 else 24
-            hp += g
-        return hp
+        return base_hp + self.growth(self.n_hp, math.floor(base_hp * 0.09 + 0.5), 6)
 
     def armor(self, base_armor: float) -> float:
-        a = base_armor
-        for _ in range(self.n_arm):
-            if a > 0.42:
-                a *= 0.90
-        return a
+        return base_armor * 0.95 ** min(self.n_arm, 4)
 
 
 def boons_at_wave(wave: int) -> BoonState:
-    """模拟玩家在第 wave 波前累计获得的 (wave - 1) 个祝福分布（75% 进攻 + 25% 生存）。"""
-    b = BoonState()
-    order = ["mast", "dmg", "atk", "crit", "hp", "dmg", "cdr", "atk", "leech", "arm"]
-    for i in range(max(0, wave - 1)):
-        pick = order[i % len(order)]
-        if pick == "mast" and b.n_mast < 4:
-            b.n_mast += 1
-        elif pick == "crit" and b.n_crit < 6:
-            b.n_crit += 1
-        elif pick == "cdr" and b.n_cdr < 6:
-            b.n_cdr += 1
-        elif pick == "arm" and b.n_arm < 5:
-            b.n_arm += 1
-        elif pick == "hp":
-            b.n_hp += 1
-        elif pick == "leech":
-            b.n_leech += 1
-        elif pick == "atk":
-            b.n_atk += 1
-        else:
-            b.n_dmg += 1
-    return b
+    """开场选择疾风之手，全程只有一层。此基线不计装备和击杀返还。"""
+    return BoonState(n_atk=1)
 
 
-# ==============================================================================
-# 3. 时间步进战斗循环仿真器（支持 PvE 与 PvP 兩套数值）
-# ==============================================================================
 def sim_combat(
     cls: str,
     mode: str,         # "pve" or "pvp"
@@ -186,7 +156,7 @@ def sim_combat(
     dm = b.dmg_mul * b.crit_mul if mode == "pve" else 1.048  # PvP 自带 8% 暴击 ×1.6 = 1.048
     am = b.atk_mul if mode == "pve" else 1.0
     cdr = b.cdr_mul if mode == "pve" else 1.0
-    mast = b.n_mast if mode == "pve" else 0
+    mast = min(b.n_mast, 2) if mode == "pve" else 0
 
     if cls == "knight" and live_orig:
         # 线上原版骑士：普攻扇形(28/24) + Q盾猛(38/28, 5.2s, +15怒) + E旋风斩(68/48, 7.5s, 耗20怒) + U天降神剑(165/78, 20s, 耗35怒, 0.95s读条)
@@ -245,11 +215,11 @@ def sim_combat(
         }
 
     # 改后方案：
-    # - 骑士武艺精通：重斩每层额外溅射 +1 个副目标（65% 伤害），若周围仅 1 个目标（孤立首领）则主目标伤害 +15%/层；顺劈范围 +15%/层
-    # - 法师武艺精通：火球爆炸范围 +25%/层，且法术伤害 +15%/层
+    # - 骑士武艺精通：重斩每层额外溅射 +1 个副目标（40% 伤害），若周围仅 1 个目标（孤立首领）则主目标伤害 +8%/层，顺劈距离 +8%/层
+    # - 法师武艺精通：火球爆炸半径 +12%/层，法术伤害 +9%/层
     if proposed and mode == "pve":
         if cls == "mage":
-            dm *= (1.0 + 0.15 * mast)
+            dm *= (1.0 + 0.09 * mast)
 
     if cls == "knight":
         atk_cd_base = 0.41 / am
@@ -371,7 +341,7 @@ def sim_combat(
                 spin_t = 2.4
                 spin_tick = 0.0
             elif cls == "ranger":
-                cast_t = 1.05
+                cast_t = 0.85 if mode == "pve" else 1.05
                 continue
             else:
                 cast_t = 1.80
@@ -398,6 +368,8 @@ def sim_combat(
                 cd_q = q_cd_base
                 if cls == "knight":
                     hit_n = min(targets, 4 + (1 if mast >= 2 else 0))
+                    if mode == "pve" and proposed:
+                        hit_n = 1 + 0.65 * min(targets - 1, 2)
                     tot_q += q_dmg * hit_n
                 elif cls == "ranger":
                     # 扇形齐射：对单目标贴脸可中 1~2 支，对群怪可中 min(targets, 5)*1.3
@@ -414,24 +386,21 @@ def sim_combat(
                 if proposed and mode == "pve" and mast > 0:
                     extra_targets = min(targets - 1, mast)
                     if extra_targets > 0:
-                        tot_atk += atk_dmg * (1.0 + 0.65 * extra_targets)
+                        tot_atk += atk_dmg * (1.0 + 0.40 * extra_targets)
                     else:
-                        # 孤立单目标（如首领）：武艺精通转化为 +15%/层 单体专注伤害
-                        tot_atk += atk_dmg * (1.0 + 0.15 * mast)
+                        # 孤立单目标（如首领）：武艺精通转化为 +8%/层 单体专注伤害
+                        tot_atk += atk_dmg * (1.0 + 0.08 * mast)
                 else:
                     tot_atk += atk_dmg
                 res = min(100.0, res + hit_rage)
             elif cls == "ranger":
-                # 射击：穿透 1 个敌人（最多打 2 个），武艺精通每层 +1 支箭（对单目标散射命中系数约 1 + 0.55*mast，对群怪全中）
-                arrows = 1 + mast
-                if targets == 1:
-                    eff_hits = 1.0 + 0.55 * mast
-                else:
-                    eff_hits = min(targets, 2) * (1.0 + 0.85 * mast)
+                # 侧箭伤害为主箭的 50%，单体和群体的侧箭命中率分别估计为 55% 和 85%。
+                side_hit = 0.55 if targets == 1 else 0.85
+                eff_hits = min(targets, 2) * (1.0 + side_hit * 0.50 * mast)
                 tot_atk += atk_dmg * eff_hits
             else:
                 # 火球：2.35m 溅射（对群怪命中 1 ~ 3.2 个）
-                splash_targets = 1.0 if targets == 1 else min(targets, 2.2 + 0.35 * mast)
+                splash_targets = 1.0 if targets == 1 else min(targets, 2.2 + 0.17 * mast)
                 tot_atk += atk_dmg * splash_targets
 
     tot = tot_atk + tot_q + tot_e + tot_u + tot_m
@@ -462,14 +431,14 @@ def print_report():
         print(f"  {'职业':<8} {'普攻DPS':>8} {'Q(2)DPS':>8} {'E(3)DPS':>8} {'U(4)DPS':>8} {'位移DPS':>8} {'总DPS':>9} {'技能占比':>8}")
         print("  " + "-" * 74)
         for cls, cname in [("knight", "铁誓骑士"), ("ranger", "翠林游侠"), ("mage", "余烬法师")]:
-            r = sim_combat(cls, "pve", targets=tgt, dur_s=60.0)
+            r = sim_combat(cls, "pve", targets=tgt, dur_s=60.0, proposed=True)
             print(
                 f"  {cname:<8} {r['atk_dps']:>8.1f} {r['q_dps']:>8.1f} {r['e_dps']:>8.1f} "
                 f"{r['u_dps']:>8.1f} {r['m_dps']:>8.1f} {r['total_dps']:>9.1f} {r['skill_pct']:>7.1f}%"
             )
 
-    # ---- 第二部分：PvE 随波次成长（1 → 50 波，含祝福软上限、首领 TTK、清波耗时、站桩致死） ----
-    print("\n【二、PvE 波次推进与祝福成长对账（含软上限 · 4目标混合期望）】")
+    # ---- 第二部分：PvE 随波次成长（1 → 50 波，疾风之手单层、首领 TTK、清波耗时、站桩致死） ----
+    print("\n【二、PvE 波次推进（疾风之手 · 无装备 · 不计击杀返还 · 4目标混合期望）】")
     print(
         f"  {'波次':>4} {'总血池':>8} {'首领血':>7} │ "
         f"{'骑士DPS':>8} {'清波s':>6} {'首领s':>6} {'致死s':>6} │ "
@@ -482,8 +451,8 @@ def print_report():
         boons = boons_at_wave(w)
         row_s = {}
         for cls, base_hp, base_arm in [("knight", 215, 0.74), ("ranger", 140, 0.90), ("mage", 136, 0.90)]:
-            pack = sim_combat(cls, "pve", targets=4, dur_s=60.0, boons=boons)
-            boss = sim_combat(cls, "pve", targets=1, dur_s=60.0, boons=boons)
+            pack = sim_combat(cls, "pve", targets=4, dur_s=60.0, boons=boons, proposed=True)
+            boss = sim_combat(cls, "pve", targets=1, dur_s=60.0, boons=boons, proposed=True)
             # 清波时长 = 小怪血池/群DPS + 首领血/单体DPS + 刷怪铺场修正
             clear_s = ws["mob_pool"] / pack["total_dps"] + (ws["boss_hp"] / boss["total_dps"] if ws["boss_hp"] else 0.0) + 2.5
             boss_ttk = ws["boss_hp"] / boss["total_dps"] if ws["boss_hp"] else 0.0
@@ -554,8 +523,8 @@ def export_csv(path: str):
         # 取三职业平均清波时间作为 --model 基准
         clrs = []
         for cls in ("knight", "ranger", "mage"):
-            pack = sim_combat(cls, "pve", targets=4, dur_s=60.0, boons=boons)
-            boss = sim_combat(cls, "pve", targets=1, dur_s=60.0, boons=boons)
+            pack = sim_combat(cls, "pve", targets=4, dur_s=60.0, boons=boons, proposed=True)
+            boss = sim_combat(cls, "pve", targets=1, dur_s=60.0, boons=boons, proposed=True)
             c = ws["mob_pool"] / pack["total_dps"] + (ws["boss_hp"] / boss["total_dps"] if ws["boss_hp"] else 0.0) + 2.5
             clrs.append(c)
         rows.append({
@@ -593,7 +562,7 @@ def print_compare():
             f"{r0['total_dps']:>10.1f} │ {m0['total_dps']:>10.1f}"
         )
 
-    print("\n【二、PvE 波次推进与祝福成长对照（w1 → w50 · 4目标混合期望 DPS & 首领 TTK）】")
+    print("\n【二、PvE 波次推进与固定祝福对照（w1 → w50 · 4目标混合期望 DPS & 首领 TTK）】")
     print(
         f"  {'波次':>4} {'总血池':>7} {'首领血':>6} │ "
         f"{'骑士: 线上原版 → my-vm现版 → 校准改后 (首领s: 原/现/后)':>52} │ "

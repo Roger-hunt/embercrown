@@ -1,0 +1,94 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {startServer,launch,openGame,reloadToMenu,frames,main}=require('./lib');
+
+main(async()=>{
+  const server=await startServer(3979);
+  let browser;
+  try {
+    browser=await launch();
+    const {page,errors}=await openGame(browser,server.url,{
+      init:()=>{
+        localStorage.setItem('ec_autoatk','0');
+        window.padTest={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false}))};
+        navigator.getGamepads=()=>[padTest];
+      },
+      documentTransform:html=>html.replace('window.__arenaCtl = ctl;',
+        'window.progressTest={updateWave,showOver,held};window.__arenaCtl = ctl;')
+    });
+    page.setDefaultTimeout(45000);
+    await page.click('#hero-knight');await page.click('#btnStart');
+    const button=async(i,pressed)=>{await page.evaluate(([i,v])=>{padTest.buttons[i].pressed=v;},[i,pressed]);await frames(page,4);};
+    const press=async i=>{await button(i,true);await button(i,false);};
+    const focused=async selector=>assert.equal(await page.locator(selector+' .gp-focus').count(),1,'expected pad focus in '+selector);
+    await press(8);await button(1,true);
+    assert(await page.isVisible('#upgrade'));await button(1,false);
+    await press(2);
+    assert.deepEqual(await page.evaluate(()=>[__arena.game.wave,__arena.player.boons.length]),[1,1]);
+    await page.evaluate(()=>{
+      __arena.game.phaseT=500;
+      RunGear.store(__arena.player.gear,{slot:'weapon',style:'base',rank:3});
+    });
+    await press(8);await focused('#bagList');assert(await page.isVisible('#bagPadGuide'));
+    await press(0);await focused('#cpEquipment');assert.equal(await page.locator('#bagList button').count(),0);
+    await press(0);await focused('#bagList');await press(0);
+    await page.evaluate(()=>{
+      for(const style of Object.keys(RunGear.appearances)) for(const slot of ['armor','weapon'])
+        RunGear.store(__arena.player.gear,{slot,style,rank:8});
+    });
+    await press(5);assert.equal(await page.inputValue('#lootFilter'),'relics');
+    await press(5);assert.equal(await page.inputValue('#lootFilter'),'weapon');
+    await press(4);assert.equal(await page.inputValue('#lootFilter'),'relics');
+    await press(15);await focused('#bagList');await press(0);await focused('#cpEquipment');
+    assert.equal(await page.evaluate(()=>__arena.player.gear.worn.weapon.rank),8);
+    await press(15);await press(13);await press(12);await press(14);await focused('#cpEquipment');
+    await press(15);
+    await page.evaluate(()=>{padTest.axes[1]=1;});
+    await page.waitForFunction(()=>document.querySelector('.bag-body').scrollTop>40);
+    await page.evaluate(()=>{padTest.axes[1]=0;});await frames(page,2);
+    assert(await page.evaluate(()=>{
+      const box=s=>document.querySelector(s).getBoundingClientRect(),b=box('#bagList .gp-focus');
+      return b.top>=box('.stash-head').bottom&&b.bottom<=box('.bag-body').bottom;
+    }));
+    await button(5,true);await button(1,true);
+    assert.deepEqual(await page.evaluate(()=>[__arena.game.state,progressTest.held('e'),progressTest.held('u'),__arenaCtl.aiming]),['playing',false,false,false]);
+    await button(5,false);await button(1,false);
+    await press(9);await press(8);await focused('#bagList');await press(1);
+    assert(await page.isVisible('#pause'));await press(9);
+    console.log('PASS gamepad filters, columns, scroll, swap, held buttons, pause and blessings');
+
+    const reload=async()=>{
+      await reloadToMenu(page);
+      await page.click('#btnContinue');
+    };
+    const best=()=>page.evaluate(()=>Number(localStorage.getItem('embercrown-best-cleared')));
+    for(const [cls,wave,previous] of [['knight',10,0],['ranger',20,10],['mage',30,20]]) {
+      if(cls!=='knight') {
+        await page.keyboard.press('Escape');await page.click('#btnQuit');
+        await page.click('#hero-'+cls);await page.click('#btnStart');await page.click('#boon-0');
+      }
+      assert.equal(await best(),previous,'changing class preserves the best clear');
+      await page.evaluate(n=>{
+        const a=__arena;a.startWave(n);a.player.dead=true;a.game.phase='fight';a.game.spawnQ.length=0;
+        progressTest.updateWave(0);progressTest.showOver();
+      },wave);
+      assert.equal(await best(),previous);assert.equal(await page.evaluate(()=>Number(localStorage['embercrown-best'])),wave);
+      await page.click('#btnRetry');await page.click('#boon-0');
+      await page.evaluate(n=>{
+        const a=__arena;a.startWave(n);a.game.phase='fight';a.game.spawnQ.length=0;progressTest.updateWave(0);
+      },wave);
+      assert.equal(await best(),wave);
+      await reload();assert(await page.isHidden('#upgrade'));assert.equal(await best(),wave);
+      assert.deepEqual(await page.evaluate(()=>[__arena.player.def.id,__arena.player.boons.length]),[cls,1]);
+      await reload();
+      assert.deepEqual(await page.evaluate(()=>[__arena.game.state,__arena.game.wave]),['playing',wave+1]);
+      assert.equal(await best(),wave);
+    }
+    await page.evaluate(()=>{
+      const a=__arena;a.startWave(1);a.game.phase='fight';a.game.spawnQ.length=0;progressTest.updateWave(0);
+    });
+    assert.equal(await page.evaluate(()=>__arena.game.phase),'cleared');
+    assert.equal(await best(),30,'clearing a lower wave cannot reduce the shared record');
+    assert.deepEqual(errors,[]);console.log('PASS shared waves 10/20/30 across classes, defeat, clear, reload, one blessing and automatic resume');
+  } finally {if(browser) await browser.close();await server.stop();}
+});

@@ -109,8 +109,7 @@ Copyright (c) 2026 Roger-hunt@github）；**高画质模型与整套音效来自
 
 ### 3.3 项目自制语音（TTS）
 
-`public/godlike.mp3`（「神级」播报）与 `public/greta_yell.mp3`（首领「黑暗骑士」格雷塔台词）由作者使用 TTS 合成后剪辑而成，
-**属本项目原创，不含第三方录音素材**，随项目按 MIT 许可分发。
+`public/godlike.mp3` 为合成播报。黑暗骑士格雷塔的登场语音 `public/greta_yell.mp3` 与眠月遗迹的英文对白 `public/assets/voice/en/*.mp3` 使用 Kokoro-82M v1.0（kokoro-onnx）在本地合成，经剪辑、混响和音量调整后导出。游戏只分发成品音频，不包含合成模型。
 
 ---
 

@@ -51,7 +51,7 @@ let fail = 0; const check = (n, ok, d) => { if (!ok) fail++; console.log((ok ? '
     await ctx.close();
     // --- boss voice in single-player: real bossYell path via the black knight
     { const { ctx, page, errors } = await openGame(browser, srv.url, { init: audioInit });
-      await pickClass(page, 'knight'); await page.click('#btnStart');
+      await pickClass(page, 'knight'); await page.click('#btnStart'); await page.click('#boon-0');
       await page.waitForFunction(() => window.__arena.game.state === 'playing');
       await page.evaluate(() => { const a = window.__arena; a.player.maxHp = a.player.hp = 1e9; });
       const w = await page.evaluate(() => window.__arena.game.wave);

@@ -1,0 +1,110 @@
+'use strict';
+// Reuse the menu rig for the fitting room. Preview never touches the player's gear.
+window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
+  const panel=$('stylePanel'),stage=$('styleStage');
+  const colors={
+    base:['#dd4052','#ffe8aa'],frost:['#506ed4','#a9ffff'],dawn:['#ff8334','#fff1a1'],jade:['#198572','#b4ffd5'],
+    goblin:['#b35427','#cfff62'],deepOne:['#177693','#ffb667'],skeleton:['#81445f','#ffe2bc'],cultist:['#8d48ad','#ff99f0'],
+    lich:['#5052a6','#78ffe2'],blackKnight:['#492540','#ff5863'],eclipse:['#795acd','#95ffed']
+  };
+  let cls,rig,book,draft,base,slot,angle=0,drag=null;
+  const all=()=>RunGear.slots(cls);
+  function button(parent,text,fn){
+    const b=document.createElement('button');
+    b.type='button';b.textContent=text;b.onclick=fn;parent.append(b);return b;
+  }
+  function describe(text){$('styleNote').textContent=text;}
+  function preview(changes={},locked=''){
+    rig.wear({...base,...draft,...changes});
+    $('styleSave').disabled=!!locked;
+    describe(locked||t('只改变外观，换装后保留。','Cosmetic only. Kept when swapping gear.'));
+    for(const b of $('styleGrid').children){
+      const style=changes[slot]||draft[slot]||'';
+      b.setAttribute('aria-pressed',String(b.dataset.look===style));
+    }
+    $('styleSet').setAttribute('aria-pressed',String(all().every(k=>(changes[k]||draft[k])==='eclipse')));
+  }
+  function select(next){
+    slot=next;
+    angle=slot==='cape'?Math.PI:slot==='weapon'?-.38:slot==='shield'?.4:0;
+    for(const b of $('styleSlots').children)b.setAttribute('aria-pressed',String(b.dataset.slot===slot));
+    const grid=$('styleGrid');grid.replaceChildren();
+    function tile(id,name){
+      const unlocked=!id||GearStash.canWear(book,slot,id);
+      const b=button(grid,'',()=>{
+        if(!unlocked){
+          preview({[slot]:id},id==='eclipse'?requirement():t('试穿中 · 用当前职业获得并入库同款装备即可收藏。','Preview only · Bank gear of this style and slot to collect.'));
+          return;
+        }
+        if(id)draft[slot]=id;else delete draft[slot];
+        preview();
+      });
+      b.dataset.look=id;b.classList.toggle('uncollected',!unlocked);
+      const swatch=document.createElement('i');
+      if(colors[id]){
+        swatch.style.setProperty('--cloth',colors[id][0]);swatch.style.setProperty('--trim',colors[id][1]);
+      }else swatch.textContent=id?'∅':'↺';
+      b.append(swatch,document.createTextNode(name));
+      if(!unlocked){
+        const lock=document.createElement('small');lock.setAttribute('aria-hidden','true');b.append(lock);
+        b.setAttribute('aria-label',name+t('，未收藏，试穿',' · Locked, preview'));
+      }
+    }
+    tile('',t('随装备','Use gear'));
+    if(slot==='headwear'||slot==='cape')tile('none',t('隐藏','Hide'));
+    for(const [id,label] of Object.entries(RunGear.appearances))tile(id,t(...label));
+    tile('eclipse',t('蚀月守誓','Eclipse Oath'));
+    preview();
+  }
+  function requirement(){return t('试穿中 · 用当前职业通关传说眠月遗迹，永久解锁全套。','Preview · Clear Legendary Moonfall with this class for the full outfit.');}
+  $('styleSet').onclick=()=>{
+    const full=Object.fromEntries(all().map(k=>[k,'eclipse']));
+    angle=-.28;
+    if(book.eclipse){draft=full;preview();}else preview(full,requirement());
+  };
+  $('styleReset').onclick=()=>{draft={};preview();};
+  $('styleClose').onclick=()=>{drag=null;panel.hidden=true;close();};
+  $('styleSave').onclick=()=>{
+    try{
+      if(!GearStash.saveStyle(cls,draft)){
+        describe(t('外观未解锁，请重新打开幻化。','Appearance locked. Reopen Wardrobe.'));return;
+      }
+    }catch{describe(t('保存失败，原外观未改动。','Save failed. Your previous look is unchanged.'));return;}
+    $('styleClose').click();
+  };
+  $('styleLeft').onclick=()=>{angle-=Math.PI/4;};
+  $('styleRight').onclick=()=>{angle+=Math.PI/4;};
+  stage.onpointerdown=e=>{
+    if(e.target.closest('button'))return;
+    stage.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  };
+  stage.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return;
+    angle+=turnDelta(e.clientX-drag.x,e.clientY-drag.y)*.014;drag.x=e.clientX;drag.y=e.clientY;
+  };
+  stage.onlostpointercapture=()=>{drag=null;};
+  function open(id,model,actual,full){
+    cls=id;rig=model;base=actual;book=GearStash.wardrobe(cls);draft={...book.worn};
+    panel.hidden=false;
+    const count=all().reduce((n,k)=>n+Object.keys(colors).filter(s=>GearStash.canWear(book,k,s)).length,0);
+    $('styleName').textContent=clsText(cls).name;
+    $('styleCount').textContent=t('收藏 ','Collection ')+count+' / '+all().length*Object.keys(colors).length;
+    $('styleTitle').textContent=t('幻化','Wardrobe');
+    $('styleLeft').ariaLabel=t('向左转','Turn left');$('styleRight').ariaLabel=t('向右转','Turn right');
+    $('styleSpin').textContent=t('拖动旋转','Drag to rotate');
+    $('styleClose').ariaLabel=t('取消试穿','Cancel preview');
+    $('styleSave').textContent=t('保存幻化','Save look');
+    $('styleReset').textContent=t('全部随装备','Use all gear');
+    $('styleSetName').textContent=t('蚀月守誓','Eclipse Oath');
+    $('styleSetGoal').textContent=book.eclipse?t('已收藏 · 试穿全套','Collected · Full outfit'):t('传说首通 · 试穿全套','Legendary clear · Preview');
+    const tabs=$('styleSlots');tabs.replaceChildren();
+    for(const k of all()){
+      const spec=RunGear.catalog[k],b=button(tabs,'',()=>select(k));
+      b.dataset.slot=k;b.innerHTML=icon(spec.icon);b.append(document.createTextNode(t(...spec.title)));
+    }
+    select('weapon');
+    if(full)$('styleSet').click();
+    $('styleScroll').scrollTop=0;tabs.firstChild.focus({preventScroll:true});
+  }
+  return {open,get angle(){return angle;},get active(){return !panel.hidden;}};
+};

@@ -8,7 +8,7 @@ main(async()=>{
   try {
     browser=await launch();
     const {page,errors}=await openGame(browser,server.url);
-    await page.click('#btnStart');
+    await page.click('#btnStart'); await page.click('#boon-0');
     await frames(page,2);
     const result=await page.evaluate(()=>{
       const a=window.__arena, issues=[],seen=new Set();
@@ -22,7 +22,7 @@ main(async()=>{
         for(const socket of Object.values(rig.sockets)) check(rig.root.getObjectByName(socket.name)===socket,name+' socket');
       };
       for(const cls of ['mage','knight','ranger']) {
-        a.startGame({cls,wave:1,hp:100});
+        a.startGame({cls,wave:1,hp:100});document.querySelector('#boon-0').click();
         verify(a.player,cls);
         check(a.player.shield.parent===a.player.root,'shield');
       }

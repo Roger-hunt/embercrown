@@ -22,6 +22,27 @@ main(async () => {
       const mage = engine.makeActor('mage'), ranger = engine.makeActor('ranger');
       const frostMage = engine.makeActor('mage'), frostRanger = engine.makeActor('ranger');
       for (const actor of [frostMage, frostRanger]) actor.rig.wear({headwear:'frost',weapon:'frost',armor:'frost',cape:'frost'});
+      const styles = ['goblin','deepOne','skeleton','cultist','lich','blackKnight','eclipse'];
+      const monsters = styles.map(style => {
+        const actor = engine.makeActor('mage');
+        actor.rig.wear({headwear:style,weapon:style});
+        return actor.rig;
+      });
+      const mageRigs = [mage.rig, frostMage.rig, ...monsters];
+      const knight = engine.makeActor('knight');
+      function checkAttachments(rig) {
+        const {shoulderL,shoulderR,cape,offHand}=rig.sockets;
+        for(const [socket,parent] of [[shoulderL,rig.armL],[shoulderR,rig.armR],[cape,rig.torso],[offHand,rig.handL]]) {
+          const part=socket.children[0];
+          if(socket.parent!==parent||!part||part.position.length()>1e-6||!part.matrixWorld.elements.every(Number.isFinite))
+            throw Error('Detached '+socket.name+' on '+JSON.stringify(rig.outfit));
+        }
+        if(rig.nockedArrow?.visible) for(const line of [rig.upperString,rig.lowerString]) {
+          const end=new T.Vector3(0,1,0).applyMatrix4(line.matrixWorld);
+          if(end.distanceTo(new T.Vector3().setFromMatrixPosition(rig.nockedArrow.matrixWorld))>1e-5)
+            throw Error('Detached string on '+rig.outfit.weapon);
+        }
+      }
       const oldMage = ref.glb('mage'), oldRanger = ref.glb('ranger');
       scene.add(oldMage.root,oldRanger.root);
       function triangles(mesh) {
@@ -68,19 +89,26 @@ main(async () => {
       const skin = ranger.rig.head.children.find(o => o.isMesh);
       for (let frame = 0; frame <= 60; frame++) for (const mode of ['attack', 'channel', 'windup', 'idle', 'run', 'runningAttack']) {
         const time = frame / 10;
-        for (const actor of [mage, ranger]) {
+        if(frame%10===0) {
+          const i=frame/10, style=k=>styles[(i+k)%styles.length];
+          for(const actor of [knight,frostRanger]) actor.rig.wear({armor:style(0),cape:style(1),weapon:style(2),shield:style(3),headwear:'frost'});
+        }
+        for (const actor of [mage, ranger, knight]) {
           actor.atkT = (mode === 'attack' || mode === 'runningAttack') ? actor.atkDur * (1 - frame / 61) : 0;
           actor.casting = mode === 'channel';
           actor.windK = mode === 'windup' ? frame / 60 : 0;
           actor.moving = mode === 'run' || mode === 'runningAttack';
           actor.walk = time * 8;
           engine.pose(actor.rig, actor, time);
+          if(actor===knight)continue;
           engine.pose(actor === mage ? frostMage.rig : frostRanger.rig, actor, time);
           ref.pose(actor === mage ? oldMage : oldRanger, actor, time);
         }
+        for (const rig of monsters) engine.pose(rig, mage, time);
         scene.updateMatrixWorld(true);
+        checkAttachments(knight.rig);checkAttachments(frostRanger.rig);
         scene.traverse(o => { if (o.isSkinnedMesh) o.skeleton.update(); });
-        for (const hatRig of [mage.rig, frostMage.rig]) for (const staffRig of [mage.rig, frostMage.rig]) {
+        for (const hatRig of mageRigs) for (const staffRig of mageRigs) {
           if (checkParts(hatRig.sockets.headwear, staffRig.sockets.mainHand))
             hat.push({ frame, mode, hat:hatRig.outfit.headwear, staff:staffRig.outfit.weapon });
         }
@@ -96,7 +124,7 @@ main(async () => {
     });
     assert.deepEqual(result.hat, [], 'staff must clear the deformed hat mesh');
     assert.deepEqual(result.face, [], 'draw arm must clear the deformed face mesh');
-    console.log('PASS hero clearance: mixed hero outfits and reference meshes clear across 61 samples each of attacks, channels, windups, idle, runs and running attacks');
+    console.log('PASS hero clearance: 9 × 9 hat/staff pairs and reference meshes clear across 61 samples each of attacks, channels, windups, idle, runs and running attacks');
     return 0;
   } finally {
     if (browser) await browser.close();

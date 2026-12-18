@@ -14,6 +14,13 @@ module.exports = () => {
       window.__botTimer = setInterval(() => {
         const p = a.player;
         if (!p) return;
+        if (g.phase === 'opening' && g.state === 'upgrade') {
+          if (window.__bossMode) return;
+          const index = p.def.id === 'mage' ? 2 : 0;
+          report.choices.push(g.boonPicks[index].name);
+          document.getElementById('boon-' + index).click();
+          return;
+        }
         if (lastWave !== g.wave) {
           if (row && !row.cleared) { row.seconds = +(g.time - since).toFixed(2); row.endHp = p.hp; }
           lastWave = g.wave; since = g.time;
@@ -40,17 +47,8 @@ module.exports = () => {
         clearMove(); a.keys.Digit1 = false; a.keys.Digit2 = false; a.keys.Digit3 = false;
         // The outer browser poll runs less often than this timer. Leave the
         // target wave in place so the report cannot include the next intro.
-        if (g.wave === window.__botUntil && (g.phase === 'cleared' || g.state === 'upgrade')) {
+        if (g.wave === window.__botUntil && g.phase === 'cleared') {
           row.cleared = true;
-          return;
-        }
-        if (g.state === 'upgrade') {
-          if (window.__bossMode) return;
-          const priorities = p.def.id === 'mage' && (p.maxHp < 230 || p.hp / p.maxHp < 0.5) ? ['铁石之躯', '守护符文', '巨人之力', '武艺精通', '奥术沙漏', '致命直觉', '疾风之手'] : ['巨人之力', '武艺精通', '疾风之手', '致命直觉', '铁石之躯', '守护符文', '奥术沙漏'];
-          const picks = g.boonPicks || [];
-          const rank = b => { const i = priorities.indexOf(b.name); return i < 0 ? 999 : i; };
-          const best = picks.reduce((i, b, j) => rank(b) < rank(picks[i]) ? j : i, 0);
-          if (picks.length) { report.choices.push(picks[best].name); document.getElementById('boon-' + best).click(); }
           return;
         }
         if (g.state !== 'playing' || p.dead) return;

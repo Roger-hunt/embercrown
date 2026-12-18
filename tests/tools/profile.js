@@ -15,7 +15,7 @@ const { startServer, launch, openGame, sleep, gameWait, frames, pickClass } = re
     console.log('menu      ', JSON.stringify(await sceneStats()));
     if (mode === 'sp') {
       await pickClass(page, 'mage');
-      await page.click('#btnStart');
+      await page.click('#btnStart');await page.click('#boon-0');
       await page.waitForFunction(() => window.__arena.game.state === 'playing');
       // make the scene busy and keep the hero alive: spawn a typical late-wave crowd
       await page.evaluate(() => { const a = window.__arena; a.player.maxHp = a.player.hp = 1e9; a.game.wave = 8; a.game.waveHp = 30; });

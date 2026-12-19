@@ -3,6 +3,7 @@ const { waveEndHp } = require('./wave-report');
 // Read-only public projection of local simulator reports. Never expose raw files.
 const fs = require('fs/promises');
 const path = require('path');
+const {project,combine} = require('./campaign');
 const CLASSES = ['knight', 'ranger', 'mage'];
 const STAGES = ['baseline', 'validation', 'realtime-validation'];
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o && o[k] !== undefined).map(k => [k, o[k]]));
@@ -10,7 +11,7 @@ async function readJson(file) {
   try { return JSON.parse(await fs.readFile(file, 'utf8')); }
   catch (e) { if (e.code === 'ENOENT') return null; throw e; }
 }
-function createTimelineReader(directory, { cacheMs = 2000 } = {}) {
+function createTimelineReader(directory, { cacheMs = 2000, campaignFile, comparisonFile } = {}) {
   const root = path.resolve(directory); let cached, expiry = 0, pending;
   async function build() {
     const stages = {};
@@ -79,7 +80,9 @@ function createTimelineReader(directory, { cacheMs = 2000 } = {}) {
       validation = { candidate: 'enemy damage x0.95 (test response only)', classes: {} };
       for (const cls of CLASSES) if (rawValidation.classes?.[cls]) validation.classes[cls] = pick(rawValidation.classes[cls], ['baselineEndWave', 'baselineStop', 'candidateEndWave', 'candidateStop', 'commonClearedWaves', 'damageRateMedianRatio', 'localSensitivityDamageRateMAE']);
     }
-    return { schemaVersion: 1, dataSource: 'backend-files', generatedAt: new Date().toISOString(), batch: '2026-11-21 / 三职业 × 5 个种子 / 目标 50 波', rules: { from: 15, enrageSeconds: 90, enrageDamage: 1.2, bossWaveMobs: true }, stages, model, scan, validation };
+    const base=campaignFile?project(await readJson(campaignFile)):null;
+    const campaign=comparisonFile?combine(base,project(await readJson(comparisonFile))):base;
+    return { schemaVersion: 1, campaign, dataSource: 'backend-files', generatedAt: new Date().toISOString(), batch: '2026-11-21 / 三职业 × 5 个种子 / 目标 50 波', rules: { from: 15, enrageSeconds: 90, enrageDamage: 1.2, bossWaveMobs: true }, stages, model, scan, validation };
   }
   return async () => {
     if (cached && Date.now() < expiry) return cached;

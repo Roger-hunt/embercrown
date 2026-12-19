@@ -26,22 +26,33 @@ window.MoonRuins = function (h) {
   function path(c=collection()){
     const j=GearStash.journey();
     const highest=passed(c,2)||passed(c,3)?3:passed(c,1)?2:passed(c,0)?1:0;
+    // A permanent key is the saved arena clear itself. Keep old unlocks and never spend it on entry.
     const open=i=>i<=j.legacyTier||i<highest||(i===highest&&(i===3||j.waves[i]>=15));
     return {...j,highest,open,cycle:Math.min(selectedCycle??highest,highest)};
   }
   function objective(i,j,cls){
     if(i===3)return t('个人最佳 · ','Best · ')+(j.endless[cls]||0)+t(' 波',' waves');
-    return (j.open(i)?'✓ ':j.waves[i]+'/15  →  ')+tierName(i)+t('眠月遗迹',' Moonfall');
+    if(j.open(i))return (j.waves[i]===15?'15/15  ':'')+'✓ '+tierName(i)+t('副本钥匙',' dungeon key');
+    return j.waves[i]+'/15  →  '+tierName(i)+t('副本钥匙',' dungeon key');
+  }
+  function bestOpenTier(j){
+    for(let i=tiers.length-1;i>=0;i--)if(j.open(i))return i;
+    return -1;
+  }
+  function pendingDungeon(j){
+    return j.highest<3&&j.waves[j.highest]>=15?j.highest:null;
   }
   function syncPath(){
     const j=path();
     $('cycleButton').textContent=cycleName(j.cycle)+'   ·   '+objective(j.cycle,j,h.cls)+'   ›';
     $('btnStart').textContent=j.cycle===3?t('无尽挑战','Endless'):t('单人闯关','Solo Waves');
+    const next=pendingDungeon(j);
+    $('btnRuins').textContent=next===null?t('PvE 副本','PvE Dungeon'):tierName(next)+t('副本',' Dungeon');
   }
   function chooseCycle(){
     const j=path();
     $('menu').inert=true;
-    dialog(t('竞技场征途','Arena journey'),t('每周目 15 波，通关对应副本后开启下一程。装备继承，祝福重选。','Clear 15 waves and the matching dungeon. Keep gear and pick new blessings.'));
+    dialog(t('竞技场征途','Arena journey'),t('每周目清完 15 波获得永久钥匙，通关对应副本后开启下一程。装备继承，祝福重选。','Earn a permanent key after 15 waves. Clear its dungeon to advance. Keep gear and pick a new blessing.'));
     card.querySelector('small').textContent='◆  E M B E R C R O W N  ◆';
     const list=add(card,'div','');list.className='ruinsTiers';
     function close(){show('ruinsPanel',false);$('menu').inert=false;syncPath();$('cycleButton').focus();}
@@ -60,23 +71,8 @@ window.MoonRuins = function (h) {
   }
   $('cycleButton').onclick=chooseCycle;
   function waveNotice(wave){
-    if(g.cycle===3||g.cycle==null)return '';
-    return wave===15?t('征途完成 · ','Arena cleared · ')+tierName(g.cycle)+t('眠月遗迹',' Moonfall'):
-      wave===10?t('再清 5 波挑战','5 waves to ')+tierName(g.cycle)+t('副本',' Moonfall'):'';
-  }
-  function finishArena(retry){
-    if(retry){
-      dialog(t('进度未保存','Could not save'),t('请检查浏览器存储空间。重试成功后将开放副本。','Check browser storage and retry to unlock the dungeon.'));
-      button('retryBank',t('重试保存','Retry save'),retry,card,true);
-      button('ruinsBack',t('放弃本波奖励并返回','Leave without saving'),h.toMenu);
-      return;
-    }
-    const i=g.cycle;
-    dialog(cycleName(i)+t(' · 竞技场凯旋',' · Arena cleared'),t('装备已入库。进入眠月遗迹，重新选择祝福。','Gear banked. Choose new blessings in Moonfall.'));
-    card.querySelector('small').textContent='◆  15 / 15  ◆';
-    add(card,'p',t('持有余烬碎片 · ','Ember balance · ')+GearStash.embers());
-    button('journeyDungeon',t('前往','Enter ')+tierName(i)+t('眠月遗迹',' Moonfall'),()=>{h.toMenu();openLobby(i);},card,true);
-    button('ruinsBack',t('返回主菜单','Main menu'),h.toMenu);
+    if(g.cycle===3||g.cycle==null||g.hadDungeonKey)return '';
+    return wave===10?t('再清 5 波获得','5 more waves for the ')+tierName(g.cycle)+t('副本钥匙',' dungeon key'):'';
   }
   const rooms={gate:['落叶城门','Fallen Gate'],court:['白枝卫庭','Whitebough Court'],hall:['沉星回廊','Starfall Hall'],
     west:['西庭','West Court'],east:['东庭','East Court'],grove:['无名碑林','Nameless Grove'],tower:['无声钟楼','Silent Belfry'],
@@ -189,8 +185,8 @@ window.MoonRuins = function (h) {
       const best=c.records[i]?.[selection];
       const status=btn.disabled?t('未解锁','Locked'):best?t('最快 ','Best ')+clock(best):t('已解锁','Open');
       add(btn,'span',status);
-      const goal=i===3?t('通关史诗副本','Beat Epic Moonfall'):cycleName(i)+t(' · 清完 15 波',' · Clear 15 waves');
-      add(btn,'em',btn.disabled?goal:'✓ '+tierName(i)+t('眠月遗迹',' Moonfall'));
+      const goal=i===3?t('通关史诗副本','Beat Epic Moonfall'):cycleName(i)+t(' · 清完 15 波获得钥匙',' · Clear 15 waves for the key');
+      add(btn,'em',btn.disabled?goal:i===3?t('✓ 可选挑战','✓ Optional challenge'):t('✓ 永久钥匙','✓ Permanent key'));
       if(i===3)add(btn,'em',best?t('✓ 蚀月守誓已收藏','✓ Eclipse Oath collected'):t('职业首通 · 蚀月守誓全套幻化','First class clear · Eclipse Oath outfit')).className='eclipse-reward';
       if(i)add(btn,'em',t('敌人生命 ','Enemy HP ')+Math.round(hp*100)+'%  ·  '+t('攻击 ','Attack ')+Math.round(damage*100)+'%  ·  '+t('基础掉落 +','Base loot +')+i);
     });
@@ -235,7 +231,7 @@ window.MoonRuins = function (h) {
     $('menu').inert=true;show('menu',false);
     dialog(t('眠月遗迹','Moonfall Ruins'),line('intro'));
     const squad=team(selection,partner);
-    panel.classList.add('roster');stage.preview([selection,...squad],dawn,resume?old.difficulty:difficulty);
+    panel.classList.add('roster');
     const top=card.querySelector('.ruins-eyebrow');
     button('ruinsJournal',t('遗迹手册','Field journal'),openJournal,top);
     if(resume)button('ruinsContinue',t('继续副本','Continue')+' · '+tierName(old.difficulty)+' · '+label(old.cls)+' / '+name(old.room),()=>start(old),card,true).classList.add('ruins-continue');
@@ -251,10 +247,10 @@ window.MoonRuins = function (h) {
       t('你负责拉怪。破釜沉舟同时嘲讽 7 米内的敌人。','You are the tank. Last Stand also taunts enemies within 7 m.'):
       t('等洛铎拉稳首领，和泠纱站在首领背后，避开顺劈。','Let Lodor turn the boss away. Stand with Lingsha behind it to avoid cleaves.')).className='ruins-tactics';
     const j=path(c);
-    const bestTier=tiers.findLastIndex((_,i)=>j.open(i));
     const picker=button('ruinsDifficulty',t('难度 · ','Difficulty · ')+tierName(difficulty)+'  ›',chooseTier);
     picker.classList.add('ruins-difficulty');
-    add(picker,'span',bestTier<0?t('一周目清完 15 波','Clear Cycle I · 15 waves'):t('可选至','Up to ')+tierName(bestTier));
+    add(picker,'span',!j.open(difficulty)?t('一周目清完 15 波获得钥匙','Clear Cycle I · 15 waves for the key'):
+      difficulty===3?t('可选挑战','Optional challenge'):t('已持有永久钥匙','Permanent key owned'));
     if(difficulty===3)add(picker,'span',c.records[3]?.[selection]?t('✓ 蚀月守誓','✓ Eclipse Oath'):t('首通 · 蚀月守誓','First clear · Eclipse Oath')).className='eclipse-reward';
     const launch=button('ruinsStart',j.open(difficulty)?t('开始新副本','New expedition'):t('尚未解锁 · 查看条件','Locked · Requirements'),()=>{
       if(!j.open(difficulty))return chooseTier();
@@ -266,11 +262,19 @@ window.MoonRuins = function (h) {
     if(c.last)button('ruinsDawn',(dawn?'◆ ':'◇ ')+t('副本外观 · 初晓','Dawn look · PvE'),()=>{dawn=!dawn;lobby();}).classList.add('ruins-dawn');
     if(c.last)button('ruinsReplay',t('回看结局与奖励','Ending & loot'),()=>playFilm(c.last,true)).classList.add('ruins-replay');
     button('ruinsBack',t('返回','Back'),back).classList.add('ruins-back');
+    // The expedition controls must remain usable even if a preview asset fails.
+    try{
+      stage.preview([selection,...squad],dawn,resume?old.difficulty:difficulty);
+    }catch(error){
+      console.warn('Moonfall party preview unavailable',error);
+      stage.leave();
+      card.querySelector('.ruins-intro').textContent=t('队伍预览暂不可用，仍可选择职业并开始副本。','Party preview unavailable. Select your class to start the dungeon.');
+    }
   }
   const standalone=document.documentElement.classList.contains('pve');
   function openLobby(preferred){
     const j=path();
-    difficulty=preferred??Math.max(0,tiers.findLastIndex((_,i)=>j.open(i)));
+    difficulty=preferred??pendingDungeon(j)??Math.max(0,bestOpenTier(j));
     selection=h.cls;h.openDungeon();lobby();
   }
   $('btnRuins').onclick=()=>openLobby();
@@ -280,7 +284,7 @@ window.MoonRuins = function (h) {
     const cls=new URLSearchParams(location.search).get('class');
     selection=Object.hasOwn(CLASSES,cls)?cls:h.cls;
     const j=path();
-    difficulty=Math.max(0,tiers.findLastIndex((_,i)=>j.open(i)));
+    difficulty=pendingDungeon(j)??Math.max(0,bestOpenTier(j));
     h.openDungeon();lobby();
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&r&&g.state==='playing')h.togglePause();});
@@ -1100,17 +1104,21 @@ window.MoonRuins = function (h) {
     }
     add(card,'p',tierName(report.difficulty)+' · '+label(cls)+' · '+clock(time)+' · '+t('伤害占比 ','Damage ')+Math.round(100*stats.player/Math.max(1,stats.player+stats.npc))+'%');
     add(card,'p',t('破钉 ','Pins ')+stats.pins+t('   ·   避险 ','   ·   Glyphs ')+stats.songs+t('   ·   救援 ','   ·   Rescues ')+stats.rescues);
+    let next=null;
     if(!replay&&!storageWarning){
       selectedCycle=null;
       const j=path();
-      add(loot,'p',t('下一程 · ','Next · ')+cycleName(j.highest)+(j.highest===3?t('　传说副本可选',' · Legendary optional'):''));
+      add(loot,'p',t('下一程 · ','Next · ')+cycleName(j.highest));
+      // A separate arena checkpoint may exist when replaying a dungeon.
+      if(!standalone&&j.highest===report.difficulty+1&&!h.loadSoloState())next=j.highest;
     }
     button('ruinsReplay',t('重看结局','Replay ending'),()=>playFilm(report,true));
     button('ruinsAgain',replay?t('返回选队','Party selection'):t('再来一局','Play again'),()=>{
       if(r)leave();else{film=null;stage.leave();}
       g.state='menu';selection=cls;partner=rollPartner();lobby();
     });
-    button('ruinsBack',t('返回主菜单','Main menu'),back,card,true);
+    button('ruinsBack',t('返回主菜单','Main menu'),back,card,next===null);
+    if(next!==null)button('ruinsNext',t('进入','Enter ')+cycleName(next),()=>h.playCycle(cls,next),card,true);
   }
   const atRim=m=>Math.hypot(m.target.x,m.target.z)>=m.rim;
   function markBloom(){
@@ -1282,5 +1290,5 @@ window.MoonRuins = function (h) {
     if(p.dead&&(r.rescued||!living().length||(r.down-=dt)<=0))return fail();
     hud();stage.draw(r);
   }
-  return {backdrop:stage.backdrop,standalone,ready,migrate,path,cycleName,syncPath,finishArena,waveNotice,tick,leave,save,damage,killed,priority,upgrade,chosen,ending};
+  return {backdrop:stage.backdrop,standalone,ready,migrate,path,cycleName,syncPath,openLobby,tierName,waveNotice,tick,leave,save,damage,killed,priority,upgrade,chosen,ending};
 };

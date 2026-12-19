@@ -42,6 +42,8 @@ Open `http://localhost:3000` (LAN players can connect via the LAN address printe
 | `KILL_TARGET` | `15` | Kills required to win an online match |
 | `ROUND_TIME` | `240` | Match duration in seconds |
 
+Open `/lab/` to compare automated runs by class and gear across the three campaign cycles, four dungeon difficulties and the first 30 Endless waves. The November 50-wave model and samples remain available as a separate archive.
+
 ## Wardrobe
 
 Select a class in the main menu and open **Wardrobe**. Drag to rotate the hero and try on individual pieces, including locked styles. Bank gear to collect its look for that class and slot. Clearing the bag keeps the collection. Save a look to keep it across gear swaps, or select **Use all gear** and save to reset it.

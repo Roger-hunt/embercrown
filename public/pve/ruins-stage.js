@@ -14,12 +14,23 @@ window.MoonStage = function (host,companion,makeModel) {
   const perimeter=[], crystals=[], actors=[];
   const owned=[], pools=new Map();
   const portalColors=[0x6df1c6,0x68c9ff,0xb68aff,0xff6570];
+  const skullAngles=[-14,14,-43,43,-72,72];
   function setPortalTier(tier=0){
     portalTier=Math.max(0,Math.min(3,tier|0));
     if(!portalCore)return;
     const color=portalColors[portalTier];portalRim.material=bright(color,.95);portalHalo.material=bright(color,.5);
     for(const [i,orbit] of portalOrbits.entries())for(const mesh of orbit.children)mesh.material=bright(i%2?0xbfeaff:color,.76);
+    // Normal has no skulls. Add pairs only when a higher tier is displayed.
+    while(portalSkulls.length<portalTier*2){
+      const a=skullAngles[portalSkulls.length]*pi/180;
+      const skull=makeSkull(portal,Math.sin(a)*1.48,Math.cos(a)*1.48,.11,(a-pi/2)*-.3);
+      skull.traverse(portalMesh);
+      portalSkulls.push(skull);
+    }
     portalSkulls.forEach((skull,i)=>{skull.visible=i<portalTier*2;});
+  }
+  function portalMesh(o){
+    if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.renderOrder=4;}
   }
   function makeSkull(parent,x,y,z,lean){
     const skull=Gp(parent,x,y,z);skull.rotation.z=lean;
@@ -27,7 +38,7 @@ window.MoonStage = function (host,companion,makeModel) {
     P(skull,'ico',[.19,0],bone,0,.015,0).scale.set(.88,1,.58);
     P(skull,'box',[.22,.105,.12],bone,0,-.145,.025);
     for(const side of [-1,1]){
-      P(skull,'sph',[.052,7,5],shade,side*.068,.025,.148);
+      P(skull,'ico',[.052,1],shade,side*.068,.025,.148);
       P(skull,'cone',[.045,.19,5],bone,side*.22,-.005,0,0,0,-side*.68);
       P(skull,'box',[.035,.055,.026],0x293148,side*.045,-.15,.09);
     }
@@ -50,11 +61,7 @@ window.MoonStage = function (host,companion,makeModel) {
       const a=i*tau/8,m=P(motes,'oct',[.065],bright(i%2?0xe6d7ff:color,.95),Math.cos(a)*.92,Math.sin(a)*.92,0);
       m.scale.set(.72,1.35,.7);
     }
-    portalSkulls=[];
-    for(const deg of [-72,-43,-14,14,43,72]){
-      const a=deg*pi/180;portalSkulls.push(makeSkull(portal,Math.sin(a)*1.48,Math.cos(a)*1.48,.11,(a-pi/2)*-.3));
-    }
-    portal.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.renderOrder=4;}});
+    portal.traverse(portalMesh);
     portalRim.renderOrder=5;setPortalTier(tier);
   }
   function animatePortal(time){
@@ -283,6 +290,7 @@ window.MoonStage = function (host,companion,makeModel) {
     }
   }
   function portraitBoss(kind){
+    if(!root)return;
     if(exhibit)root.remove(exhibit.rig.root);
     exhibit=null;
     for(const rig of actors)rig.root.visible=!kind;

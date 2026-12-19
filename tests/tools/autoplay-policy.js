@@ -1,17 +1,17 @@
 'use strict';
 // Browser-side policy shared by full-wave and boss probes.
-module.exports = () => {
+module.exports = (manual = false) => {
       const a = window.__arena, g = a.game, ctl = window.__arenaCtl;
       const seen = new Set();
       window.__botReport = { waves: [], bosses: [], elitesSpawned: 0, elitesKilled: 0, choices: [] };
       const report = window.__botReport;
-      let lastWave = 0, row, since = g.time, nextUlt = 0;
+      let lastWave = 0, row, since = g.time, nextUlt = 0, health, lastHit;
       const press = code => {
         window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
         window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
       };
       const clearMove = () => { for (const k of ['KeyW', 'KeyS', 'KeyA', 'KeyD']) a.keys[k] = false; };
-      window.__botTimer = setInterval(() => {
+      const decide = () => {
         const p = a.player;
         if (!p) return;
         if (g.phase === 'opening' && g.state === 'upgrade') {
@@ -59,8 +59,24 @@ module.exports = () => {
         if (!target) return;
         ctl.target = target; ctl.yaw = Math.atan2(target.x - p.x, target.z - p.z);
         a.aim.x = target.x; a.aim.z = target.z;
+        const warning = g.boss?.special;
+        if (warning?.gaze) {
+          ctl.yaw = Math.atan2(p.x-warning.x,p.z-warning.z);
+          if (p.cast) { ctl.camYaw = ctl.yaw; a.keys.KeyW = true; }
+          return;
+        }
         const distance = Math.hypot(target.x - p.x, target.z - p.z);
         const melee = p.def.id === 'knight', mage = p.def.id === 'mage';
+        // Break out of a stand-off with a ranged foe or a pillar.
+        const remaining = foes.reduce((n,e)=>n+e.hp,0);
+        if (health !== remaining) { health = remaining; lastHit = g.time; }
+        if (!warning && g.time - lastHit > 5) {
+          a.keys.KeyW = true;
+          a.keys.KeyD = (g.time - lastHit) % 4 < 1.2;
+          a.keys.Digit1 = true;
+          if (melee && distance > 4 && p.cds.dodge <= 0) press('Digit5');
+          return;
+        }
         // Evaluate candidate movement against projected hostile shots and ground AoEs.
         const speed = p.def.speed || 6.6;
         const shots = g.projectiles.filter(q => q.team === 1);
@@ -69,6 +85,7 @@ module.exports = () => {
           let score = 0;
           for (const dt of [0.15, 0.35, 0.6]) {
             const x = p.x + vx * speed * dt, z = p.z + vz * speed * dt;
+            if (warning && ArenaBoss.danger(warning,{x,z})) score += 140 * dt;
             const radius = Math.hypot(x, z);
             if (radius > 21) score += (radius - 21) * 40;
             for (let i = 0; i < 4; i++) {
@@ -119,10 +136,12 @@ module.exports = () => {
         const forward = best.vx * ux + best.vz * uz, right = -best.vx * uz + best.vz * ux;
         a.keys.KeyW = forward > 0.35; a.keys.KeyS = forward < -0.35;
         a.keys.KeyD = right > 0.35; a.keys.KeyA = right < -0.35;
-        if (mage && distance < 5.5 && p.cds.q <= 0 && p.res >= p.def.cost[1]) press('Digit2');
+        if (mage && distance < 6.2 && p.cds.q <= 0 && p.res >= p.def.cost[1]) press('Digit2');
         if ((stationaryRisk > 100 || (mage && distance < 4)) && p.cds.dodge <= 0) press('Digit5');
         a.keys.Digit1 = true;
-        a.keys.Digit2 = !mage || distance < 5.5;
+        a.keys.Digit2 = !mage || distance < 6.2;
         a.keys.Digit3 = !mage || p.res >= p.def.cost[2] + 20;
-      }, 100);
+      };
+      if (manual) return decide;
+      window.__botTimer = setInterval(decide, 100);
     };

@@ -20,7 +20,7 @@
     const previous=entry.label==='普攻'?logs[mode].slice().reverse().find(e=>e.cls===entry.cls):null;
     if(previous?.label==='普攻'&&entry.at>=previous.at&&entry.at-previous.at<=3&&entry.at-(previous.lastAt??previous.at)<=1.5) {
       previous.count++;previous.lastAt=entry.at;previous.until=entry.time;
-    } else {logs[mode].push(entry);if(logs[mode].length>120)logs[mode].shift();}
+    } else {logs[mode].push(entry);if(logs[mode].length>(mode==='demo'?120:500))logs[mode].shift();}
     if(mode===logMode){logDirty=true;if(!follow&&matchesLog(entry))unread++;syncFollow();}
   }
   function drawLog(force=false) {
@@ -67,6 +67,24 @@
   window.addEventListener('timeline-report',e=>receiveReport(e.detail));
   function receiveReport(report) {
     if(!report?.stages)return;
+    if(report.campaign?.jobs?.length){
+      const batch=report.campaign;
+      for(const [i,j] of batch.jobs.entries()){
+        const r=j.result,id=[batch.hash,j.profile,j.stage,j.cls,j.seed].join('/');
+        const state=r?.stop||(i===batch.current?batch.status:'pending');
+        const signature=[state,r?.end,r?.hp,r?.seconds].join('/');
+        if(state==='pending'||observed.get(id)===signature)continue;
+        const result=({target:'通过',death:'阵亡',timeout:'超时',running:'采样中',interrupted:'中断'})[state];
+        const stage=CampaignLab.titles[j.stage],profile=({empty:'空装',stage:'阶段配装',high:'高阶配装'})[j.profile];
+        const message=[shortNames[j.cls],stage,result,r&&CampaignLab.location(r.end)].filter(Boolean).join(' · ');
+        const detail=[profile,'种子 '+j.seed,r&&stamp(r.seconds)].filter(Boolean).join(' · ');
+        const time=new Date(batch.updated).toLocaleTimeString('zh-CN',{timeZone:'UTC',hour12:false});
+        addLog('live',{cls:j.cls,time,label:observed.has(id)?'进度':'快照',message,detail:detail+' · 批次更新时间 UTC'});
+        observed.set(id,signature);
+      }
+      drawLog();
+      return;
+    }
     const states={pending:'待开始',running:'进行中',complete:'已结束',failed:'失败',interrupted:'已中断',incomplete:'未完整结束'};
     for(const [key,stage] of Object.entries(report.stages))for(const j of stage.jobs||[]){
       const id=`${key}/${j.cls}/${j.seed}`,old=observed.get(id),active=j.status==='running',live=active?j.live:null;

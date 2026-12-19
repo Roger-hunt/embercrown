@@ -122,10 +122,14 @@ bash tests/run.sh boss
 
 ## Timeline 观测界面
 
+[采样与恢复步骤](../docs/TIMELINE.md)覆盖当前三周目、四档副本、无尽与三种配装。旧版 50 波验证保留为历史对照。以下回归使用已有快照，不重跑整个采样批次。
+
 ```bash
 python3 scripts/sync-timeline-animation.py --check
 node tests/timeline-ui.test.js
 node tests/timeline-status.test.js
+node tests/lab-campaign.test.js
+node tests/timeline-evidence.test.js
 node tests/hero-clearance.test.js
 node tests/equipment.test.js
 node tests/explosive-volley.test.js

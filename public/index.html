@@ -220,6 +220,13 @@ body.rot90 #stick{left:calc(max(16px,env(safe-area-inset-top,0px)) + 80px * var(
 @keyframes fall{0%{transform:translate(-50%,-140%) scale(1.5);opacity:0}12%{transform:translate(-50%,-120%) scale(1);opacity:1}72%{opacity:1}100%{transform:translate(calc(-50% - 44px),90%);opacity:0}}
 @keyframes rise{0%{transform:translate(-50%,-30%) scale(.6);opacity:0}12%{transform:translate(-50%,-70%) scale(1.1);opacity:1}72%{opacity:1}100%{transform:translate(calc(-50% + 30px),-340%);opacity:0}}
 
+#cycleFinish{align-self:end;justify-self:center;margin-bottom:4vh;z-index:6;pointer-events:auto;max-width:100%;text-align:center;
+  padding:12px 22px 16px;background:linear-gradient(135deg,#251c3aef,#161126f2);border-color:#795837}
+#cycleFinish strong{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--gold);font:clamp(20px,3vw,27px)/1.2 var(--f-display)}
+#cycleFinish svg{width:1.2em;height:1.2em}
+#cycleFinish p{font-size:14px;margin:6px 0 12px}
+#cycleFinish .go{font-size:18px;padding:7px 15px;margin:0 4px}
+@media(max-height:500px){#cycleFinish{margin-bottom:0;padding:7px 12px 10px}#cycleFinish p{margin:2px 0 5px}}
 #banner{align-self:start;justify-self:center;margin-top:18vh;text-align:center;opacity:0;z-index:15;pointer-events:none}
 #banner.show{animation:banner 2.2s ease-out forwards}
 #banner h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:clamp(40px,8vw,76px);line-height:1.1;color:var(--gold);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink)}
@@ -965,7 +972,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 }
 @media(max-width:600px){.hud-right{gap:3px}#hud:has(#btnBag:not([hidden])) .ping{display:none}}
 </style>
-<link rel="stylesheet" href="pve/ruins.css">
+<link rel="stylesheet" href="pve/ruins.css?v=20261219">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -1072,7 +1079,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <button type="button" class="login-enter" id="btnEnterGame" disabled>进入游戏</button>
     </div>
     <div class="login-foot">
-      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.1.0（最近更新）</button>
+      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.1.0patch1（最近更新）</button>
       <div class="login-links">
         <button type="button" class="mini-btn" id="btnAbout">关于</button>
       </div>
@@ -1081,9 +1088,12 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 
   <div id="verModal" class="screen center login-modal" hidden>
     <div class="plate card login-card">
-      <h2 id="verTitle">版本 v2.1.0 · 最近更新</h2>
+      <h2 id="verTitle">版本 v2.1.0patch1 · 最近更新</h2>
       <p id="verStale" class="ver-stale" hidden><span id="verStaleText"></span></p>
       <ul id="verList">
+        <li>轮回通关结算优化：第 15 波通关后保留竞技场画面并播放首领倒地动画，随后弹出结算面板（返回主菜单 / 进入副本）；存档失败时可重试保存，Esc 可返回。</li>
+        <li>《眠月遗迹》表现与交互打磨：优化副本舞台、镜头与界面样式，并修复若干结算与状态切换细节。</li>
+        <li>实验室 /lab 新增战役通关数据页：按职业与配装查看三周目、四档副本与无尽前 30 波的通关率、耗时与首领机制，并补充导出脚本与回归测试。</li>
         <li>全新 PvE 副本《眠月遗迹》：率领 2 名 NPC 队友闯入陷落的精灵王城，挑战枯枝卫队长、失声咏者与大祭司瑟芮娅；包含破魂钉、月纹避挽歌、金线引葬花、可选支线无名碑林与双版本破晓结局（附英文语音与字幕）。</li>
         <li>跨模式共享仓库、职业套装与锻造：无尽闯关与副本共用永久装备仓库与三职业独立配装，新增白枝卫队/逐月猎手/沉星祭司职业套装与装备强化锻造（联机不计装备属性）。</li>
         <li>衣橱幻化与四档轮回难度：支持外观幻化与「初晓披风」收藏切换；开放普通/英雄/史诗/传说四档难度解锁与轮回进阶。</li>
@@ -1105,7 +1115,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <div class="about-pane" id="aboutPaneInfo" role="tabpanel" aria-labelledby="aboutTabInfo">
       <p id="aboutDesc">低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。</p>
       <p id="aboutServerNote" style="color:var(--gold)">正在读取官服到期时间…</p>
-      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0/embercrown-solo-v2.1.0.zip" target="_blank" rel="noopener noreferrer">v2.1.0 单机离线版 (ZIP)</a></p>
+      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch1/embercrown-solo-v2.1.0patch1.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch1 单机离线版 (ZIP)</a></p>
       <p>GitHub：<a href="https://github.com/Roger-hunt/embercrown" target="_blank" rel="noopener noreferrer">https://github.com/Roger-hunt/embercrown</a></p>
       <p id="aboutThanks">致谢：<a href="https://linux.do/" target="_blank" rel="noopener noreferrer">linux.do</a> 社区</p>
       </div>
@@ -1379,6 +1389,15 @@ body.touch:not(.pad) #btnKeybinds{display:none}
     </div>
   </div>
 
+  <section id="cycleFinish" class="plate" aria-labelledby="cycleReward" hidden>
+    <strong><svg id="cycleKey" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
+      <path d="M15 12 6 21l-3 7 7-1 1-4 4-1 1-4 4-1M13 11l8-8 8 8-8 8z"/><path d="M21 9v4"/>
+    </svg><span id="cycleReward"></span></strong>
+    <p id="cycleReceipt"></p>
+    <button class="go alt" id="cycleMenu"></button>
+    <button class="go" id="journeyDungeon"></button>
+    <button class="go" id="retryBank" hidden></button>
+  </section>
   <div id="over" class="screen center" hidden>
     <div class="plate card">
       <h2>你倒在了沙场上</h2>
@@ -1443,9 +1462,9 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 <script src="models/gear-stash.js"></script>
 <script src="models/wardrobe.js"></script>
 <script src="pve/ruins-models.js"></script>
-<script src="pve/ruins-stage.js"></script>
+<script src="pve/ruins-stage.js?v=20261219"></script>
 <script src="pve/ruins-story.js"></script>
-<script src="pve/ruins.js"></script>
+<script src="pve/ruins.js?v=20261219-2"></script>
 <script>
 (() => {
 'use strict';
@@ -1719,6 +1738,7 @@ function geo(kind, ...a) {
       case 'plane': g = new T.PlaneGeometry(a[0], a[1]); break;
       case 'prism': { const s = seg(a[3] || 8, 16); g = new T.CylinderGeometry(a[0], a[1], a[2], s, 1, false, Math.PI / s); g.scale(1, 1, a[4]); break; }
       case 'dome': g = new T.SphereGeometry(a[0], seg(a[1] || 8, 16), seg(a[2] || 4, 8), 0, TAU, 0, Math.PI / 2); break;
+      default: throw new Error('Unknown geometry kind: ' + kind);
     }
     if (sm) {
       if (!g.attributes.normal) g.computeVertexNormals();
@@ -3257,7 +3277,7 @@ const game = {
 };
 /* 页面自认为的版本。与 wrangler.jsonc 的 vars.APP_VERSION、package.json 的 version 三处保持一致。
    加载后若服务器上的版本比它新，左下角版本按钮变成「待更新」——只改文案，不弹窗、不打断。 */
-const APP_VER = 'v2.1.0';
+const APP_VER = 'v2.1.0patch1';
 let verStale = false, verNew = '', verProbedAt = 0;
 /* 非侵入式版本检查：只拉一个字符串，版本不同才把左下角文案换成「待更新」。
    不弹窗、不打断、不写遥测；失败静默（离线版 file:// 与没有 /version 的官服会自动忽略）。
@@ -3298,7 +3318,7 @@ function inpMode() {
 /* ================= 单人难度遥测（每局一包，POST /telemetry/solo） =================
    目的：给 BALANCE-SOLO.md 的难度曲线提供真实数据（每波耗时/受伤/残血、小怪击杀构成、
    首领 TTK、死亡波次、祝福组合）。单机离线版（file://）只写本地 localStorage 不上报。   */
-const TP_BUILD = 'v2.1.0', TP_KEY = 'ec_solo_log_v1';
+const TP_BUILD = 'v2.1.0patch1', TP_KEY = 'ec_solo_log_v1';
 // 上报一律走「页面自己的源」：CF 版由 Workers 收下写进 D1，官服版由 server.js 写进本地 sqlite。
 // 2026-11-23 官服到期后只剩 CF 这条链路，所以这里不能写死绝对地址。
 function tpUrl() { return '/telemetry/solo'; }
@@ -5014,6 +5034,9 @@ function updateEnemies(dt) {
       if (e.bar.g.visible) { const k = clamp(e.hp / e.maxHp, 0, 1); e.bar.g.position.set(e.x, e.h + 0.45 + (e.y || 0), e.z); e.bar.g.quaternion.copy(camera.quaternion); e.bar.fg.scale.x = e.bar.w * k; e.bar.fg.position.x = -e.bar.w * (1 - k) / 2; }
     }
   }
+  updateCorpses(dt);
+}
+function updateCorpses(dt) {
   const cs = game.corpses;
   for (let i = cs.length - 1; i >= 0; i--) {
     const c = cs[i], e = c.e; c.t += dt;
@@ -5390,11 +5413,34 @@ function updateWave(dt) {
   }
 }
 function finishCycle(saved=true){
-  tpEndRun('clear');
-  game.state='cycleClear';clearInputs();
-  show('hud',false);show('skipWaitWrap',false);show('btnBag',false);
-  if(saved)clearSoloSave();
-  ruins.finishArena(saved?null:()=>finishCycle(saveSoloState()));
+  const i=game.cycle;
+  if(game.state!=='cycleClear'){
+    tpEndRun('clear');
+    game.state='cycleClear';clearInputs();toggleChar(false);castStop(player);
+    show('hud',false);show('skipWaitWrap',false);show('btnBag',false);
+    tRing.visible=reticle.visible=rangeRing.visible=false;
+    player.root.visible=true;player.root.position.y=0;player.rig.body.rotation.x=0;
+    setFlash(player,false);player.shield.visible=false;
+    for(const p of game.projectiles)scene.remove(p.mesh);
+    game.projectiles.length=0;
+    for(let i=game.zones.length-1;i>=0;i--)removeZone(game.zones[i],i);
+    // Keep the arena on screen while the boss falls. No input can select a destination yet.
+    game.cycleActionsAt=performance.now()+2000;
+    banner(ruins.cycleName(i)+t(' · 竞技场凯旋',' · Arena cleared'),'15 / 15  ·  '+t('击杀 ','Kills ')+game.kills);
+  }
+  show('retryBank',!saved);show('journeyDungeon',saved);$('cycleKey').toggleAttribute('hidden',!saved);
+  $('cycleMenu').textContent=saved?t('返回主菜单','Main menu'):t('放弃本波奖励并返回','Leave without saving');
+  if(!saved){
+    $('cycleReward').textContent=t('进度未保存','Could not save');
+    $('cycleReceipt').textContent=t('请检查存储空间，重试保存第 15 波奖励。','Check storage and retry saving wave 15.');
+    $('retryBank').textContent=t('重试保存','Retry save');
+    return;
+  }
+  clearSoloSave();
+  const tier=ruins.tierName(i);
+  $('cycleReward').textContent=(game.hadDungeonKey?t('已持有','Already owned · '):t('获得','Received · '))+tier+t('副本钥匙',' dungeon key');
+  $('cycleReceipt').textContent=t('永久有效 · 装备已入库 · 余烬碎片 ','Permanent key · Gear saved · Embers ')+GearStash.embers();
+  $('journeyDungeon').textContent=t('前往','Enter ')+tier+t('副本',' dungeon');
 }
 function syncSkipWaitBtn() {
   const b = $('btnSkipWait'); if (!b) return;
@@ -5783,6 +5829,8 @@ function enterMobileFs(toggle) {
   }
 }
 function clearWorld() {
+  show('cycleFinish',false);
+  if(game.state==='cycleClear')$('banner').classList.remove('show');
   clearSpecial(game.boss);
   for (const bubble of sayBubbles) bubble.el.remove();
   sayBubbles.length = 0;
@@ -5871,6 +5919,7 @@ function startGame(resumeData = null,retryCycle = null) {
   const useResume = resumeData && CLASSES[resumeData.cls] && resumeData.wave >= 1;
   const route=ruins.path();
   game.cycle=useResume?savedCycle(resumeData):Math.min(retryCycle??route.cycle,route.highest);
+  game.hadDungeonKey=game.cycle<3&&route.open(game.cycle);
   arenaLight(game.cycle);
   if (useResume) selCls = resumeData.cls; else clearSoloSave();
   player = makePlayer(selCls); game.kills = useResume ? (resumeData.kills | 0) : 0; game.excite = 0.6;
@@ -6086,7 +6135,7 @@ document.addEventListener('pointerdown', () => { gpSuppressed = true; clearGpFoc
 function activeMenuScreen() {
   const rp = $('rosterPanel');
   if (rp && !rp.hidden) return rp;
-  const ids = ['stylePanel','ruinsPanel','bagPanel','keybinds','settings', 'pause', 'upgrade', 'over', 'mpEnd', 'wowQueue', 'verModal', 'aboutModal', 'lobbyCreate', 'lobbyDiff', 'lobbyJoin', 'lobbyRooms', 'lobby', 'menu', 'login', 'gate'];
+  const ids = ['stylePanel','cycleFinish','ruinsPanel','bagPanel','keybinds','settings', 'pause', 'upgrade', 'over', 'mpEnd', 'wowQueue', 'verModal', 'aboutModal', 'lobbyCreate', 'lobbyDiff', 'lobbyJoin', 'lobbyRooms', 'lobby', 'menu', 'login', 'gate'];
   for (const id of ids) {
     const el = $(id);
     if (el && !el.hidden) return el;
@@ -6219,7 +6268,7 @@ function gpMenuNav(dt, lx, ly, down, edge) {
     return;
   }
   if (e1 && scr.id !== 'upgrade') {
-    const backMap = { stylePanel:'styleClose', ruinsPanel:'ruinsBack', bagPanel:'bagClose', settings:'btnSettingsBack', keybinds: 'btnCloseBinds', rosterPanel: 'rpClose', pause: 'btnResume', lobbyRooms: 'btnRoomsBack', lobbyCreate: 'btnCreateBack', lobbyDiff: 'btnDiffBack', lobbyJoin: 'btnJoinBack', lobby: 'btnLobbyBack', over: 'btnMenu', mpEnd: 'btnEndLeave' };
+    const backMap = { stylePanel:'styleClose', cycleFinish:'cycleMenu', ruinsPanel:'ruinsBack', bagPanel:'bagClose', settings:'btnSettingsBack', keybinds: 'btnCloseBinds', rosterPanel: 'rpClose', pause: 'btnResume', lobbyRooms: 'btnRoomsBack', lobbyCreate: 'btnCreateBack', lobbyDiff: 'btnDiffBack', lobbyJoin: 'btnJoinBack', lobby: 'btnLobbyBack', over: 'btnMenu', mpEnd: 'btnEndLeave' };
     const bId = backMap[scr.id];
     const bEl = bId && $(bId);
     if (bEl && !bEl.hidden && !bEl.disabled) { sfx.ui(); bEl.click(); }
@@ -6564,6 +6613,11 @@ window.addEventListener('keydown', e => {
     }
     return;
   }
+  if(game.state==='cycleClear'){
+    if(e.repeat || $('cycleFinish').hidden){e.preventDefault();return;}
+    if(e.code==='Escape')$('cycleMenu').click();
+    return;
+  }
   if (!$('ruinsPanel').hidden) { if(e.code==='Escape') $('ruinsBack')?.click(); return; }
   if(bagFrom) {
     if(e.code==='KeyC') {e.preventDefault();if(!e.repeat) toggleChar();return;}
@@ -6901,6 +6955,9 @@ $('btnGate').addEventListener('click', () => { if (ruins.standalone && touchMode
 $('inPass').addEventListener('keydown', e => { if (e.key === 'Enter') { if (ruins.standalone && touchMode) enterMobileFs(false); submitGate(); } });
 $('btnContinue').addEventListener('click', () => { const s = loadSoloState(); if (s) startGame(s); else startGame(); });
 $('btnSkipWait').addEventListener('click', skipWaveWait);
+$('cycleMenu').onclick=toMenu;
+$('retryBank').onclick=()=>finishCycle(saveSoloState());
+$('journeyDungeon').onclick=()=>ruins.openLobby(game.cycle);
 $('btnRetry').addEventListener('click', () => startGame(null,game.cycle));
 $('btnMenu').addEventListener('click', toMenu);
 $('btnQuit').addEventListener('click', toMenu);
@@ -7019,11 +7076,17 @@ function applyI18n() {
   if ($('verStale')) $('verStale').hidden = !verStale;
   if ($('btnVerReload')) $('btnVerReload').hidden = !verStale;
   setH('#verList',
+    '<li>轮回通关结算优化：第 15 波通关后保留竞技场画面并播放首领倒地动画，随后弹出结算面板（返回主菜单 / 进入副本）；存档失败时可重试保存，Esc 可返回。</li>' +
+    '<li>《眠月遗迹》表现与交互打磨：优化副本舞台、镜头与界面样式，并修复若干结算与状态切换细节。</li>' +
+    '<li>实验室 /lab 新增战役通关数据页：按职业与配装查看三周目、四档副本与无尽前 30 波的通关率、耗时与首领机制，并补充导出脚本与回归测试。</li>' +
     '<li>全新 PvE 副本《眠月遗迹》：率领 2 名 NPC 队友闯入陷落的精灵王城，挑战枯枝卫队长、失声咏者与大祭司瑟芮娅；包含破魂钉、月纹避挽歌、金线引葬花、可选支线无名碑林与双版本破晓结局（附英文语音与字幕）。</li>' +
     '<li>跨模式共享仓库、职业套装与锻造：无尽闯关与副本共用永久装备仓库与三职业独立配装，新增白枝卫队/逐月猎手/沉星祭司职业套装与装备强化锻造（联机不计装备属性）。</li>' +
     '<li>衣橱幻化与四档轮回难度：支持外观幻化与「初晓披风」收藏切换；开放普通/英雄/史诗/传说四档难度解锁与轮回进阶。</li>' +
     '<li>触屏摇杆与稳定性修复：修复升级或开关背包后左侧虚拟摇杆偶发消失的问题，并新增副本与成长系统回归测试。</li>' +
     '<li>上一版 v2.0.0：单人装备与 GS 评分系统、第 15 波起精英与首领软狂暴、游侠大招「爆裂箭雨」重做及独立设置菜单。</li>',
+    '<li>Cycle-clear flow: after wave 15 the arena stays on screen with the boss death animation, then a results panel appears (Main menu / Dungeon); failed saves can be retried and Esc goes back.</li>' +
+    '<li>Moonfall Ruins polish: refined stage, camera and UI styling, plus fixes for several result and state-transition edge cases.</li>' +
+    '<li>Lab /lab campaign page: per-class and per-loadout clear rates, timings and boss mechanics across 3 cycles, 4 dungeon tiers and the first 30 endless waves, with export script and regression tests.</li>' +
     '<li>New PvE Dungeon — Moonfall Ruins: lead 2 NPC allies into the fallen elven capital against Captain of the Withered Bough, The Voiceless Cantor, and High Priestess Serya; features Amethyst Spires, Moon Rune dirge mechanics, Funeral Bloom kiting, optional Nameless Steles sidequest, and dual dawn endings with English voice lines.</li>' +
     '<li>Shared Stash, Class Sets & Forge: endless waves and Moonfall Ruins share a permanent gear stash and per-class loadouts, adding class sets (Withered Guard / Moonstalker / Sunken Star) and gear forging (PvP unaffected).</li>' +
     '<li>Wardrobe Transmog & 4 Difficulty Cycles: customize unlocked looks including the Cloak of First Dawn, with Normal/Heroic/Epic/Legendary cycle progression.</li>' +
@@ -7034,8 +7097,8 @@ function applyI18n() {
   setQ('#aboutDesc', '低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。', 'A low-poly dark fantasy arena featuring endless solo waves and 8-player online FFA.');
   setQ('#aboutServerNote', '联机服务器还有6天到期。', 'Notice: The multiplayer server expires in 6 days.');
   setH('#aboutDownload',
-    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0/embercrown-solo-v2.1.0.zip" target="_blank" rel="noopener noreferrer">v2.1.0 单机离线版 (ZIP)</a>',
-    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0/embercrown-solo-v2.1.0.zip" target="_blank" rel="noopener noreferrer">v2.1.0 Offline Solo (ZIP)</a>'
+    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch1/embercrown-solo-v2.1.0patch1.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch1 单机离线版 (ZIP)</a>',
+    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch1/embercrown-solo-v2.1.0patch1.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch1 Offline Solo (ZIP)</a>'
   );
   setQ('#btnVerClose', '确定', 'Close');
   setQ('#btnAboutClose', '确定', 'Close');
@@ -8367,6 +8430,12 @@ function frame(now) {
     mpUpdate(raw); updateZones(raw); updateFx(real); updateParticles(real);
     game.shake = Math.max(0, game.shake - real * 1.8);
     mpHUD();
+  } else if(st==='cycleClear'){
+    // Only finish the death animation and effects. Combat and wave progression have stopped.
+    updateCorpses(real);updateFx(real);updateParticles(real);
+    game.shake=Math.max(0,game.shake-real*1.8);
+    poseHumanoid(player.rig,{style:player.style});
+    if(now>=game.cycleActionsAt&&$('cycleFinish').hidden)show('cycleFinish',true);
   } else if (st === 'login') {
     if (preview) { poseHumanoid(preview.rig, preview); preview.rig.root.rotation.y = Math.sin(game.time * 0.6) * 0.25; }
     if (loginStage) {
@@ -8445,7 +8514,11 @@ const ruins = window.MoonRuins({T, $, t, game, ctl, scene, camera, P, Gp, bake, 
   },
   position(){ctlReset(player.face);ctl.dist=15;ctl.pitch=.29;camTarget.set(player.x,1.5,player.z);},
   get ready(){return loginReady && !!demoToken;},
-  openDungeon(){audioInit();syncLoginArena(false);show('login',false);show('menu',false);game.state='menu';
+  loadSoloState,
+  playCycle(cls,cycle){selCls=cls;startGame(null,cycle);},
+  openDungeon(){
+    if(game.state==='cycleClear'){clearWorld();syncContinueBtn();}
+    audioInit();syncLoginArena(false);show('login',false);show('menu',false);game.state='menu';
     if(preview){scene.remove(preview.rig.root);preview=null;}
   },
   restoreMenu(){syncLoginArena(false);game.state='menu';renderMenu();syncContinueBtn();if(!preview)setPreview(selCls);},

@@ -19,7 +19,10 @@ const path = require('path');
 const zlib = require('zlib');
 const { spawn, execFileSync } = require('child_process');
 const { WebSocketServer } = require('ws');
-const timelineStatus = require('./src/telemetry/timeline').createTimelineReader(path.join(__dirname, 'data/autoplay-calibration-20261121'));
+const timelineStatus = require('./src/telemetry/timeline').createTimelineReader(
+  path.join(__dirname, 'data/autoplay-calibration-20261121'),
+  { campaignFile: path.join(__dirname, 'data/lab-campaign.json'), comparisonFile: path.join(__dirname, 'data/lab-gear-comparison.json') }
+);
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';

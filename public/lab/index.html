@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141918"><title>远征观测台 · 烬冠竞技场</title><link rel="stylesheet" href="./timeline.css"></head>
 <body><div class="wrap">
-<nav class="top"><a href="/" class="brand">烬冠竞技场 <span>／ 远征观测台</span></a><div class="top-links"><a class="models-link" href="./models.html">模型对比</a><a href="#live">测试进度</a><a href="#samples">数据档案</a><a href="/">进入游戏 ↗</a></div></nav>
-<header class="hero battle-header"><div><div class="eyebrow">EMBERCROWN / EXPEDITION OBSERVER</div><h1>远征<span>进行时</span><i>·</i></h1><p>看见每一次出手，也看懂每一份实测。角色与技能取自游戏，实验进度来自测试后台。</p></div><div class="experiment-note"><span class="eyebrow">CURRENT EXPERIMENT</span><strong>50 波 · 三职业采样</strong><span id="arenaBadge">基线数据加载中</span></div></header>
+<nav class="top"><a href="/" class="brand">烬冠竞技场 <span>／ 远征观测台</span></a><div class="top-links"><a class="models-link" href="./models.html">模型对比</a><a href="#campaign">测试进度</a><a href="#samples">数据档案</a><a href="/">进入游戏 ↗</a></div></nav>
+<header class="hero battle-header"><div><div class="eyebrow">EMBERCROWN / EXPEDITION OBSERVER</div><h1>远征<span>进行时</span><i>·</i></h1><p>按周目、配装和副本难度查看自动战斗结果。</p></div><div class="experiment-note"><span class="eyebrow">CURRENT EXPERIMENT</span><strong>P2 · 三周目与眠月遗迹</strong><span id="arenaBadge">加载中</span></div></header>
 <div class="battle-workspace" aria-label="战斗观测界面">
 <div class="battle-view">
 <div class="arena-stage" id="arenaStage"><canvas id="arenaCanvas" aria-label="三职业独立技能演示，点击角色可筛选职业"></canvas><div class="arena-topline"><span><i class="signal-dot"></i> 三职业 · 独立演示</span><div><button id="skillDemo" type="button">释放技能</button><button id="motionToggle" type="button" aria-pressed="false">暂停演示</button></div></div><div class="arena-caption"><span class="eyebrow">GAME ORIGINAL / 原速动作</span><p id="arenaStatus" class="arena-status" role="status">正在加载游戏模型与骨骼…</p></div><span class="arena-corner">无限资源展示 · 非实测回放</span></div>
@@ -19,14 +19,41 @@
 <div id="error" role="alert" hidden>数据加载失败，请点击刷新重试。<button id="retry" type="button">重试</button></div>
 <noscript><p>本页需要 JavaScript 展示测试数据。<a href="./report.json">查看原始数据快照</a></p></noscript>
 <main id="content" hidden>
-<div class="jumpnav"><a href="#live">实时进度</a><a href="#overview">01 最新结论</a><a href="#samples">02 样本与时间轴</a><a href="#model">03 模型与验证</a><a href="#archive">04 历史档案</a></div>
-<section id="live" class="live-section" aria-labelledby="liveTitle"><div class="section-head"><div><span class="eyebrow">LIVE / 实验进度</span><h2 id="liveTitle">正在同步测试状态</h2></div><span id="liveSignal" class="pill" role="status">读取中</span></div><p id="liveSummary" class="subtle"></p><div id="liveJobs" class="live-jobs"></div><p class="subtle small" id="liveFreshness"></p></section>
-<section id="overview"><div class="section-head"><div><span class="eyebrow">01 / LATEST EVIDENCE</span><h2>本轮实测结论</h2></div><span class="pill" id="batchStatus"></span></div>
+<div class="jumpnav"><a href="#campaign">P2 实测</a><a href="#overview">50 波对照</a><a href="#samples">历史时间轴</a><a href="#model">旧模型与验证</a><a href="#archive">更早档案</a></div>
+<section id="campaign" aria-labelledby="campaignTitle">
+  <div class="section-head"><div><span class="eyebrow">P2 / CAMPAIGN</span><h2 id="campaignTitle">周目与副本实测</h2></div>
+    <div class="run-filters">
+      <label class="filter">配装 <select id="loadoutFilter"><option value="stage">阶段配装</option><option value="empty">空装</option><option value="high">高阶配装</option></select></label>
+      <label class="filter">职业 <select id="classFilter"><option value="all">全部职业</option><option value="knight">骑士</option><option value="ranger">游侠</option><option value="mage">法师</option></select></label>
+    </div>
+  </div>
+  <div id="campaignStatus" role="status">正在读取 P2 数据…</div>
+  <div id="campaignData" hidden>
+    <div id="runProgress"><i></i></div>
+    <div id="stageGrid" aria-label="选择周目或副本"></div>
+    <p class="subtle" id="stageNote"></p>
+    <div class="section-head"><h3 id="stageTitle"></h3><span id="stageResult"></span></div>
+    <div id="gearCompare" aria-label="同阶段配装对照"></div>
+    <div id="routeChart" hidden>
+      <div class="route-head"><strong id="routeTitle"></strong><span id="routeValue" aria-live="polite"></span></div>
+      <div class="route-scroll"><div id="segments"></div></div>
+      <p class="subtle small" id="routeNote"></p>
+    </div>
+    <div class="table-scroll" tabindex="0"><table id="bossMetrics"></table></div>
+    <p class="subtle small" id="bossNote"></p>
+    <div class="table-scroll" tabindex="0"><table id="runMetrics"></table></div>
+    <details id="method"><summary>采样规则与配装明细</summary><p id="methodText"></p><div id="loadoutText"></div></details>
+    <a id="campaignDownload" class="text-link" download="campaign.json" href="./campaign.json">下载本批数据 JSON ↓</a>
+  </div>
+</section>
+<div class="legacy-label"><strong>历史对照 · 2026 年 11 月</strong><span>旧版 50 波规则，样本和模型独立统计</span></div>
+<section id="live" class="live-section" aria-labelledby="liveTitle"><div class="section-head"><div><span class="eyebrow">ARCHIVE / 50 波进度</span><h2 id="liveTitle">正在同步测试状态</h2></div><span id="liveSignal" class="pill" role="status">读取中</span></div><p id="liveSummary" class="subtle"></p><div id="liveJobs" class="live-jobs"></div><p class="subtle small" id="liveFreshness"></p></section>
+<section id="overview"><div class="section-head"><div><span class="eyebrow">01 / BASELINE</span><h2>50 波基线结论</h2></div><span class="pill" id="batchStatus"></span></div>
 <div class="rules" id="boss-tests"><b>本批规则</b><span>第 15 波起引入精英</span><span>三种首领均 90 秒狂暴</span><span>狂暴伤害 +20%</span><span>首领波小怪正常出现</span></div>
 <div class="class-cards" id="cards"></div><div class="finding" id="finding"></div>
 <div class="pipeline" id="pipeline"></div>
 </section>
-<section id="samples"><div class="section-head"><div><span class="eyebrow">02 / INDIVIDUAL RUNS</span><h2>每一次远征，都保留终点</h2></div><label class="filter">职业 <select id="classFilter"><option value="all">全部职业</option><option value="knight">骑士</option><option value="ranger">游侠</option><option value="mage">法师</option></select></label></div>
+<section id="samples"><div class="section-head"><div><span class="eyebrow">02 / INDIVIDUAL RUNS</span><h2>每一次远征，都保留终点</h2></div></div>
 <p class="subtle">累计游戏内时间，保留首领登场演出、自动跳过清波等待。每条线是一局：实心圆表示完成目标，叉号表示死亡。没有通过的波次不会被算作通关。</p>
 <div class="chartbox"><div id="legend" class="legend"></div><div class="chart-scroll" tabindex="0" role="region" aria-label="逐局时间轴，可横向滚动"><svg id="chart" viewBox="0 0 1040 400" role="img" aria-labelledby="chartTitle chartDesc"><title id="chartTitle">最新基线批次的逐局累计时间</title><desc id="chartDesc">各职业五个种子的累计耗时，完整数据在下方表格。</desc></svg></div><div class="chartfoot"><span>横轴：波次 W1–W50</span><span>纵轴：累计游戏时间 mm:ss</span></div></div>
 <div class="table-scroll"><table><caption id="sampleCaption">基线逐局记录</caption><thead><tr><th>职业 / 种子</th><th>结果</th><th>最后通过</th><th>结束位置</th><th>游戏时间</th><th>击杀 / 精英</th></tr></thead><tbody id="sampleRows"></tbody></table></div><p class="subtle small">死亡波的时间是“存活到死亡”，不是清波时间；不同策略与祝福组合会影响职业间差异。本批使用加速浏览器时钟，不反映真实帧率或墙钟游玩时长。</p>
@@ -39,7 +66,7 @@
 </section>
 <section id="archive"><div class="section-head"><div><span class="eyebrow">04 / PREVIOUS EXPERIMENTS</span><h2>历史保留，结论有边界</h2></div><a href="./archive/" class="text-link">打开完整历史报告 ↗</a></div>
 <div class="history-grid"><article><span class="tag">2026.11.20 · 旧规则</span><h3>四条 1–50 波时间轴</h3><p>骑士、游侠各一次，法师调整策略后两次。不要与本批多种子结果合并统计。</p><div class="history-times" id="historyTimes"></div><a href="./archive/">查看原时间轴 →</a></article><article><span class="tag">2026.11.20 · 纯首领环境</span><h3>18 场首领专项</h3><p>恢复相应祝福、满状态入场、无普通波小怪。18 场均击杀；旧规则为 60／75／90 秒狂暴，未增加狂暴伤害。</p><p>已验证计时冻结、预警与冷却倍率；这些击杀时间不代表当前含小怪的首领波压力。</p><a href="./archive/#boss-tests">查看正常 / 狂暴对照 →</a></article></div>
-<details class="rule-details"><summary>当前首领规则与历史区别</summary><div class="table-scroll"><table><thead><tr><th>首领</th><th>自然狂暴</th><th>狂暴加成</th></tr></thead><tbody><tr><th>食人魔</th><td>90 游戏秒</td><td>伤害 ×1.2，追击移速 ×1.25，出招冷却 ×0.8</td></tr><tr><th>巫妖</th><td>90 游戏秒</td><td>伤害 ×1.2，出招冷却 ×0.7</td></tr><tr><th>黑暗骑士</th><td>90 游戏秒</td><td>伤害 ×1.2，出招冷却 ÷1.3</td></tr></tbody></table></div><p class="subtle small">第 15 波起启用，提前 10 秒预警；暂停与演出期间冻结。半血二阶段独立叠加，保留技能前摇和冲锋速度。冷却缩短不等于整套技能频率同比增加。</p></details>
+<details class="rule-details"><summary>50 波批次首领规则</summary><div class="table-scroll"><table><thead><tr><th>首领</th><th>自然狂暴</th><th>狂暴加成</th></tr></thead><tbody><tr><th>食人魔</th><td>90 游戏秒</td><td>伤害 ×1.2，追击移速 ×1.25，出招冷却 ×0.8</td></tr><tr><th>巫妖</th><td>90 游戏秒</td><td>伤害 ×1.2，出招冷却 ×0.7</td></tr><tr><th>黑暗骑士</th><td>90 游戏秒</td><td>伤害 ×1.2，出招冷却 ÷1.3</td></tr></tbody></table></div><p class="subtle small">第 15 波起启用，提前 10 秒预警；暂停与演出期间冻结。半血二阶段独立叠加，保留技能前摇和冲锋速度。冷却缩短不等于整套技能频率同比增加。</p></details>
 </section>
-<div class="downloads"><span class="eyebrow">OPEN DATA</span><a href="./report.json" download>最新数据快照 JSON ↓</a><a href="./data.json" download>历史波次数据 ↓</a><a href="./boss-data.json" download>历史首领数据 ↓</a></div>
-</main><footer><span>EMBERCROWN ARENA / 实验记录</span><span>数据按批次隔离 · 时间统一标注 · 不自动改正式参数</span></footer></div><script src="/vendor/three.min.js"></script><script src="../models/model-motion.js"></script><script src="../models/model-upgrade.js"></script><script src="../models/equipment.js"></script><script src="./evidence.js"></script><script src="./timeline.js"></script><script src="./game-animation.js"></script><script src="./arena.js"></script></body></html>
+<div class="downloads"><span class="eyebrow">OPEN DATA</span><a href="./report.json" download>50 波快照 JSON ↓</a><a href="./data.json" download>历史波次数据 ↓</a><a href="./boss-data.json" download>历史首领数据 ↓</a></div>
+</main><footer><span>EMBERCROWN ARENA / 实验记录</span><span>数据按批次隔离 · 时间统一标注 · 不自动改正式参数</span></footer></div><script src="/vendor/three.min.js"></script><script src="../models/model-motion.js"></script><script src="../models/model-upgrade.js"></script><script src="../models/equipment.js"></script><script src="./evidence.js"></script><script src="./campaign.js"></script><script src="./timeline.js"></script><script src="./game-animation.js"></script><script src="./arena.js"></script></body></html>

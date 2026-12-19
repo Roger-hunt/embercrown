@@ -145,6 +145,7 @@ body.rot90 #ruinsPanel.roster .ruins-class{min-height:31px;padding:3px 5px;font-
 #ruinsPanel.roster #ruinsDifficulty{gap:10px;letter-spacing:0;flex-wrap:wrap}
 #ruinsDifficulty span{color:#bce6dc;font:normal 12px/1.3 var(--f-body)}
 #ruinsPanel.report button{align-self:center}
+#ruinsPanel.report #ruinsNext{grid-column:1/-1;width:100%}
 @media(min-height:621px){
   #ruinsPanel.report section{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px}
   #ruinsPanel.report :is(h2,small,.ruins-intro,.ruins-loot,.primary){grid-column:1/-1;width:100%}

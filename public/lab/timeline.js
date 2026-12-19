@@ -13,17 +13,17 @@ function drawOverview(){
  $('batchStatus').textContent=`基线 ${done.length} / ${jobs.length||15} 局完成`;
  $('cards').innerHTML=Object.keys(names).map(cls=>{const rows=done.filter(j=>j.cls===cls),wins=rows.filter(j=>j.stopReason==='target'),deaths=rows.filter(j=>j.stopReason==='death').map(j=>'W'+j.wave),t=median(wins.map(j=>j.gameSeconds));return `<article class="class-card" style="--c:${colors[cls]}"><h3>${names[cls]}</h3><div class="metric">${wins.length}<small> / ${rows.length} 局通过 50 波</small></div><p>完成率 ${rows.length?Math.round(wins.length/rows.length*100)+'%':'—'} · 已采样 ${rows.length} / 5</p><p>死亡位置 ${deaths.length?deaths.join('、'):'暂无'}<br>通关时间中位 ${t===null?'—':time(t)} <span class="mono">GAME TIME</span></p></article>`}).join('');
  const evidence=TimelineEvidence.summarize(report);
- $('finding').innerHTML=`<div class="evidence-verdict"><span class="eyebrow">UPDATED / 实测结论</span><strong>基线完成率：${esc(evidence.baselineText)}。</strong><p>${esc(evidence.candidateText)}</p></div><div class="evidence-notes"><p><b>结论边界</b>${esc(evidence.boundary)}</p><p><b>下一步</b>${esc(evidence.next)}</p></div>`;
+ $('finding').innerHTML=`<div class="evidence-verdict"><span class="eyebrow">ARCHIVE / 旧版结论</span><strong>基线完成率：${esc(evidence.baselineText)}。</strong><p>${esc(evidence.candidateText)}</p></div><div class="evidence-notes"><p><b>结论边界</b>${esc(evidence.boundary)}</p><p><b>下一步</b>${esc(evidence.next)}</p></div>`;
  const stages=[['基线采样',report.stages.baseline.status,`${done.length} / ${jobs.length||15} 局`],['校准与扫描',report.model?'complete':'pending',report.model?`${report.scan.length} 个职业参数组合`:'等待基线样本'],['候选加速实跑',report.stages.validation.status,'怪物伤害 −5%'],['正常时钟复测',report.stages['realtime-validation'].status,'独立批次，不混入训练']];
  $('pipeline').innerHTML=stages.map(([name,s,n],i)=>`<div class="step ${s==='complete'?'done':s}"><b>0${i+1} ${name}</b><span>${status(s)} · ${n}</span></div>`).join('');
- if($('arenaBadge'))$('arenaBadge').textContent=`${done.length} 场基线完成 / ${jobs.length||15}`;
+
 }
 function drawSamples(){
  const filter=$('classFilter').value,jobs=base().filter(j=>(filter==='all'||j.cls===filter));
  $('legend').innerHTML=Object.keys(names).filter(c=>filter==='all'||c===filter).map(c=>`<span style="--c:${colors[c]}"><i></i>${names[c]}</span>`).join('')+'<span>● 目标完成　× 死亡</span>';
  $('sampleRows').innerHTML=jobs.map(j=>{const active=j.status==='running'&&j.live;return `<tr data-run="${esc(j.cls+'-'+j.seed)}" tabindex="0" aria-label="${names[j.cls]}种子${j.seed}，${esc(outcome(j))}"><th scope="row"><span style="color:${colors[j.cls]}">${names[j.cls]}</span> / ${j.seed}</th><td class="outcome ${j.stopReason==='death'?'death':j.stopReason==='target'?'kill':'pending'}">${esc(outcome(j))}</td><td>${j.lastCleared===undefined?'—':'W'+j.lastCleared}</td><td>${active?'W'+j.live.wave:j.wave?'W'+Math.min(50,j.wave):'—'}</td><td>${j.gameSeconds?time(j.gameSeconds):active?time(j.live.gameSeconds):'—'}</td><td>${j.kills===undefined?'—':`${j.kills} / ${j.elitesKilled}`}</td></tr>`}).join('');
  const finished=jobs.filter(j=>j.points?.length),max=Math.max(300,Math.ceil(Math.max(0,...finished.map(j=>j.gameSeconds))/300)*300),x=w=>65+w/50*930,y=s=>340-s/max*295;
- let svg='<title id="chartTitle">最新基线批次的逐局累计时间</title><desc id="chartDesc">圆点表示完成50波，叉号表示死亡；可点击下方逐局记录强调某条轨迹。</desc>';
+ let svg='<title id="chartTitle">旧版 50 波逐局累计时间</title><desc id="chartDesc">圆点表示完成50波，叉号表示死亡；可点击下方逐局记录强调某条轨迹。</desc>';
  for(let v=0;v<=max;v+=max>1800?600:300)svg+=`<line x1="65" x2="995" y1="${y(v)}" y2="${y(v)}" stroke="#374039"/><text x="53" y="${y(v)+4}" text-anchor="end">${time(v)}</text>`;
  for(let w=0;w<=50;w+=5)svg+=`<text x="${x(w)}" y="367" text-anchor="middle">W${w}</text>`;
  for(const j of finished){const key=j.cls+'-'+j.seed,opacity=(focus&&focus!==key)?0.16:0.8,points=j.points.filter(p=>p.wave<=50),last=points[points.length-1],dashes=['','7 4','2 4','10 3 2 3','4 3'][((j.seed||1)-1)%5];
@@ -72,7 +72,37 @@ function drawLive(){
  }).join('');
  $('liveFreshness').textContent='快照生成：'+new Date(report.generatedAt).toLocaleString('zh-CN',{timeZone:'UTC',hour12:false})+' UTC'+(report.dataSource==='snapshot'?'。当前为备用快照，无法确认实时进度。':stale?'。快照已停止更新，请稍后重试；上方不是当前实时状态。':'。网站后台直接读取独立测试进程的报告，不影响正在玩的游戏。');
 }
-async function refresh(){if(busy)return;busy=true;$('refresh').disabled=true;try{let r;try{const res=await fetch('./status',{cache:'no-store',signal:AbortSignal.timeout(6000)});if(!res.ok)throw Error('status unavailable');r=await res.json();}catch(e){const res=await fetch('./report.json',{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);r=await res.json();r.dataSource='snapshot';}if(r.schemaVersion!==1||!r.stages?.baseline)throw Error('Invalid report');report=r;window.timelineLatestReport=r;window.dispatchEvent(new CustomEvent('timeline-report',{detail:r}));drawOverview();drawSamples();drawModel();drawValidation();drawLive();$('content').hidden=false;$('error').hidden=true;const age=(Date.now()-Date.parse(r.generatedAt))/1000,active=Object.values(r.stages).some(s=>s.status==='running');$('updated').textContent=(r.dataSource==='backend-files'?'后台直连 · ':'备用静态快照 · ')+new Date(r.generatedAt).toLocaleString('zh-CN',{timeZone:'UTC',hour12:false})+' UTC'+(active?(age>90?' · 快照较旧':' · 每 10 秒读取'):' · 实验快照');}catch(e){$('error').hidden=false;$('updated').textContent='读取失败，保留上次成功数据';}finally{busy=false;$('refresh').disabled=false;}}
+async function loadJson(path){
+ const response=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(6000)});
+ if(!response.ok)throw Error('HTTP '+response.status);
+ return response.json();
+}
+async function refresh(){
+ if(busy)return;
+ busy=true;$('refresh').disabled=true;
+ try{
+   let r;
+   try{r=await loadJson('./status');}
+   catch{r=await loadJson('./report.json');r.dataSource='snapshot';}
+   if(r.schemaVersion!==1||!r.stages?.baseline)throw Error('Invalid report');
+   const backup=!r.campaign;
+   if(backup)r.campaign=await loadJson('./campaign.json').catch(()=>null);
+   if(!r.stages.baseline.jobs.length&&r.dataSource==='backend-files'){
+     const history=await loadJson('./report.json').catch(()=>null);
+     if(history?.stages?.baseline)r={...history,dataSource:'snapshot',campaign:r.campaign};
+   }
+   report=r;
+   window.timelineLatestReport=r;
+   window.dispatchEvent(new CustomEvent('timeline-report',{detail:r}));
+   drawOverview();drawSamples();drawModel();drawValidation();drawLive();
+   CampaignLab.update(r.campaign);
+   $('content').hidden=false;$('error').hidden=true;
+   const when=new Date(r.campaign?.updated||r.generatedAt).toLocaleString('zh-CN',{timeZone:'UTC',hour12:false});
+   $('updated').textContent=(backup?'备用静态快照 · ':'后台直连 · ')+when+' UTC'+(r.campaign?.status==='running'?' · 每 10 秒同步':'');
+ }catch(e){
+   $('error').hidden=false;$('updated').textContent='读取失败，保留上次成功数据';
+ }finally{busy=false;$('refresh').disabled=false;}
+}
 $('refresh').addEventListener('click',refresh);$('retry').addEventListener('click',refresh);
 $('classFilter').addEventListener('change',()=>{focus='';if(report)drawSamples();window.dispatchEvent(new CustomEvent('timeline-class',{detail:$('classFilter').value}));});
 $('sampleRows').addEventListener('click',e=>{const row=e.target.closest('[data-run]');if(row){focus=focus===row.dataset.run?'':row.dataset.run;drawSamples();}});

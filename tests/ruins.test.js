@@ -23,7 +23,7 @@ main(async()=>{
     page.setDefaultTimeout(45000);
     await page.fill('#inPass',PASS);await page.click('#btnGate');await page.waitForSelector('#ruinsStart');
     assert.ok(page.url().endsWith('/pve/?class=mage'));
-    const spoken=await page.evaluate(()=>Object.entries(MoonStory.lines).filter(([,pair])=>pair[1].includes('  ·  ')).map(([key])=>key));
+    const spoken=await page.evaluate(()=>Object.entries(MoonStory.lines).filter(([key,pair])=>key!=='lessonSong'&&/^[^：:]+?\s*[：:]\s*/.test(pair[1])).map(([key])=>key));
     for(const id of spoken){
       const seconds=await page.evaluate(id=>checkVoice(id),id);
       assert.ok(seconds>0.5&&seconds<(id==='song'?3.5:4),id+' duration '+seconds);
@@ -35,7 +35,7 @@ main(async()=>{
         const b=document.querySelector('.say-bub.ruins-speech'),row=document.querySelector('#feed .fd.boss:last-child');
         const ent=speechActor(),quote=b?.textContent;
         return [document.querySelectorAll('.say-bub').length,ent?.kind||ent?.id,
-          MoonStory.lines[id].includes(row?.querySelector('b')?.textContent+'  ·  '+quote),
+          MoonStory.lines[id].some(text=>{const m=text.match(/^([^：:]+?)\s*[：:]\s*([\s\S]*)$/);return m&&m[1]===row?.querySelector('b')?.textContent&&m[2]===quote;}),
           row?.textContent.includes(quote),document.querySelector('#ruinsCue').textContent.includes(quote)];
       },id);
       assert.deepEqual(info,[1,actor,true,true,false],id);
@@ -201,7 +201,7 @@ main(async()=>{
     await exit('grove');await check('grove');
     for(let i=0;i<3;i++){await page.evaluate(i=>move(state().stones[i]),i);await page.waitForFunction(i=>state().puzzle>i,i);}
     await speech('iwen');
-    await exit('hall');await exit('lesson');await speech('song');
+    await exit('hall');await exit('lesson');await speech('lessonSong');
     await act(()=>{move(state().song.safe[0]);state().song.left=0;});
     await exit('tower');await enter();
     await page.waitForFunction(()=>Math.hypot(a.game.boss.x,a.game.boss.z+2)>.25);
@@ -258,7 +258,7 @@ main(async()=>{
       return [r.drain.dur,ready.every(e=>a.game.enemies.includes(e)&&e.root.parent&&e.bar.g.parent),
         ready.slice(1).every(e=>e.pin===ready[0])];
     }),[10,true,true],'First pulse activates the prepared pin and guards');
-    await speech('pin');
+    await speech('well','seraya');
     for(const phase of [2,3]){
       await act(()=>{slay(a.game.boss);slay(a.game.boss);});
       assert.equal(await page.evaluate(()=>a.game.boss.immune),true);

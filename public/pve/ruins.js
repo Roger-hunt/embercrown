@@ -82,7 +82,7 @@ window.MoonRuins = function (h) {
     if(g.cycle===3||g.cycle==null)return '';
     return wave===10?t('再清 5 波获得','5 more waves for the ')+tierName(g.cycle)+t('副本钥匙',' dungeon key'):'';
   }
-  const rooms={gate:['落叶城门','Fallen Gate'],court:['白枝卫庭','Whitebough Court'],hall:['沉星回廊','Starfall Hall'],
+  const rooms={gate:['落叶城门','Fallen Gate'],court:['白枝庭院','Whitebough Court'],hall:['沉星回廊','Starfall Hall'],
     west:['西庭','West Court'],east:['东庭','East Court'],grove:['无名碑林','Nameless Grove'],tower:['无声钟楼','Silent Belfry'],
     stairs:['树心阶梯','Heartwood Steps'],well:['倒悬月井','Inverted Moonwell']};
   const next={gate:'court',court:'hall',east:'hall',west:'hall',tower:'stairs',stairs:'well'};
@@ -259,7 +259,7 @@ window.MoonRuins = function (h) {
     add(card,'p',squad.map(k=>t(...jobs[k])).join('   /   ')).className='ruins-team';
     add(card,'p',selection==='knight'?
       t('你负责拉怪。破釜沉舟同时嘲讽 7 米内的敌人。','You are the tank. Last Stand also taunts enemies within 7 m.'):
-      t('等洛铎拉稳首领，和泠纱站在首领背后，避开顺劈。','Let Lodor turn the boss away. Stand with Lingsha behind it to avoid cleaves.')).className='ruins-tactics';
+      t('等洛铎拉稳首领，和泠纱站在首领背后，避开攻击。','Let Lodor turn the boss away. Stand with Lingsha behind it to avoid attacks.')).className='ruins-tactics';
     const j=path(c);
     const picker=button('ruinsDifficulty',t('难度 · ','Difficulty · ')+tierName(difficulty)+'  ›',chooseTier);
     picker.classList.add('ruins-difficulty');
@@ -357,9 +357,9 @@ window.MoonRuins = function (h) {
     for(const id of ids)h.prepareVoice(voice(id));
   }
   function warmWell(){
-    warm('well','pin','twins','last','song');
+    warm('well','twins','last');
     // Resolve the Chinese font subsets before the first speech bubble is painted.
-    h.prepareSpeech(['well','pin','twins','last','song'].map(line).join(' ')+t(...journal.seraya.title)+t(...journal.seraya.epithet));
+    h.prepareSpeech(['well','twins','last'].map(line).join(' ')+t(...journal.seraya.title)+t(...journal.seraya.epithet));
   }
   function cue(text){
     if(r.recent[text]>r.time)return;
@@ -367,13 +367,14 @@ window.MoonRuins = function (h) {
   }
   // Bind to actors by script ID, independently of the displayed language.
   const bossLines={court:'captain',rise:'captain',well:'seraya',twins:'seraya'};
-  function speak(id){
+  function speak(id,voiceId=id){
     if(r.recent[id]>r.time)return;
     r.recent[id]=r.time+5;
     const kind=bossLines[id];
     const speaker=kind?g.enemies.find(e=>e.kind===kind):r.party.find(n=>n.id==='priest');
-    const [name,quote]=line(id).split('  ·  ');
-    h.characterYell(speaker,name,quote,voice(id),!kind);
+    const match=line(id).match(/^([^：:]+?)\s*[：:]\s*([\s\S]*)$/);
+    const [name,quote]=match?[match[1],match[2]]:['',line(id)];
+    h.characterYell(speaker,name,quote,voice(voiceId),!kind);
   }
   function doors(){
     const d=r.done,R=r.radius-2;r.doors=[];
@@ -408,9 +409,9 @@ window.MoonRuins = function (h) {
     });
     // Warm the next cues while exploring, without loading the dungeon in arena matches.
     if(room==='gate')warm('pin','court');
-    if(room==='court')warm('pin','rise','courtClear','hall');
+    if(room==='court')warm('rise','courtClear','hall');
     if(room==='hall')warm('iwen','whole','song','tower');
-    if(room==='tower')warm('song','towerClear','stairs');
+    if(room==='tower')warm('towerClear','stairs');
     if(room==='stairs'||room==='well'){
       warmWell();
       if(room==='well')warm('farewell',r.done.grove?'named':'unnamed');
@@ -545,7 +546,7 @@ window.MoonRuins = function (h) {
     if(bossLines[r.room])speak(r.room);
     if(['west','east','stairs'].includes(r.room)){
       spawn('stalker',r.room==='east'?-6:6,3);
-      cue(line('stalker'));
+      if(!r.done.west&&!r.done.east)cue(line('stalker'));
     }
   }
   function reinforce(positions,kinds,summon=true){
@@ -556,7 +557,8 @@ window.MoonRuins = function (h) {
     // A pair of crystals shares one pulse. Breaking both cancels it, even on the last frame.
     const dur=pins().length>1?14:10;
     r.drain={left:dur,dur,percent:25};
-    speak(r.room==='well'&&g.boss?.phase===2?'twins':'pin');
+    if(r.room==='well'&&g.boss?.phase===2)speak('twins');
+    else if(!r.done.gate)speak('pin');
     tone(185,.7,'triangle',.11,640);
   }
   function priority(actor){
@@ -597,7 +599,7 @@ window.MoonRuins = function (h) {
       const boss=g.boss;
       if(!pins().length){
         r.drain=null;
-        cue(line('broken'));
+        if(!r.done.gate)cue(line('broken'));
       }
       if(boss&&!pins().length&&(boss.kind==='captain'||boss.phase===2)){
         boss.stagger=boss.phase===2?5:4;boss.warn=null;boss.windK=0;
@@ -1002,7 +1004,7 @@ window.MoonRuins = function (h) {
     r.pools=[];r.flower=null;r.song={kind:'song',safe,dur,left:dur,lesson,notes:0,percent:65+5*r.difficulty};
     for(const e of g.enemies){e.warn=null;e.windK=0;}
     for(const shot of g.projectiles)if(shot.team===1)shot.life=0;
-    speak('song');
+    if(lesson)speak('lessonSong','song');
     return dur-duration;
   }
   function songTick(dt){
@@ -1104,7 +1106,7 @@ window.MoonRuins = function (h) {
     g.state='ruinsFailed';h.clearInputs();
     const cause={
       song:['挽歌 · 长钟前站进亮纹','Elegy · Reach a lit glyph before the toll'],
-      pin:['吸魂 · 优先击碎紫晶魂钉','Soul drain · Break the violet crystals first'],
+      pin:['魂钉汲取 · 优先击碎紫晶魂钉','Vitality drain · Break the violet crystals first'],
       bloom:['葬花 · 被点名后到外圈放黑水','Bloom · Take the mark to the rim'],
       flower:['黑水 · 落地后立即离开水面','Black water · Step out as soon as it forms'],
       echo:['残响 · 离开脚下的黑水','Echo · Leave the black water']
@@ -1252,7 +1254,7 @@ window.MoonRuins = function (h) {
       if(m&&m.left<=2)d.left=Math.max(d.left,m.left+2);
       if(d.left<=0){
         for(const n of living())hit(n,n.maxHp*d.percent/100,{kind:'pin'},true);
-        cue(t('魂钉吸魂 · 全队失血 ','Soul drain · Party lost ')+d.percent+'%');
+        cue(t('魂钉汲取 · 全队失血 ','Vitality drain · Party lost ')+d.percent+'%');
         tone(186,.75,'triangle',.14,54);
         d.percent=Math.min(45,d.percent+10);d.dur=d.left=8;
       }
@@ -1280,7 +1282,7 @@ window.MoonRuins = function (h) {
       if((b.left-=dt)>0){r.bones.push(b);continue;}
       const foe=spawn(b.kind,b.x,b.z,null,true);
       if(foe){foe.revived=true;foe.hp=foe.maxHp*.5;}
-      if(r.room==='court')speak('rise');
+      if(r.room==='court'&&!r.recent.rise)speak('rise');
     }
     if(r.room==='gate'&&!r.second&&!g.enemies.length){
       r.second=true;reinforce([0],['guard','guard'],false);for(const x of [-5,5])spawn('archer',x,-7);

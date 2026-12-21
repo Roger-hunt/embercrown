@@ -23,7 +23,7 @@ main(async()=>{
           const gl=renderer.getContext(),upload=gl.bufferData.bind(gl);
           let uploads=0;
           gl.bufferData=(...args)=>{uploads++;return upload(...args);};
-          window.readyVoice=id=>!!voiceBuf['assets/voice/en/'+id+'.mp3'];
+          window.readyVoice=id=>!!voiceBuf[MoonStory.voice(id)];
           window.runFrame=async()=>{
             await new Promise(requestAnimationFrame);
             uploads=0;
@@ -36,7 +36,7 @@ main(async()=>{
         `)
     });
     let requests=0;
-    await page.route('**/voice/en/well.mp3',async route=>{requests++;await delayed;await route.continue();});
+    await page.route(url=>url.pathname.endsWith('/voice/en/well.mp3'),async route=>{requests++;await delayed;await route.continue();});
     await page.fill('#inPass',PASS);await page.click('#btnGate');await page.click('#ruinsStart');
     const uploads=await page.evaluate(async()=>{
       window.manual=true;
@@ -65,7 +65,7 @@ main(async()=>{
     release();
     await page.waitForFunction(()=>readyVoice('well'));
     assert.equal(requests,1,'no second media request while decoding');
-    assert.equal(await page.evaluate(()=>played.some(src=>src.endsWith('/well.mp3'))),false,'late line cannot interrupt twins');
+    assert.equal(await page.evaluate(()=>played.includes(MoonStory.voice('well'))),false,'late line cannot interrupt twins');
     assert.deepEqual(errors,[]);
     // Small shared UI / FX primitives can still appear, never a full rig.
     for(const [event,n] of Object.entries(uploads))assert.ok(n<=18,event+' uploaded '+n+' buffers');

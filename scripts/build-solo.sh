@@ -144,7 +144,14 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     archive.getinfo(root + 'favicon.ico')
     archive.getinfo(root + 'greta_yell.mp3')
     script = archive.read(root + 'pve/ruins-story.js').decode('utf-8')
-    for key in re.findall(r'^\s*(\w+):\[.*?  ·  ', script, re.M):
+    # Only character lines have a speaker prefix. lessonSong uses song.mp3.
+    keys = set(re.findall(r"^\s*(\w+):\['[^'：:]+[：:]", script, re.M))
+    if not keys:
+        raise SystemExit('未找到副本配音台词')
+    if 'lessonSong' in keys:
+        keys.remove('lessonSong')
+        keys.add('song')
+    for key in keys:
         archive.getinfo(root + 'assets/voice/en/' + key + '.mp3')
     bad = archive.testzip()
     if bad is not None:

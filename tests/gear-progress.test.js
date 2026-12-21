@@ -61,18 +61,18 @@ main(async()=>{
       await reloadToMenu(page);
       await page.click('#btnContinue');
     };
-    const best=()=>page.evaluate(()=>Number(localStorage.getItem('embercrown-best-cleared')));
-    for(const [cls,wave,previous] of [['knight',10,0],['ranger',20,10],['mage',30,20]]) {
+    const best=()=>page.evaluate(()=>GearStash.load().profiles[__arena.player.def.id]?.best||0);
+    for(const [cls,wave,previous] of [['knight',10,0],['ranger',20,0],['mage',30,0]]) {
       if(cls!=='knight') {
         await page.keyboard.press('Escape');await page.click('#btnQuit');
         await page.click('#hero-'+cls);await page.click('#btnStart');await page.click('#boon-0');
       }
-      assert.equal(await best(),previous,'changing class preserves the best clear');
+      assert.equal(await best(),previous,'each class starts independently');
       await page.evaluate(n=>{
         const a=__arena;a.startWave(n);a.player.dead=true;a.game.phase='fight';a.game.spawnQ.length=0;
         progressTest.updateWave(0);progressTest.showOver();
       },wave);
-      assert.equal(await best(),previous);assert.equal(await page.evaluate(()=>Number(localStorage['embercrown-best'])),wave);
+      assert.equal(await best(),previous);assert.equal(await page.evaluate(()=>Number(localStorage['embercrown-best-'+__arena.player.def.id])),wave);
       await page.click('#btnRetry');await page.click('#boon-0');
       await page.evaluate(n=>{
         const a=__arena;a.startWave(n);a.game.phase='fight';a.game.spawnQ.length=0;progressTest.updateWave(0);
@@ -88,7 +88,8 @@ main(async()=>{
       const a=__arena;a.startWave(1);a.game.phase='fight';a.game.spawnQ.length=0;progressTest.updateWave(0);
     });
     assert.equal(await page.evaluate(()=>__arena.game.phase),'cleared');
-    assert.equal(await best(),30,'clearing a lower wave cannot reduce the shared record');
-    assert.deepEqual(errors,[]);console.log('PASS shared waves 10/20/30 across classes, defeat, clear, reload, one blessing and automatic resume');
+    assert.equal(await best(),30,'clearing a lower wave cannot reduce the class record');
+    assert.deepEqual(await page.evaluate(()=>['knight','ranger','mage'].map(cls=>GearStash.load().profiles[cls].best)),[10,20,30]);
+    assert.deepEqual(errors,[]);console.log('PASS independent waves 10/20/30 across classes, defeat, clear, reload, one blessing and automatic resume');
   } finally {if(browser) await browser.close();await server.stop();}
 });

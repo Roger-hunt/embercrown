@@ -13,7 +13,7 @@ main(async()=>{
         window.speechActor=()=>sayBubbles[0]?.ent;
         window.hasDialogue=()=>!!cancelDialogue;
         window.checkVoice=async id=>{
-          const src='assets/voice/en/'+id+'.mp3';
+          const src=MoonStory.voice(id);
           const response=await fetch(src);
           if(!response.ok)throw Error('Missing '+src);
           const b=await AC.decodeAudioData(await response.arrayBuffer());
@@ -23,13 +23,14 @@ main(async()=>{
     page.setDefaultTimeout(45000);
     await page.fill('#inPass',PASS);await page.click('#btnGate');await page.waitForSelector('#ruinsStart');
     assert.ok(page.url().endsWith('/pve/?class=mage'));
-    const spoken=await page.evaluate(()=>Object.entries(MoonStory.lines).filter(([key,pair])=>key!=='lessonSong'&&/^[^：:]+?\s*[：:]\s*/.test(pair[1])).map(([key])=>key));
-    for(const id of spoken){
+    const spoken=await page.evaluate(()=>Object.entries(MoonStory.lines).filter(([key,pair])=>key!=='lessonSong'&&/^[^：:]+?\s*[：:]\s*/.test(pair[1])).map(([key])=>[key,MoonStory.voiceSeconds[key]||4]));
+    assert.equal(spoken.length,18);
+    for(const [id,limit] of spoken){
       const seconds=await page.evaluate(id=>checkVoice(id),id);
-      assert.ok(seconds>0.5&&seconds<(id==='song'?3.5:4),id+' duration '+seconds);
+      assert.ok(seconds>0.5&&seconds<limit,id+' duration '+seconds);
     }
-    const embers=()=>page.evaluate(()=>GearStash.embers());
-    const dialogue=()=>page.evaluate(()=>hasDialogue()?window.lastDialogue:null);
+    const embers=()=>page.evaluate(()=>GearStash.embers('mage'));
+    const dialogue=()=>page.evaluate(()=>hasDialogue()?window.lastDialogue.split('?')[0]:null);
     async function speech(id,actor='priest'){
       const info=await page.evaluate(id=>{
         const b=document.querySelector('.say-bub.ruins-speech'),row=document.querySelector('#feed .fd.boss:last-child');
@@ -173,7 +174,13 @@ main(async()=>{
     }));
     await act(()=>slay(a.game.enemies.find(e=>e.kind==='pin')));
     await act(()=>{a.game.boss.stagger=0;});assert.equal(await page.evaluate(()=>a.game.boss.threshold),2);
-    await wipe();await page.waitForSelector('#boon-0');
+    await wipe();
+    assert.equal(await page.evaluate(()=>a.game.state),'bossFall');
+    assert.equal(await dialogue(),'assets/voice/en/courtClear.mp3');
+    assert.match(await page.textContent('#ruinsCue'),/点名|Roll call/);
+    assert.ok(await page.isHidden('#upgrade'));
+    await page.keyboard.press('1');
+    await page.waitForSelector('#boon-0');
     assert.equal(await page.locator('.say-bub,#feed .fd.boss').count(),0);
     assert.equal(await embers(),4);
     assert.match(await page.textContent('#upSub'),/余烬碎片 \+4|Embers \+4/);
@@ -202,6 +209,7 @@ main(async()=>{
     for(let i=0;i<3;i++){await page.evaluate(i=>move(state().stones[i]),i);await page.waitForFunction(i=>state().puzzle>i,i);}
     await speech('iwen');
     await exit('hall');await exit('lesson');await speech('lessonSong');
+    assert.equal(await dialogue(),'assets/voice/en/song.mp3');
     await act(()=>{move(state().song.safe[0]);state().song.left=0;});
     await exit('tower');await enter();
     await page.waitForFunction(()=>Math.hypot(a.game.boss.x,a.game.boss.z+2)>.25);

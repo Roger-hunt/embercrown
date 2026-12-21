@@ -1,7 +1,7 @@
 'use strict';
 window.MoonRuins = function (h) {
   const {game:g,ctl,$,t,BOONS,CLASSES,scene,show,tone}=h;
-  const {lines,journal}=window.MoonStory;
+  const {lines,journal,voice,voiceSeconds}=window.MoonStory;
   const line=id=>t(...lines[id]);
   const makeModel=window.MoonModels(h);
   const companion=id=>id==='priest'?makeModel(id):h.makeRig(id,false);
@@ -20,19 +20,16 @@ window.MoonRuins = function (h) {
   const keyName=i=>tierName(GearStash.keyTier(i))+t('钥匙',' key');
   const keyCount=(j,i)=>j.keys[GearStash.keyTier(i)];
   const retryText=n=>t('剩余重试 '+n+' 次',n+' retries left');
-  let difficulty=0,selectedCycle=null;
-  function clearedWave(){
-    const n=read('embercrown-best-cleared');
-    return Number.isSafeInteger(n)&&n>0?n:0;
-  }
-  const passed=(c,i)=>Object.keys(CLASSES).some(cls=>Number.isFinite(c.records[i]?.[cls])&&c.records[i][cls]>0);
-  // Pre-cycle characters keep every difficulty they had already opened.
-  function path(c=collection()){
-    const j=GearStash.journey();
-    const highest=passed(c,2)||passed(c,3)?3:passed(c,1)?2:passed(c,0)?1:0;
-    // Difficulty unlocks are permanent. Starting a new expedition also requires a key.
+  let difficulty=0;
+  const selectedCycles={};
+  const passed=(c,i,cls)=>Number.isFinite(c.records[i]?.[cls])&&c.records[i][cls]>0;
+  // The party picker can preview a different class from the main menu.
+  function path(cls=h.cls,c=collection(cls)){
+    const j=GearStash.journey(cls);
+    const completed=passed(c,2,cls)||passed(c,3,cls)?3:passed(c,1,cls)?2:passed(c,0,cls)?1:0;
+    const highest=Math.max(completed,j.legacyCycle||0);
     const open=i=>i<=j.legacyTier||i<highest||(i===highest&&(i===3||j.waves[i]>=15));
-    return {...j,highest,open,cycle:Math.min(selectedCycle??highest,highest)};
+    return {...j,highest,open,cycle:Math.min(selectedCycles[cls]??highest,highest)};
   }
   function objective(i,j,cls){
     if(i===3)return t('个人最佳 · ','Best · ')+(j.endless[cls]||0)+t(' 波',' waves');
@@ -65,7 +62,7 @@ window.MoonRuins = function (h) {
     const list=add(card,'div','');list.className='ruinsTiers';
     function close(){show('ruinsPanel',false);$('menu').inert=false;syncPath();$('cycleButton').focus();}
     cycles.forEach((_,i)=>{
-      const btn=button('cycle-'+i,'',()=>{selectedCycle=i;close();},list);
+      const btn=button('cycle-'+i,'',()=>{selectedCycles[h.cls]=i;close();},list);
       btn.classList.add('ruins-tier');btn.disabled=i>j.highest;btn.setAttribute('aria-pressed',i===j.cycle);
       add(btn,'b',cycleName(i));
       add(btn,'span',btn.disabled?t('通关','Beat ')+tierName(i-1)+t('副本',' Moonfall'):objective(i,j,h.cls));
@@ -123,32 +120,46 @@ window.MoonRuins = function (h) {
   function read(key){
     try{return JSON.parse(localStorage.getItem(key));}catch{return {broken:true};}
   }
-  function collection(){
+  function collection(cls=h.cls){
     let c=read(COLLECTION);
     if(c?.v!==1||!c.best||typeof c.best!=='object')c={v:1,best:{}};
     if(!Array.isArray(c.records))c.records=[c.best];
-    const last=c.last;
-    if(last&&(!Object.hasOwn(CLASSES,last.cls)||!last.stats||!Number.isFinite(last.time)||!validTier(last.difficulty)))delete c.last;
+    // Keep the most recent report at the v1 location, and retain the other
+    // classes' replays when writing a new clear.
+    const reports=c.reports||{};
+    if(c.last&&Object.hasOwn(CLASSES,c.last.cls))reports[c.last.cls]=c.last;
+    const last=reports[cls];c.last=last;
+    delete reports[cls];c.reports=reports;
+    if(last&&(last.cls!==cls||!last.stats||!Number.isFinite(last.time)||!validTier(last.difficulty)))delete c.last;
     return c;
   }
   function validTier(i){return i===undefined||Number.isInteger(i)&&i>=0&&i<tiers.length;}
-  function migrate(solo,claims){
-    // A completed wave receipt is evidence even after its checkpoint is gone.
-    // The old "best" field also counts waves reached on defeat, so never use it here.
-    let best=clearedWave();
-    if(solo?.cleared===true&&Number.isSafeInteger(solo.wave))best=Math.max(best,solo.wave);
-    for(const wave of Object.values(claims))if(Number.isSafeInteger(wave))best=Math.max(best,wave);
-    if(best>clearedWave())localStorage.setItem('embercrown-best-cleared',best);
-    const old=GearStash.checkpoint('ruins');
-    if(valid(old))GearStash.migrate('ruins',old);
-    const c=collection();
-    const legacy=best>0||valid(old)||(solo&&solo.cycle==null)||c.last||Object.keys(c.best).length;
-    if(legacy){
-      const tier=best>=30&&passed(c,2)?3:best>=20&&passed(c,1)?2:best>=10?1:0;
-      GearStash.migrateJourney(best,Math.max(tier,valid(old)?old.difficulty||0:0));
+  function migrate(){
+    const db=GearStash.load();
+    const active=h.loadSoloState(null)?.cls||GearStash.checkpoint('ruins')?.cls;
+    const query=new URLSearchParams(location.search).get('class');
+    const owner=Object.keys(db.profiles)[0]||active||read(COLLECTION)?.last?.cls||(standalone&&Object.hasOwn(CLASSES,query)?query:h.cls);
+    // Only pre-journey saves used the global clear counter. Never turn it
+    // into keys again after a player has spent them or switched classes.
+    const oldBest=read('embercrown-best-cleared');
+    const legacy=!Object.values(db.profiles).some(p=>p.journey);
+    for(const cls of Object.keys(CLASSES)){
+      const solo=h.loadSoloState(cls),old=GearStash.checkpoint('ruins',cls);
+      GearStash.migrate('solo',solo);
+      if(valid(old))GearStash.migrate('ruins',old);
+      const c=collection(cls);
+      if(legacy){
+        let best=db.profiles[cls]?.best||0;
+        if(cls===owner&&Number.isSafeInteger(oldBest))best=Math.max(best,oldBest);
+        if(solo?.cleared&&Number.isSafeInteger(solo.wave))best=Math.max(best,solo.wave);
+        if(best>0||valid(old)||(solo&&solo.cycle==null)||c.last||c.best[cls]){
+          const tier=best>=30&&passed(c,2,cls)?3:best>=20&&passed(c,1,cls)?2:best>=10?1:0;
+          GearStash.migrateJourney(cls,best,Math.max(tier,valid(old)?old.difficulty||0:0));
+        }
+      }
+      if(c.last&&!c.last.reward)GearStash.finishRuins(c);
     }
-    if(c.last&&!c.last.reward)GearStash.finishRuins(c);
-    GearStash.migrateStyles(c.records);
+    GearStash.migrateStyles(collection().records);
   }
   function valid(d){
     return d?.v===1&&(d.retries===undefined||Number.isInteger(d.retries)&&d.retries>=0&&d.retries<=RETRIES)&&validTier(d.difficulty)&&Object.hasOwn(CLASSES,d.cls)&&Object.hasOwn(rooms,d.room)&&d.done&&typeof d.done==='object'&&
@@ -185,7 +196,7 @@ window.MoonRuins = function (h) {
   }
   function back(){if(standalone){location.href='index.html';return;}if(r)leave();else{film=null;stage.leave();}h.restoreMenu();show('ruinsPanel',false);show('menu',true);$('menu').inert=false;$('btnRuins').focus();}
   function chooseTier(){
-    const c=collection(),j=path(c);
+    const c=collection(selection),j=path(selection,c);
     dialog(t('选择难度','Difficulty'),cycleName(j.highest)+'  /  '+label(selection));
     const list=add(card,'div','');list.className='ruinsTiers';
     tiers.forEach(({hp,damage},i)=>{
@@ -231,7 +242,7 @@ window.MoonRuins = function (h) {
     page('gate');tabs.get('gate').focus({preventScroll:true});
   }
   function lobby(){
-    const old=GearStash.checkpoint('ruins',selection),c=collection(),resume=valid(old)&&old.seed!==c.last?.seed;
+    const old=GearStash.checkpoint('ruins',selection),c=collection(selection),resume=valid(old)&&old.seed!==c.last?.seed;
     warm('gate');
     if(resume){
       if(old.room==='well'||old.room==='stairs')warmWell();
@@ -248,7 +259,7 @@ window.MoonRuins = function (h) {
     button('ruinsJournal',t('遗迹手册','Field journal'),openJournal,top);
     const row=add(card,'div','');row.className='ruinsClasses';
     for(const cls of Object.keys(CLASSES)){
-      const btn=button('ruins-'+cls,label(cls),()=>{selection=cls;lobby();$('ruins-'+cls).focus();},row);
+      const btn=button('ruins-'+cls,label(cls),()=>{selectParty(cls);lobby();$('ruins-'+cls).focus();},row);
       btn.classList.add('hero-row','ruins-class');
       btn.insertAdjacentHTML('afterbegin',h.runeIcon(CLASSES[cls].rune));
       if(valid(GearStash.checkpoint('ruins',cls))){
@@ -260,7 +271,7 @@ window.MoonRuins = function (h) {
     add(card,'p',selection==='knight'?
       t('你负责拉怪。破釜沉舟同时嘲讽 7 米内的敌人。','You are the tank. Last Stand also taunts enemies within 7 m.'):
       t('等洛铎拉稳首领，和泠纱站在首领背后，避开攻击。','Let Lodor turn the boss away. Stand with Lingsha behind it to avoid attacks.')).className='ruins-tactics';
-    const j=path(c);
+    const j=path(selection,c);
     const picker=button('ruinsDifficulty',t('难度 · ','Difficulty · ')+tierName(difficulty)+'  ›',chooseTier);
     picker.classList.add('ruins-difficulty');
     const count=keyCount(j,difficulty),unlocked=j.open(difficulty);
@@ -296,26 +307,27 @@ window.MoonRuins = function (h) {
     }
   }
   const standalone=document.documentElement.classList.contains('pve');
-  function openLobby(preferred){
-    const j=path();
+  function selectParty(cls,preferred){
+    selection=cls;dawn=false;
+    const j=path(cls);
     difficulty=preferred??pendingDungeon(j)??Math.max(0,bestOpenTier(j));
-    selection=h.cls;h.openDungeon();lobby();
+  }
+  function openLobby(preferred){
+    selectParty(h.cls,preferred);h.openDungeon();lobby();
   }
   $('btnRuins').onclick=()=>openLobby();
   function ready(){
     if(!standalone||!h.ready||g.state!=='login')return;
     document.title=t('眠月遗迹 · 烬冠竞技场','Moonfall Ruins · Embercrown');
     const cls=new URLSearchParams(location.search).get('class');
-    selection=Object.hasOwn(CLASSES,cls)?cls:GearStash.checkpoint('ruins')?.cls||h.cls;
-    const j=path();
-    difficulty=pendingDungeon(j)??Math.max(0,bestOpenTier(j));
+    selectParty(Object.hasOwn(CLASSES,cls)?cls:GearStash.checkpoint('ruins')?.cls||h.cls);
     h.openDungeon();lobby();
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&r&&g.state==='playing')h.togglePause();});
   function start(data){
     h.enter();$('menu').inert=false;
     if(!data){
-      const j=path();
+      const j=path(selection);
       if(!j.open(difficulty)||!keyCount(j,difficulty))return lobby();
     }
     const run=data||{cls:selection,dawn,difficulty,runId:RunGear.newId(),seed:crypto.getRandomValues(new Uint32Array(1))[0],room:'gate',time:0,boons:[],done:{},puzzle:0,
@@ -352,7 +364,6 @@ window.MoonRuins = function (h) {
   }
   // Stable script IDs select the English recording independently of subtitle language.
   const intros=['gate','court','tower','stairs','well'];
-  const voice=id=>'assets/voice/en/'+id+'.mp3';
   function warm(...ids){
     for(const id of ids)h.prepareVoice(voice(id));
   }
@@ -374,7 +385,7 @@ window.MoonRuins = function (h) {
     const speaker=kind?g.enemies.find(e=>e.kind===kind):r.party.find(n=>n.id==='priest');
     const match=line(id).match(/^([^：:]+?)\s*[：:]\s*([\s\S]*)$/);
     const [name,quote]=match?[match[1],match[2]]:['',line(id)];
-    h.characterYell(speaker,name,quote,voice(voiceId),!kind);
+    h.characterYell(speaker,name,quote,voice(voiceId),!kind,Math.max(4.8,voiceSeconds[voiceId]||0));
   }
   function doors(){
     const d=r.done,R=r.radius-2;r.doors=[];
@@ -446,14 +457,15 @@ window.MoonRuins = function (h) {
     cue(message);
     return message;
   }
-  function upgrade(picks){
-    r.pending=picks.map(b=>BOONS.indexOf(b));
-    if(r.room==='tower')warmWell();
+  function upgrade(){
     const id=r.room==='court'?'courtClear':'towerClear';
-    $('upSub').textContent=line(id);h.playDialogue(voice(id));
-    h.clearInputs();
-    const payout=save();
-    if(payout)$('upSub').textContent+=t(' · 余烬碎片 +',' · Embers +')+payout;
+    $('upSub').textContent=line(id)+(r.clearInfo||'');
+    // A resumed checkpoint opens directly on the saved choices.
+    if(r.clearInfo==null){
+      if(r.room==='tower')warmWell();
+      h.playDialogue(voice(id));
+    }
+    delete r.clearInfo;
   }
   function chosen(){r.pending=null;h.clearInputs();save();}
   function explore(dt){
@@ -1027,9 +1039,13 @@ window.MoonRuins = function (h) {
     else cue(success?t('月纹庇护 · 躲过挽歌','Glyph shelter · Elegy avoided'):t('挽歌命中 · 下次提前站进亮纹','Elegy hit · Enter a lit glyph earlier'));
 
   }
-  function purge(keep){
+  function purge(keep,fallen){
     for(const e of g.enemies.slice())if(e!==keep){e.dead=true;scene.remove(e.root);if(e.bar)scene.remove(e.bar.g);g.enemies.splice(g.enemies.indexOf(e),1);}
-    for(const c of g.corpses)scene.remove(c.e.root);g.corpses.length=0;
+    for(let i=g.corpses.length-1;i>=0;i--){
+      const c=g.corpses[i];
+      if(c.e===fallen)continue;
+      scene.remove(c.e.root);g.corpses.splice(i,1);
+    }
     r.bones=[];r.pools=[];r.drain=r.flower=r.focus=r.manual=r.song=null;r.grace=0;
     h.resetFight();
   }
@@ -1082,7 +1098,7 @@ window.MoonRuins = function (h) {
     const id=r.room;
     if(!r.combat||r.done[id]){r.victory=false;return;}
     r.stats.fights.push({room:id,seconds:r.time-r.started,player:r.stats.player-r.before.player,npc:r.stats.npc-r.before.npc,rescues:r.stats.rescues-r.before.rescues});
-    h.stopDialogue();h.clearSpeech();purge();g.boss=null;show('bossBar',false);r.victory=false;r.done[id]=true;
+    h.stopDialogue();h.clearSpeech();purge(null,g.boss);g.boss=null;show('bossBar',false);r.victory=false;r.done[id]=true;
     if(id==='well')return win();
     r.combat=false;r.reviving=null;
     for(const n of [p,...r.party]){
@@ -1097,8 +1113,15 @@ window.MoonRuins = function (h) {
     if(id==='court'||id==='tower'){
       const choices=BOONS.map((b,i)=>i).filter(i=>!BOONS[i].instant&&h.canOfferBoon(p,BOONS[i]));
       let seed=r.seed^(id==='court'?17:31);
-      h.openUpgrade(Array.from({length:3},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return choices.splice(seed%choices.length,1)[0];}));
-      if(loot)$('upSub').textContent+=' · '+loot;
+      r.pending=Array.from({length:3},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return choices.splice(seed%choices.length,1)[0];});
+      const payout=save(),speech=id==='court'?'courtClear':'towerClear';
+      r.clearInfo=(payout?t(' · 余烬碎片 +',' · Embers +')+payout:'')+(loot?' · '+loot:'');
+      if(id==='tower')warmWell();
+      r.message=line(speech);r.until=r.time+5;
+      h.playDialogue(voice(speech));
+      h.bossFall(4.8,()=>{
+        r.until=0;hud();h.openUpgrade(r.pending);
+      });
     }else save();
   }
   function fail(){
@@ -1140,14 +1163,18 @@ window.MoonRuins = function (h) {
   }
   function win(){
     r.finished=true;
-    const c=collection(),{cls,time,stats,seed}=r;
+    const {cls,time,stats,seed}=r,c=collection(cls);
     c.last={cls,time,stats,seed,runId:r.runId,difficulty:r.difficulty,named:!!r.done.grove};
     const records=c.records[r.difficulty]??={};
     records[cls]=Math.min(records[cls]??Infinity,time);
     c.best=c.records[0];
     try{GearStash.finishRuins(c,true);storageWarning=false;GearStash.clearCheckpoint('ruins',r.cls);}
     catch{storageWarning=true;h.showErr(t('无法确认通关奖励已保存','Could not confirm reward save'));}
-    playFilm(c.last,false);
+    stage.draw(r);
+    $('ruinsGoal').classList.remove('hazard');
+    setText($('ruinsGoal'),t('倒悬月井 · 胜利','Inverted Moonwell · Victory'));
+    setText($('ruinsCue'),'');
+    h.bossFall(2,()=>playFilm(c.last,false));
   }
   function playFilm(report,replay){
     film={report,replay,time:0};g.state='ruinsFilm';h.clearInputs();show('hud',false);
@@ -1162,13 +1189,18 @@ window.MoonRuins = function (h) {
     if(!film)return stage.portrait();
     if(g.state==='ruinsFilm'){
       // The audio clock keeps running even when combat steps are capped at 50 ms.
-      const elapsed=Math.min(4,(now-film.cueStart)/1000);
-      film.time=(film.lowered?4:0)+elapsed;
-      if(elapsed>=4){
+      const goodbye=film.report.named?'named':'unnamed';
+      const duration=voiceSeconds[film.lowered?goodbye:'farewell'];
+      const elapsed=Math.min(duration,(now-film.cueStart)/1000);
+      // Keep the original four-second flag sequence. Lingsha now says
+      // “The morning bell has tolled” before addressing the keeper.
+      const flagStart=voiceSeconds.farewell+voiceSeconds[goodbye]-4;
+      const time=(film.lowered?voiceSeconds.farewell:0)+elapsed;
+      film.time=time<flagStart ? 4*time/flagStart : 4+(time-flagStart);
+      if(elapsed>=duration){
         if(film.lowered)results();
         else{
           film.lowered=true;film.cueStart=now;
-          const goodbye=film.report.named?'named':'unnamed';
           card.querySelector('p').textContent=line(goodbye);h.playDialogue(voice(goodbye));
         }
       }
@@ -1205,7 +1237,7 @@ window.MoonRuins = function (h) {
     add(card,'p',t('破钉 ','Pins ')+stats.pins+t('   ·   避险 ','   ·   Glyphs ')+stats.songs+t('   ·   救援 ','   ·   Rescues ')+stats.rescues);
     let next=null;
     if(!replay&&!storageWarning){
-      selectedCycle=null;
+      delete selectedCycles[cls];
       const j=path();
       add(loot,'p',t('下一程 · ','Next · ')+cycleName(j.highest));
       // A separate arena checkpoint may exist when replaying a dungeon.
@@ -1214,7 +1246,7 @@ window.MoonRuins = function (h) {
     button('ruinsReplay',t('重看结局','Replay ending'),()=>playFilm(report,true));
     button('ruinsAgain',t('返回选队','Party selection'),()=>{
       if(r)leave();else{film=null;stage.leave();}
-      g.state='menu';selection=cls;partner=rollPartner();lobby();
+      g.state='menu';selectParty(cls);partner=rollPartner();lobby();
     });
     button('ruinsBack',t('返回主菜单','Main menu'),back,card,next===null);
     if(next!==null)button('ruinsNext',t('进入','Enter ')+cycleName(next),()=>h.playCycle(cls,next),card,true);
@@ -1292,6 +1324,7 @@ window.MoonRuins = function (h) {
   }
   function goal(){
     const d=r.done,b=g.boss;
+    if(g.state==='bossFall')return t('胜利','Victory');
     if(p.dead)return t('等待救援 ','Rescue ')+r.down.toFixed(1)+'s · '+Math.floor(r.progress*50)+'%';
     if(r.song){
       const s=r.song,inside=s.safe.some(q=>dist(p,q)<=3);

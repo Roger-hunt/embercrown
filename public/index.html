@@ -217,7 +217,6 @@ body.rot90 #stick{left:calc(max(16px,env(safe-area-inset-top,0px)) + 80px * var(
 .num.hurt{color:#ff5b68;font-size:25px;animation:fall 1.15s ease-in forwards}
 .num.hurt.crit{font-size:36px}
 .num.heal{color:var(--mint);font-size:23px;animation:rise 1.2s ease-out forwards}
-.num.curio{color:white;font:600 16px/1.4 var(--f-body);-webkit-text-stroke:3px var(--ink);animation:rise 1.5s ease-out forwards}
 .num.note{color:var(--gold);font-family:var(--f-display);font-size:23px;animation:rise 1.5s ease-out forwards}
 @keyframes pop{0%{transform:translate(-50%,-50%) scale(.5);opacity:0}14%{transform:translate(-50%,-95%) scale(1.2);opacity:1}70%{opacity:1}100%{transform:translate(calc(-50% + var(--dx,0px)),-310%) scale(.95);opacity:0}}
 @keyframes critpop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}9%{transform:translate(-50%,-85%) scale(1.8) rotate(-6deg);opacity:1}20%{transform:translate(-50%,-90%) scale(.96) rotate(3deg)}29%{transform:translate(-50%,-95%) scale(1.1) rotate(0)}78%{opacity:1}100%{transform:translate(calc(-50% + var(--dx,0px)),-235%) scale(1);opacity:0}}
@@ -1411,14 +1410,14 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 <script src="vendor/three.min.js"></script>
 <script src="models/model-motion.js"></script>
 <script src="models/model-upgrade.js"></script><script src="models/equipment.js"></script>
-<script src="models/run-gear.js?v=keys1"></script>
+<script src="models/run-gear.js?v=class2"></script>
 <script src="models/arena-boss.js"></script>
-<script src="models/gear-stash.js?v=slots1"></script>
+<script src="models/gear-stash.js?v=class2"></script>
 <script src="models/wardrobe.js"></script>
 <script src="pve/ruins-models.js"></script>
 <script src="pve/ruins-stage.js?v=well3"></script>
-<script src="pve/ruins-story.js"></script>
-<script src="pve/ruins.js?v=well2"></script>
+<script src="pve/ruins-story.js?v=voice2"></script>
+<script src="pve/ruins.js?v=class2"></script>
 <script>
 (() => {
 'use strict';
@@ -3600,14 +3599,7 @@ const lootModels = new Map();
 function dropGear(e) {
   const item=RunGear.roll(player.def.id,game.wave,game.kills,e,player.gear,game.cycle,game.soloId);
   if(!item) return;
-  const tier=item.curio?'curio':RunGear.tier(item);
-  if(item.curio&&!lootModels.has(tier)){
-    const sack=new T.Group();
-    P(sack,'ico',[.21,0],0xe8dfcb).scale.y=1.12;
-    P(sack,'cyl',[.085,.12,.065,6],0x653e32,0,.17);
-    P(sack,'cyl',[.14,.06,.095,6],0xfff7e5,0,.24);
-    bake(sack);lootModels.set(tier,sack);
-  }
+  const tier=RunGear.tier(item);
   if(!lootModels.has(tier)) {
     const chest=new T.Group(), trim=new T.Color(RunGear.colors[tier]).getHex();
     const light=glow(trim);
@@ -3631,7 +3623,7 @@ function syncBagBadge() {
 function collectLoot(dt,all=false) {
   if(player.dead || !game.loot.length) return;
   const gear=player.gear;
-  let count=0, best, duplicate, curio;
+  let count=0, best, duplicate;
   for(let i=game.loot.length-1;i>=0;i--) {
     const drop=game.loot[i], {g,item}=drop;
     const dx=player.x-drop.x,dz=player.z-drop.z,d=Math.hypot(dx,dz);
@@ -3643,14 +3635,11 @@ function collectLoot(dt,all=false) {
       continue;
     }
     scene.remove(g);game.loot.splice(i,1);
-    if(item.curio){curio=item.curio;continue;}
     if(!RunGear.store(gear,item,true)) {duplicate=item;continue;}
     game.pendingLoot.push(item.id);
     count++;
     if(!best || best.rank<item.rank) best=item;
   }
-  // White curios are sight gags only. Batch area looting to a single line.
-  if(curio)floatText(player.x,1.65+player.y,player.z,'['+t(...curio)+']','curio');
   const toast=$('lootToast');
   if(!count) {
     if(!duplicate || !toast.hidden) return;
@@ -3720,8 +3709,8 @@ $('bagForge').onclick=()=>{
 function renderForge(bank,balance){
   const {gear,def}=player,cls=def.id;
   const owned=new Set([...bank.bag,...Object.values(bank.worn)].map(x=>x.id));
-  $('forgeHint').textContent=t('清理装备按品质返还 1～5 份粉尘。竞技场和副本的首领战也会奖励碎片。材料三职业共享，部位强化换装保留。',
-    'Salvage grants 1–5 dust by rarity. Arena and dungeon bosses also grant embers. Materials are shared. Upgrades stay on the class slot.');
+  $('forgeHint').textContent=t('清理装备按品质返还 1～5 份粉尘。竞技场和副本的首领战也会奖励碎片。材料按职业独立，部位强化换装保留。',
+    'Salvage grants 1–5 dust by rarity. Arena and dungeon bosses also grant embers. Materials belong to this class. Upgrades stay on the class slot.');
   if(bagBeforeClean)$('forgeHint').textContent+=t(' 强化后无法撤销清理。',' Forging finalizes cleanup.');
   const list=$('forgeList');list.replaceChildren();
   for(const slot of RunGear.slots(cls)){
@@ -3769,8 +3758,8 @@ function renderBag() {
   $('ruinsBag').textContent=t('重试将恢复战前背包','Retry restores your pre-fight pack.');
   const p=player, gear=p.gear, cls=p.def.id, bag=$('bagList'), filter=$('lootFilter');
   bag.replaceChildren();
-  const bank=GearStash.fresh(cls),{embers,dust}=GearStash.materials(),rate=GearStash.dustPerEmber;
-  $('bagTitle').textContent=forgeOpen?t('强化 · ◆ ','Forge · ◆ ')+embers:t('共享背包','Shared pack');
+  const bank=GearStash.fresh(cls),{embers,dust}=GearStash.materials(cls),rate=GearStash.dustPerEmber;
+  $('bagTitle').textContent=forgeOpen?t('强化 · ◆ ','Forge · ◆ ')+embers:clsText(p.def).name+t('背包',' pack');
   $('bagForge').textContent=forgeOpen?t('返回背包','Back to bag'):t('强化 ◆ ','Forge ◆ ')+embers;
   $('bagForge').setAttribute('aria-pressed',forgeOpen);
   show('stashBody',!forgeOpen);show('forgeBody',forgeOpen);
@@ -3802,8 +3791,8 @@ function renderBag() {
   $('dustLine').title=rule;
   clean.disabled=!discard.size;
   clean.textContent=t('一键清理','Clean up')+' ('+discard.size+')';
-  clean.title=t('按套装与部位保留最高 GS 和并列装备，只移除标 ↓ 的散件或重复件。',
-    'Remove marked (↓) items from this list. Keep the best GS per set and slot, ties and worn gear.');
+  clean.title=t('清理列表内的趣味白装和标 ↓ 的装备。其他装备按套装与部位保留最高 GS、并列和穿戴中的装备。',
+    'Salvage common curios and marked (↓) items in this list. Keep the best GS per set and slot, ties and worn gear.');
   clean.onclick=()=>{
     if(!bagFrom || !discard.size) return;
     let receipt;
@@ -3835,7 +3824,7 @@ function renderBag() {
     append(info,'b',name);
     info.append(gearScoreLabel(item,discard.has(item)));
     const line=append(info,'small','');
-    append(line,'span',t(...RunGear.rarity[tier])+(item.special?' · '+t(...RunGear.specialties[item.special].title):'')).className='gear-quality';
+    append(line,'span',t(...RunGear.rarity[tier])+(item.curio?t(' · 趣味白装',' · Curio'):'')+(item.special?' · '+t(...RunGear.specialties[item.special].title):'')).className='gear-quality';
     line.append(' · '+gearBonus(item));
     if(item.source.startsWith('ruins:'))line.append(t(' · 眠月遗迹',' · Moonfall Ruins'));
     appendGearLore(info,item);
@@ -4556,7 +4545,7 @@ function spawnEnemy(type, x, z, o = {}) {
   if (!o.cine) burst(x, 0.4, z, 0xf3dcae, 6, 3, 0.2, 0.4);
   return e;
 }
-function characterYell(ent, name, quote, voice, ally=false) {
+function characterYell(ent, name, quote, voice, ally=false, bubbleSeconds=4.8) {
   const fd = document.createElement('div'); fd.className = ally ? 'fd boss ally-voice' : 'fd boss';
   fd.innerHTML = '<b></b><span></span>';
   fd.children[0].textContent = name;
@@ -4565,7 +4554,7 @@ function characterYell(ent, name, quote, voice, ally=false) {
   setTimeout(() => fd.remove(), 6500);
   // Match the single voice channel. Older lines stay readable in the feed.
   clearSayBubbles();
-  if (ent && !ent.dead) showSayBubble(ent, quote, 4.8);
+  if (ent && !ent.dead) showSayBubble(ent, quote, bubbleSeconds);
   if (voice) playDialogue(voice);
 }
 function bossYell(e) {
@@ -5047,8 +5036,9 @@ function updateCorpses(dt) {
   const cs = game.corpses;
   for (let i = cs.length - 1; i >= 0; i--) {
     const c = cs[i], e = c.e; c.t += dt;
-    const k = c.t / 0.7;
-    e.root.rotation.x = -Math.min(1, k * 2.2) * 1.4;
+    // Let a boss hit the ground before the model fades out.
+    const k = e.boss ? Math.max(0,(c.t-.85)/1.1) : c.t/.7;
+    e.root.rotation.x = -Math.min(1, e.boss ? c.t/.65 : k*2.2) * 1.4;
     e.root.scale.setScalar(e.baseS * clamp(1.6 - k * 1.6, 0.01, 1));
     if (k >= 1) { scene.remove(e.root); cs.splice(i, 1); }
   }
@@ -5407,17 +5397,30 @@ function updateWave(dt) {
       tpWaveEnd();
       heal(player.maxHp * 0.06);
       const saved=saveSoloState();
-      if(game.cycle<3&&game.wave===15)return finishCycle(saved);
-      $('skipWaitWrap').hidden = false; syncSkipWaitBtn();
-      const reward=game.waveEmbers?t(' · 余烬碎片 +',' · Embers +')+game.waveEmbers:'';
-      banner(ruins.waveNotice(game.wave)||t('肃清！', 'Wave Cleared!'),
-        t('2 秒后进入下一波', 'Next wave in 2s') + reward);
       for (const p of game.projectiles) scene.remove(p.mesh); game.projectiles.length = 0;
+      if(game.corpses.some(c=>c.e.boss))bossFall(2,()=>waveCleared(saved));
+      else waveCleared(saved);
     }
   } else if (game.phase === 'cleared') {
     game.phaseT -= dt;
     if (game.phaseT <= 0 && !player.dead) startWave(game.wave + 1);
   }
+}
+// Bank rewards first. Only animate the scene while the boss falls, so a held
+// attack cannot choose a blessing or skip the next screen.
+function bossFall(seconds,done){
+  game.state='bossFall';
+  game.fall={until:performance.now()+seconds*1000,done};
+  clearInputs();toggleChar(false);syncStickVis();
+  tRing.visible=reticle.visible=rangeRing.visible=false;
+  $('banner').classList.remove('show');
+}
+function waveCleared(saved){
+  if(game.cycle<3&&game.wave===15)return finishCycle(saved);
+  $('skipWaitWrap').hidden = false; syncSkipWaitBtn();
+  const reward=game.waveEmbers?t(' · 余烬碎片 +',' · Embers +')+game.waveEmbers:'';
+  banner(ruins.waveNotice(game.wave)||t('肃清！', 'Wave Cleared!'),
+    t('2 秒后进入下一波', 'Next wave in 2s') + reward);
 }
 function finishCycle(saved=true){
   const i=game.cycle;
@@ -5444,10 +5447,10 @@ function finishCycle(saved=true){
     return;
   }
   clearSoloSave();
-  const tier=ruins.tierName(i),held=GearStash.journey().keys[i];
+  const tier=ruins.tierName(i),held=GearStash.journey(player.def.id).keys[i];
   $('cycleReward').textContent=t('获得','Received · ')+tier+t('副本钥匙',' dungeon key')+' ×1';
   $('cycleReceipt').textContent=t('现有 '+held+' 把 · 开本消耗 1 把 · 可重试 3 次',
-    held+' held · 1 per expedition · 3 retries')+'\n'+t('装备已入库 · 余烬碎片 ','Gear saved · Embers ')+GearStash.embers();
+    held+' held · 1 per expedition · 3 retries')+'\n'+t('装备已入库 · 余烬碎片 ','Gear saved · Embers ')+GearStash.embers(player.def.id);
   $('journeyDungeon').textContent=t('前往','Enter ')+tier+t('副本',' dungeon');
 }
 function syncSkipWaitBtn() {
@@ -5850,6 +5853,7 @@ function enterMobileFs(toggle) {
   }
 }
 function clearWorld() {
+  game.fall=null;
   show('cycleFinish',false);
   if(game.state==='cycleClear')$('banner').classList.remove('show');
   clearSpecial(game.boss);
@@ -5904,8 +5908,6 @@ function saveSoloState() {
     if(cleared){
       if(payout)game.waveEmbers=payout;
       game.pendingLoot=[];game.pendingSalvage=[];
-      const best=Number(localStorage.getItem('embercrown-best-cleared'));
-      if(!Number.isSafeInteger(best)||game.wave>best)localStorage.setItem('embercrown-best-cleared',game.wave);
     }
     return true;
   } catch (e) {stashError();return false;}
@@ -5934,10 +5936,11 @@ function startGame(resumeData = null,retryCycle = null) {
   audioInit(); mpLeave(); clearWorld();
   if (preview) { scene.remove(preview.rig.root); preview = null; }
   const useResume = resumeData && CLASSES[resumeData.cls] && resumeData.wave >= 1;
+  if(useResume)selCls=resumeData.cls;
   const route=ruins.path();
   game.cycle=useResume?savedCycle(resumeData):Math.min(retryCycle??route.cycle,route.highest);
   arenaLight(game.cycle);
-  if (useResume) selCls = resumeData.cls; else clearSoloSave();
+  if(!useResume)clearSoloSave();
   player = makePlayer(selCls); game.kills = useResume ? (resumeData.kills | 0) : 0; game.excite = 0.6;
   game.waveEmbers=0;
   game.soloId=useResume&&resumeData.runId||RunGear.newId();
@@ -6035,7 +6038,7 @@ function openUpgrade(savedPicks) {
     el.appendChild(btn);
   });
   game.boonPicks = picks;
-  if (game.ruins) ruins.upgrade(picks);
+  if (game.ruins) ruins.upgrade();
   else $('upSub').textContent=ruins.cycleName(game.cycle)+' · '+t('第 '+game.wave+' 波　只选一次，整局生效','Wave '+game.wave+' · Pick once for this run');
   show('upgrade', true);
 }
@@ -6058,7 +6061,8 @@ function showOver() {
   clearSoloSave(); $('skipWaitWrap').hidden = true;
   tpEndRun('dead');
   game.state = 'over'; pausePage(null);
-  try { if (game.wave > Number(localStorage.getItem('embercrown-best'))) localStorage.setItem('embercrown-best',game.wave); } catch {}
+  const reached='embercrown-best-'+selCls;
+  try { if(game.wave>Number(localStorage.getItem(reached)))localStorage.setItem(reached,game.wave); } catch {}
   const route=ruins.path();
   const best=game.cycle===3?route.endless[selCls]||0:route.waves[game.cycle];
   $('oWave').textContent = game.wave; $('oKills').textContent = game.kills; $('oBest').textContent = best;
@@ -8521,12 +8525,17 @@ function frame(now) {
     mpUpdate(raw); updateZones(raw); updateFx(real); updateParticles(real);
     game.shake = Math.max(0, game.shake - real * 1.8);
     mpHUD();
-  } else if(st==='cycleClear'){
+  } else if(st==='cycleClear'||st==='bossFall'){
     // Only finish the death animation and effects. Combat and wave progression have stopped.
-    updateCorpses(real);updateFx(real);updateParticles(real);
+    updateCorpses(raw);updateFx(real);updateParticles(real);
     game.shake=Math.max(0,game.shake-real*1.8);
     poseHumanoid(player.rig,{style:player.style});
-    if(now>=game.cycleActionsAt&&$('cycleFinish').hidden)show('cycleFinish',true);
+    if(st==='bossFall'){
+      if(now>=game.fall.until){
+        const {done}=game.fall;game.fall=null;game.state='playing';
+        clearInputs();syncStickVis();done();
+      }
+    }else if(now>=game.cycleActionsAt&&$('cycleFinish').hidden)show('cycleFinish',true);
   } else if (st === 'login') {
     if (preview) { poseHumanoid(preview.rig, preview); preview.rig.root.rotation.y = Math.sin(game.time * 0.6) * 0.25; }
     if (loginStage) {
@@ -8575,7 +8584,7 @@ const ruins = window.MoonRuins({T, $, t, game, ctl, scene, camera, P, Gp, geo, b
   arena:scene.children.slice(arenaStart), syncCrowd, makeRig, poseHumanoid, collectMeshes, setFlash, confine,
   get quality(){return quality;}, get player(){return player;}, get cls(){return selCls;},runeIcon,
   CLASSES, BOONS, canOfferBoon, openStyles, RES, resName, icon, clsText, prepareEnemy, spawnEnemy, spawnProj, hurtEnemy, hurtPlayer, killPlayer, healKill, floatText, burst,
-  tone, noise, show, showErr, clearInputs, syncBagBadge, openUpgrade, toMenu, togglePause, held,
+  tone, noise, show, showErr, clearInputs, syncBagBadge, bossFall, openUpgrade, toMenu, togglePause, held,
   prepareVoice, prepareSpeech, playDialogue, stopDialogue, characterYell, clearSpeech,
   resetFight(){
     if (player.cast) castStop(player);
@@ -8618,9 +8627,7 @@ const ruins = window.MoonRuins({T, $, t, game, ctl, scene, camera, P, Gp, geo, b
 buildLoginStage();
 syncLoginArena(true);
 try{
-  const {claims}=GearStash.load(),solo=loadSoloState(null);
-  GearStash.migrate('solo',solo);
-  ruins.migrate(solo,claims);
+  ruins.migrate();
 }catch{stashError();}
 selCls = loadSoloState(null)?.cls || GearStash.checkpoint('ruins')?.cls || selCls;
 setPreview(selCls);

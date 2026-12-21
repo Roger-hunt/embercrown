@@ -2,6 +2,10 @@
 // Each entry is a Chinese/English pair. Resolve it when shown so language changes
 // work without reloading, and old saves always replay the current script.
 window.MoonStory={
+  // MP3s are cached as immutable. Bump the version when replacing a recording.
+  voice:id=>'assets/voice/en/'+id+'.mp3?v=2',
+  // Playback windows in seconds, including time for the reverb to decay.
+  voiceSeconds:{gate:6,tower:6,stairs:4.8,towerClear:4.8,song:3.5,farewell:7,named:5.5,unnamed:5.5},
   lines:{
     intro:['眠月城陷落后，大祭司瑟芮娅截断报晓钟，唤醒了已战死的守军。修复月钟、击败大祭司，结束这场永恒的守夜。','After Moonfall fell, High Priestess Seraya silenced the Dawn Bell and raised the fallen garrison. Mend the bell and defeat her to end this endless watch.'],
     gate:['泠纱：看那守旗的亡魂。报晓钟不响，他绝不会松开旗绳，也因此无法进入轮回。','Lingsha: Look at the bannerman’s spirit. Until the Dawn Bell tolls, he will never release the rope or pass on.'],

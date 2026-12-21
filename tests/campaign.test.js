@@ -14,7 +14,7 @@ async function firstJourney(browser,url){
   });
   try{
     const click=id=>page.click('#'+id);
-    await page.evaluate(()=>{
+    await page.evaluate(async()=>{
       const a=__arena,g=a.game;
       document.getElementById('btnStart').click();document.getElementById('boon-0').click();
       for(let wave=1;wave<=15;wave++){
@@ -25,11 +25,17 @@ async function firstJourney(browser,url){
         g.phase='fight';g.spawnQ.length=0;tickWave(0);
         if(!document.getElementById('ruinsPanel').hidden||!document.getElementById('cycleFinish').hidden)
           throw Error('Unexpected panel on wave '+wave);
+        if(wave%5===0){
+          if(g.state!=='bossFall'||!g.corpses.some(c=>c.e.boss))throw Error('Missing boss fall');
+          document.getElementById('btnSkipWait').click();
+          if(g.wave!==wave)throw Error('Skipped a boss death');
+          while(g.state==='bossFall')await new Promise(requestAnimationFrame);
+        }
         if(wave<15)document.getElementById('btnSkipWait').click();
       }
       window.skulls=0;
     });
-    assert.deepEqual(await page.evaluate(()=>GearStash.journey().waves),[15,0,0]);
+    assert.deepEqual(await page.evaluate(()=>GearStash.journey('knight').waves),[15,0,0]);
     await page.keyboard.press('Space');
     await page.waitForSelector('#cycleFinish');
     assert.equal(await page.locator('#cycleReward').innerText(),'获得普通副本钥匙 ×1');
@@ -51,11 +57,11 @@ async function firstJourney(browser,url){
     await page.evaluate(()=>{window.breakPortal=false;});
     await click('ruinsStart');
     assert.deepEqual(await page.evaluate(()=>[__arena.game.ruins.room,__arena.game.ruins.difficulty,__arena.game.ruins.party.length]),['gate',0,2]);
-    assert.equal(await page.evaluate(()=>GearStash.journey().waves[0]),15);
+    assert.equal(await page.evaluate(()=>GearStash.journey('knight').waves[0]),15);
     await reloadToMenu(page);await click('btnRuins');
     assert.match(await page.locator('#ruinsDifficulty').innerText(),/一周目清完 15 波/);
     assert.ok(await page.locator('#ruinsContinue').isVisible());
-    assert.deepEqual(await page.evaluate(()=>GearStash.journey().keys),[0,0,0]);
+    assert.deepEqual(await page.evaluate(()=>GearStash.journey('knight').keys),[0,0,0]);
     await click('ruinsContinue');
     const wipe=async()=>{
       await page.evaluate(()=>{__arena.game.ruins.rescued=true;__arena.player.dead=true;});
@@ -83,12 +89,12 @@ async function firstJourney(browser,url){
       const {item}=RunGear.receive(a.player.gear,{slot:'weapon',rank:9,style:'lich',source:'solo:6'});
       a.game.pendingLoot.push(item.id);
       loseArena();
-      return [localStorage.getItem('ec_solo_save_v1'),GearStash.embers(),item.id];
+      return [localStorage.getItem('ec_solo_save_v1'),GearStash.embers('knight'),item.id];
     });
     assert.equal(banked[0],null);
     await click('btnRetry');
     assert.deepEqual(await page.evaluate(id=>[__arena.game.wave,__arena.player.boons.length,
-      __arena.player.gear.bag.some(item=>item.id===id),GearStash.embers()],banked[2]),[1,0,false,banked[1]]);
+      __arena.player.gear.bag.some(item=>item.id===id),GearStash.embers('knight')],banked[2]),[1,0,false,banked[1]]);
     console.log('PASS arena defeat clears checkpoint immediately and resets temporary loot and blessing');
     console.log('PASS 3 retries survive reload, fourth wipe ends run and requires another key');
     assert.deepEqual(errors,[]);
@@ -134,7 +140,7 @@ main(async()=>{
       if(i===1){
         const status=()=>page.evaluate(()=>{
           const p=__arena.player;
-          return [GearStash.embers(),RunGear.level(p.gear,'weapon'),Math.round(100*p.dmgMul/p.beforeGear.dmgMul)];
+          return [GearStash.embers('knight'),RunGear.level(p.gear,'weapon'),Math.round(100*p.dmgMul/p.beforeGear.dmgMul)];
         });
         const [balance,level,dmg]=await status();
         assert.deepEqual([balance,level],[10,0]);
@@ -150,7 +156,7 @@ main(async()=>{
       await clear(14);await click('btnSkipWait');
       await reloadToMenu(page);await click('btnContinue');
       assert.deepEqual(await page.evaluate(()=>[__arena.game.cycle,__arena.game.wave]),[i,15]);
-      if(i===1)assert.deepEqual(await page.evaluate(()=>[GearStash.embers(),RunGear.level(__arena.player.gear,'weapon')]),[4,1]);
+      if(i===1)assert.deepEqual(await page.evaluate(()=>[GearStash.embers('knight'),RunGear.level(__arena.player.gear,'weapon')]),[4,1]);
       assert.equal((await route())[i+1],false);
       if(i===0)await page.evaluate(()=>{
         const set=Storage.prototype.setItem;
@@ -173,13 +179,13 @@ main(async()=>{
       assert.equal(await page.locator('#cycleReward').innerText(),'获得'+['普通','英雄','史诗'][i]+'副本钥匙 ×1');
       assert.ok(await page.locator('#ruinsPanel').isHidden());
       assert.equal((await route())[0],i);
-      assert.equal(await page.evaluate(i=>GearStash.journey().keys[i],i),1);
+      assert.equal(await page.evaluate(i=>GearStash.journey('knight').keys[i],i),1);
       await click('journeyDungeon');
       assert.doesNotMatch(await page.locator('.ruins-intro').innerText(),/暂不可用/);
       assert.ok((await page.locator('#ruinsDifficulty').innerText()).includes(['普通','英雄','史诗'][i]));
       await click('ruinsStart');
       assert.equal(await page.evaluate(()=>__arena.game.ruins.difficulty),i);
-      assert.equal(await page.evaluate(i=>GearStash.journey().keys[i],i),0);
+      assert.equal(await page.evaluate(i=>GearStash.journey('knight').keys[i],i),0);
       if(i===1)assert.equal(await page.evaluate(()=>RunGear.level(__arena.player.gear,'weapon')),1);
       // The full encounter and its mechanics are exercised in ruins.test.js.
       await page.evaluate(()=>{__arena.player.z=2;});
@@ -193,7 +199,7 @@ main(async()=>{
     }
     assert.deepEqual(await route(),[3,true,true,true,true]);
     await click('ruinsNext');await click('boon-0');await clear(15);await click('btnSkipWait');
-    assert.deepEqual(await page.evaluate(()=>[__arena.game.cycle,__arena.game.wave,GearStash.journey().endless[__arena.player.def.id]]),[3,16,15]);
+    assert.deepEqual(await page.evaluate(()=>[__arena.game.cycle,__arena.game.wave,GearStash.journey('knight').endless[__arena.player.def.id]]),[3,16,15]);
     await page.keyboard.press('Escape');await click('btnQuit');await click('cycleButton');await click('cycle-0');await click('btnStart');
     assert.deepEqual(await page.evaluate(()=>[__arena.game.cycle,__arena.game.wave]),[0,1]);
     await click('boon-0');await clear(15);
@@ -208,7 +214,7 @@ main(async()=>{
       localStorage.ec_solo_save_v1=JSON.stringify(old);
       localStorage.removeItem('ec_gear_stash_v1');
       localStorage['embercrown-best-cleared']='20';
-      localStorage.ec_ruins_collection_v1=JSON.stringify({v:1,best:{},records:[{},{mage:213}]});
+      localStorage.ec_ruins_collection_v1=JSON.stringify({v:1,best:{},records:[{},{knight:213}]});
     });
     await reloadToMenu(page);
     assert.deepEqual(await route(),[2,true,true,true,false]);

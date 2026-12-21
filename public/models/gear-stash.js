@@ -41,9 +41,69 @@ window.GearStash = (() => {
     if(!all[cls])return;
     delete all[cls];storeSlots(mode,all,Object.keys(all)[0]);
   }
+  function profile(db,cls){
+    if(!Object.hasOwn(RunGear.proficiency,cls))throw Error('Invalid class');
+    return db.profiles[cls]??={};
+  }
+  // V1 stored one wallet and journey, but inventory and endless scores already
+  // carried class IDs. Assign unlabelled assets once, never on each class switch.
+  function splitLegacy(db){
+    const solo=slots('solo'),ruins=slots('ruins');
+    let collection;
+    try{collection=JSON.parse(localStorage.getItem(keys.collection));}catch{}
+    const report=collection?.last,classes=Object.keys(RunGear.proficiency);
+    // V1 dungeon saves had no timestamp. Use the latest identifiable run
+    // receipt, falling back to the active save slots when none survived.
+    const owners=new Map();
+    for(const cls of classes){
+      for(const run of [solo[cls],ruins[cls],report?.cls===cls?report:null]){
+        if(run?.runId)owners.set(run.runId,cls);
+      }
+    }
+    const last=Object.keys(db.claims).reverse().find(id=>owners.has(id));
+    const owner=[owners.get(last),Object.keys(solo)[0],Object.keys(ruins)[0],report?.cls,...Object.keys(db.classes),'knight']
+      .find(cls=>Object.hasOwn(RunGear.proficiency,cls));
+    db.profiles={};
+    const target=profile(db,owner);
+    for(const key of ['journey','embers','dust']){
+      if(db[key]!=null)target[key]=db[key];
+      delete db[key];
+    }
+    delete db.lastSalvage;
+    const endless=target.journey?.endless||{};
+    if(target.journey){
+      target.journey.endless={};
+      const records=collection?.records||[collection?.best];
+      for(const i of [0,1,2,3]){
+        if(classes.some(cls=>Number.isFinite(records[i]?.[cls])&&records[i][cls]>0))
+          target.journey.legacyCycle=Math.min(3,i+1);
+      }
+    }
+    for(const cls of classes){
+      if(endless[cls]>0)progress(profile(db,cls)).endless[cls]=endless[cls];
+      const run=solo[cls];
+      if(!target.journey||!run||![0,1,2].includes(run.cycle))continue;
+      // A checkpoint proves cleared waves, never an unspent key.
+      const wave=Math.max(0,Math.min(15,run.wave-(run.cleared?0:1)));
+      if(wave>0){
+        const j=progress(profile(db,cls));
+        j.waves[run.cycle]=Math.max(j.waves[run.cycle],wave);
+      }
+    }
+    const claims=db.claims;db.claims={};
+    for(const [id,value] of Object.entries(claims)){
+      const cls=owners.get(id)||owner;
+      db.claims[cls+':'+id]=value;
+      if(Number.isSafeInteger(value)){
+        const account=profile(db,cls);
+        account.best=Math.max(account.best||0,value);
+      }
+    }
+    put(KEY,db);
+  }
   function load(){
     const raw=localStorage.getItem(KEY);
-    if(!raw)return {v:1,classes:{},claims:{},imported:{}};
+    if(!raw)return {v:1,classes:{},claims:{},imported:{},profiles:{}};
     const db=JSON.parse(raw);
     if(db?.v!==1||!db.classes||!db.claims||!db.imported)throw Error('Invalid stash');
     // A single localStorage write commits ownership, receipt and recovery data.
@@ -53,6 +113,7 @@ window.GearStash = (() => {
       if(!Object.hasOwn(keys,mode))throw Error('Invalid checkpoint');
       writeCheckpoint(mode,data);delete db.pending;put(KEY,db);
     }
+    if(!db.profiles)splitLegacy(db);
     return db;
   }
   function commit(db,mode,data){
@@ -116,8 +177,9 @@ window.GearStash = (() => {
   }
   function migrate(mode,data){
     if(!data||data.runId)return;
-    const db=load(),gear=RunGear.create(data.cls,data.gear);
-    if(!db.imported[mode]){
+    const db=load(),gear=RunGear.create(data.cls,data.gear,true);
+    const key=mode+':'+data.cls;
+    if(!db.imported[key]){
       for(const item of items(gear)){
         const cls=Object.keys(RunGear.proficiency).find(k=>RunGear.proficiency[k]===item.armorType);
         const stock=db.classes[cls]??=RunGear.create(cls);
@@ -125,9 +187,9 @@ window.GearStash = (() => {
         if(RunGear.store(stock,item)&&gear.worn[item.slot]===item&&!stock.worn[item.slot])
           RunGear.swap(stock,item.slot,stock.bag[0]);
       }
-      db.imported[mode]=RunGear.newId();
+      db.imported[key]=RunGear.newId();
     }
-    commit(db,mode,{...data,gear,runId:db.imported[mode]});
+    commit(db,mode,{...data,gear:RunGear.create(data.cls,gear),runId:db.imported[key]});
   }
   function restore(cls,saved,pending=[],includeRuins=false){
     const gear=RunGear.create(cls,saved);
@@ -137,7 +199,7 @@ window.GearStash = (() => {
     try{
       const db=load();
       if(db.classes[cls]?.temper)gear.temper={...db.classes[cls].temper};
-      const owned=new Set(Object.values(db.classes).flatMap(items).map(x=>x.id));
+      const owned=new Set(db.classes[cls]?items(db.classes[cls]).map(x=>x.id):[]);
       gear.bag=gear.bag.filter(x=>owned.has(x.id)||pending.includes(x.id));
       gear.unread=Math.min(gear.unread,gear.bag.length);
       // A continued solo run keeps its loadout, even if a dungeon drop is now worn in the stash.
@@ -159,8 +221,8 @@ window.GearStash = (() => {
   }
   const dustPerEmber=10;
   const dust=db=>Number.isInteger(db.dust)&&db.dust>=0&&db.dust<dustPerEmber?db.dust:0;
-  function materials(){
-    try{const db=load();return {embers:balance(db),dust:dust(db)};}
+  function materials(cls){
+    try{const db=profile(load(),cls);return {embers:balance(db),dust:dust(db)};}
     catch{return {embers:0,dust:0};}
   }
   function dustValue(list){
@@ -177,25 +239,25 @@ window.GearStash = (() => {
   function clean(cls,discard){
     const ids=new Set([...discard].map(x=>x.id));
     if(!ids.size)return {amount:0,made:0};
-    const db=load(),stock=db.classes[cls];
+    const db=load(),stock=db.classes[cls],account=profile(db,cls);
     if(!stock)return null;
     const removed=stock.bag.filter(x=>ids.has(x.id)&&x.armorType===RunGear.proficiency[cls]);
     if(removed.length!==ids.size)return null;
-    const amount=dustValue(removed),before=dust(db);
+    const amount=dustValue(removed),before=dust(account);
     stock.bag=stock.bag.filter(x=>!ids.has(x.id));
-    const made=addDust(db,amount),id=RunGear.newId();
-    db.lastSalvage=id;
+    const made=addDust(account,amount),id=RunGear.newId();
+    account.lastSalvage=id;
     put(KEY,db);
     return {id,cls,removed,amount,made,before};
   }
   function undo(cls,receipt){
     if(!receipt?.amount)return true;
-    const db=load(),stock=db.classes[cls];
-    if(!stock||receipt.cls!==cls||!receipt.id||db.lastSalvage!==receipt.id||balance(db)<receipt.made)return false;
+    const db=load(),stock=db.classes[cls],account=profile(db,cls);
+    if(!stock||receipt.cls!==cls||!receipt.id||account.lastSalvage!==receipt.id||balance(account)<receipt.made)return false;
     for(const item of receipt.removed.slice().reverse())if(!RunGear.store(stock,item))return false;
-    db.dust=receipt.before;
-    db.embers=balance(db)-receipt.made;
-    delete db.lastSalvage;
+    account.dust=receipt.before;
+    account.embers=balance(account)-receipt.made;
+    delete account.lastSalvage;
     put(KEY,db);
     return true;
   }
@@ -208,20 +270,21 @@ window.GearStash = (() => {
     j.keys??=j.waves.map((wave,i)=>Number(wave>=15||i<=j.legacyTier));
     return j;
   }
-  function journey(){
-    try{return progress(load());}catch{return progress({});}
+  function journey(cls){
+    try{return progress(profile(load(),cls));}catch{return progress({});}
   }
-  function migrateJourney(best,legacyTier){
-    const db=load();
-    if(db.journey||legacyTier<0)return;
-    db.journey={waves:[Math.min(15,best),0,0],endless:{},legacyTier};
-    progress(db);
+  function migrateJourney(cls,best,legacyTier){
+    const db=load(),account=profile(db,cls);
+    if(account.journey||legacyTier<0)return;
+    account.best=best;
+    account.journey={waves:[Math.min(15,best),0,0],endless:{},legacyTier};
+    progress(account);
     put(KEY,db);
   }
   // Legendary is an optional use of a Cycle III key.
   const keyTier=difficulty=>Math.min(2,difficulty);
   function beginRuins(data){
-    const db=load(),j=progress(db),tier=keyTier(data.difficulty);
+    const db=load(),j=progress(profile(db,data.cls)),tier=keyTier(data.difficulty);
     if(!(j.keys[tier]>0))return false;
     j.keys[tier]--;
     // The first playable checkpoint and its payment share the recovery journal.
@@ -229,17 +292,15 @@ window.GearStash = (() => {
     return true;
   }
   const balance=db=>Number.isSafeInteger(db.embers)&&db.embers>0?db.embers:0;
-  function embers(){
-    try{return balance(load());}catch{return 0;}
-  }
+  function embers(cls){return materials(cls).embers;}
   function temper(cls,item,expected){
-    const db=load(),stock=db.classes[cls];
+    const db=load(),stock=db.classes[cls],account=profile(db,cls);
     if(!stock||!item||!RunGear.slots(cls).includes(item.slot)||!items(stock).some(x=>x.id===item.id&&x.slot===item.slot))return false;
     const level=RunGear.level(stock,item.slot),price=RunGear.costs[level];
-    if(!price||level!==expected||balance(db)<price)return false;
+    if(!price||level!==expected||balance(account)<price)return false;
     (stock.temper??={})[item.slot]=level+1;
-    db.embers=balance(db)-price;
-    delete db.lastSalvage;
+    account.embers=balance(account)-price;
+    delete account.lastSalvage;
     put(KEY,db);
     return true;
   }
@@ -251,11 +312,13 @@ window.GearStash = (() => {
   function save(mode,data,rewards,salvage=[]){
     const db=load();
     if(!rewards)return writeCheckpoint(mode,data);
-    const {cls,gear,runId,room,wave}=data,receipt=db.claims[runId];
+    const {cls,gear,runId,room,wave}=data,account=profile(db,cls);
+    const key=cls+':'+runId,receipt=db.claims[key];
     if(mode==='solo'?receipt>=wave:receipt?.includes(room))return writeCheckpoint(mode,data);
-    db.claims[runId]=mode==='solo'?wave:[...(receipt||[]),room];
+    db.claims[key]=mode==='solo'?wave:[...(receipt||[]),room];
     if(mode==='solo'){
-      const j=progress(db);
+      const j=progress(account);
+      account.best=Math.max(account.best||0,wave);
       if(data.cycle===3)j.endless[cls]=Math.max(j.endless[cls]||0,wave);
       else if([0,1,2].includes(data.cycle)){
         j.waves[data.cycle]=Math.max(j.waves[data.cycle],Math.min(15,wave));
@@ -264,7 +327,7 @@ window.GearStash = (() => {
     }
     let payout=mode==='solo'?Math.min(3,1+(data.cycle??0))*(wave%5===0?2:0):
       room==='court'||room==='tower'?bossReward(data.difficulty):0;
-    if(payout)credit(db,payout);
+    if(payout)credit(account,payout);
     const stock=db.classes[cls]??=RunGear.create(cls);
     // Pending arena drops share the wave receipt with normal loot. Record
     // their looks even when the player salvaged them before the clear.
@@ -277,9 +340,10 @@ window.GearStash = (() => {
         if(!item||item.id!==raw.id||item.armorType!==stock.armorType)continue;
         seen.add(item.id);consumed.push(item);learn(db,cls,item);
       }
-      if(consumed.length)payout+=addDust(db,dustValue(consumed));
+      if(consumed.length)payout+=addDust(account,dustValue(consumed));
     }
     for(const item of rewards){
+      if(item.armorType!==RunGear.proficiency[cls])continue;
       learn(db,cls,item);
       if(RunGear.store(stock,item)&&gear.worn[item.slot]?.id===item.id)
         RunGear.swap(stock,item.slot,stock.bag[0]);
@@ -293,10 +357,10 @@ window.GearStash = (() => {
     const stock=db.classes[cls]??=RunGear.create(cls);
     // Pre-cycle reports can backfill the cape, never the new currency.
     if(award&&report.runId){
-      const receipt=db.claims[report.runId]||[];
+      const key=cls+':'+report.runId,receipt=db.claims[key]||[];
       if(receipt.includes('well'))return;
-      db.claims[report.runId]=[...receipt,'well'];
-      report.embers=credit(db,2*bossReward(difficulty));
+      db.claims[key]=[...receipt,'well'];
+      report.embers=credit(profile(db,cls),2*bossReward(difficulty));
     }
     report.reward=RunGear.receive(stock,{slot:'cape',style:'dawn',rank:Math.min(9,7+difficulty),
       special:'stride',source:'ruins:well'},true);

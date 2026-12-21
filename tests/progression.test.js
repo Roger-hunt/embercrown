@@ -36,11 +36,13 @@ main(async()=>{
     const solo='ec_solo_save_v1',ruins='ec_ruins_v1',stash='ec_gear_stash_v1',collection='ec_ruins_collection_v1';
     const cross=async()=>{await page.evaluate(()=>{__arena.player.z=2;});await page.waitForFunction(()=>__arena.game.ruins.combat);};
     const win=async()=>{await page.evaluate(()=>{__arena.game.ruins.victory=true;});await frames(page,3);};
-    const checkTiers=async(waves,expected)=>{
-      await page.evaluate(w=>{
-        const db=GearStash.load();db.journey.waves=w;db.journey.keys=w.map(n=>Number(n===15));
+    const checkTiers=async(waves,expected,cls='knight')=>{
+      await page.evaluate(([w,cls])=>{
+        const db=GearStash.load(),journey=GearStash.journey(cls);
+        journey.waves=w;journey.keys=w.map(n=>Number(n===15));
+        (db.profiles[cls]??={}).journey=journey;
         localStorage.ec_gear_stash_v1=JSON.stringify(db);
-      },waves);
+      },[waves,cls]);
       await click('ruinsDifficulty');
       assert.deepEqual(await page.locator('.ruinsTiers button').evaluateAll(list=>list.map(b=>!b.disabled)),expected);
     };
@@ -57,7 +59,7 @@ main(async()=>{
       const a=__arena;a.game.phase='fight';a.game.spawnQ.length=0;testP1.updateWave(0);
       window.waveHint=document.querySelector('#banH').textContent;testP1.updateWave(2.1);a.game.phaseT=500;
     });
-    assert.equal(await read('embercrown-best-cleared'),10);
+    assert.equal((await read(stash)).profiles.knight.best,10);
     assert.match(await page.evaluate(()=>waveHint),/再清 5 波|5 waves/);
     const first=await read(solo);assert.equal(first.wave,11);assert.equal(first.boons.length,1);
     assert.equal((await read(stash)).classes.knight.worn.weapon.id,weapon.id);
@@ -83,7 +85,7 @@ main(async()=>{
     const after=await read(ruins),loot=after.gear.bag[0];
     assert.equal(loot.source,'ruins:gate');assert.equal(loot.rank,4);assert.equal(after.difficulty,1);
     assert.equal(after.partner,before.partner);assert.equal((await read(stash)).pending,undefined);
-    assert.deepEqual((await read(stash)).claims[before.runId],['gate']);
+    assert.deepEqual((await read(stash)).claims['knight:'+before.runId],['gate']);
     await click('btnBag');await page.click('#bagList button');await click('bagClose');
     assert.equal((await read(stash)).classes.knight.worn.weapon.id,loot.id);
     await home();await click('btnContinue');
@@ -115,7 +117,7 @@ main(async()=>{
     assert.deepEqual([cape.rank,cape.source,cape.armorType],[8,'ruins:well','plate']);
     await page.evaluate(()=>localStorage.removeItem('embercrown-best-cleared'));
     await home();
-    assert.equal(await read('embercrown-best-cleared'),10,'Recover the solo receipt without counting a reached-only record of 99');
+    assert.equal((await read(stash)).profiles.knight.best,10,'Recover the solo receipt without counting a reached-only record of 99');
     await click('btnStart');await click('boon-0');
     assert.ok((await gear()).bag.some(item=>item.id===cape.id));
     const beforeCape=await page.evaluate(()=>[__arena.player.speed,__arena.player.crit]);
@@ -127,12 +129,25 @@ main(async()=>{
     assert.equal((await gear()).worn.cape.id,cape.id);
     assert.ok(await page.evaluate(([speed,crit])=>__arena.player.speed>speed&&__arena.player.crit>crit,beforeCape));
     await page.keyboard.press('Escape');await click('btnQuit');await click('btnRuins');
-    await click('ruins-mage');await checkTiers([15,15,14],[true,true,false,false]);await click('ruinsBack');
-    await checkTiers([15,15,15],[true,true,true,false]);await click('ruinsTier2');await click('ruinsStart');
-    await finish();await checkTiers([15,15,15],[true,true,true,true]);await click('ruinsBack');
-    await checkTiers([15,15,15],[true,true,true,true]);await click('ruinsTier3');await click('ruinsStart');
+    await click('ruins-mage');
+    assert.equal(await page.locator('#ruinsReplay').count(),0);
+    await checkTiers([15,15,15],[true,false,false,false],'mage');await click('ruinsBack');
+    await click('ruins-knight');assert.ok(await page.isVisible('#ruinsReplay'));
+    await click('ruins-mage');
+    await page.evaluate(()=>{
+      const c=JSON.parse(localStorage.ec_ruins_collection_v1);
+      c.records[1].mage=999;localStorage.ec_ruins_collection_v1=JSON.stringify(c);
+    });
+    await checkTiers([15,15,14],[true,true,false,false],'mage');await click('ruinsBack');
+    await checkTiers([15,15,15],[true,true,true,false],'mage');await click('ruinsTier2');await click('ruinsStart');
+    await finish();await checkTiers([15,15,15],[true,true,true,true],'mage');await click('ruinsBack');
+    assert.equal((await read(collection)).reports.knight.reward.item.id,cape.id);
+    await click('ruins-knight');await click('ruinsReplay');await click('ruinsBack');
+    assert.match(await page.innerText('.report .ruins-intro'),/无名的守旗人/);
+    await click('ruinsAgain');await click('ruins-mage');
+    await checkTiers([15,15,15],[true,true,true,true],'mage');await click('ruinsTier3');await click('ruinsStart');
     assert.equal((await read(ruins)).difficulty,3);assert.equal((await read(collection)).last.difficulty,2);
-    console.log('PASS normal legacy best, separate records and cross-class unlock thresholds');
+    console.log('PASS independent records, replays and class unlock thresholds');
     // Simulate the two pre-stash formats with no IDs, one worn piece per class.
     await page.evaluate(()=>{
       localStorage.removeItem('ec_gear_stash_v1');

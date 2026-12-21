@@ -11,14 +11,14 @@ assert.deepEqual([5,10,15].map(w=>g.setId(boss(w,1))),['jade','jade','jade']);
 for(const style of ['goblin','deepOne','skeleton','cultist','lich','blackKnight'])
   assert.equal(g.setId(gearItem('weapon',style)),null);
 const rates={gear:0,curio:0,empty:0,windfall:0};
-for(let n=0;n<1000;n++){
-  rng.random=()=>n/1000;
+for(let n=0;n<10000;n++){
+  rng.random=()=>n/10000;
   const drop=g.roll('mage',14,100,{type:'slime'},null,2);
   if(!drop)rates.empty++;
   else if(drop.curio)rates.curio++;
   else {rates.gear++;if(drop.rank===8)rates.windfall++;}
 }
-assert.deepEqual(rates,{gear:30,curio:40,empty:930,windfall:5});
+assert.deepEqual(rates,{gear:150,curio:150,empty:9700,windfall:25});
 assert.equal(g.roll('mage',1,1,{type:'slime',tier:1},null),null);
 assert.equal(g.roll('mage',1,1,{type:'goblin'},g.create('mage')).rank,1);
 assert.equal(g.roll('mage',1,1,{type:'goblin'},{worn:{weapon:{}},bag:[]}),null);

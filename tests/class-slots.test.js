@@ -18,9 +18,17 @@ main(async()=>{
       if(save&&(save.otherClasses||save.cls!==id))throw Error('invalid slot');
       return save?.runId??null;
     })),classes);
+    // The legacy pass goes to the active class only. Neither picker may
+    // borrow that key, even if switching without closing the dungeon lobby.
+    await click('btnRuins');await click('ruins-mage');
+    await click('ruinsStart');
+    assert.ok(await page.isDisabled('#ruinsTier0'));
+    await click('ruinsBack');await click('ruinsBack');
     await page.evaluate(()=>{
-      const db=GearStash.load();db.journey.keys=[3,0,0];
-      localStorage.ec_gear_stash_v1=JSON.stringify(db);
+      for(const cls of ['ranger','mage']){
+        GearStash.save('solo',{cls,gear:RunGear.create(cls),cycle:0,wave:15,runId:'unlock-'+cls},[]);
+        GearStash.clearCheckpoint('solo',cls);
+      }
     });
     for(const [i,id] of classes.entries()){
       await click('hero-'+id);
@@ -56,7 +64,8 @@ main(async()=>{
     await page.waitForFunction(()=>__arena.game.state==='ruinsFailed');
     expected[0][1]=null;
     assert.deepEqual(await ids(),expected);
-    assert.deepEqual(await page.evaluate(()=>GearStash.journey().keys),[0,0,0]);
+    // The old wave-15 record also carried one legacy Heroic pass.
+    for(const cls of classes)assert.deepEqual(await page.evaluate(id=>GearStash.journey(id).keys,cls),cls==='knight'?[0,1,0]:[0,0,0]);
     assert.deepEqual(errors,[]);
     console.log('PASS six independent saves, reload, interrupted write, wave labels, defeat and final wipe');
   }finally{await browser.close();await server.stop();}

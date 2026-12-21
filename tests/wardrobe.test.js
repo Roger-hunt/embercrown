@@ -49,7 +49,7 @@ main(async()=>{
     assert.match(await page.textContent('.eclipse-reward'),/首通解锁/);
     assert.equal((await profile()).eclipse,true);
     assert.equal(await page.evaluate(()=>!!GearStash.wardrobe('mage').eclipse),false);
-    const bank=()=>page.evaluate(()=>{const {classes,claims,embers}=GearStash.load();return {classes,claims,embers};});
+    const bank=()=>page.evaluate(()=>{const {classes,claims}=GearStash.load();return {classes,claims,embers:GearStash.embers('knight')};});
     const before=await bank();assert.equal(before.embers,28);
     await click('ruinsStyle');await click('styleSave');
     const full=await model();

@@ -20,40 +20,40 @@ const cls='mage',gear=g.create(cls),slot='weapon';
 const {item}=g.receive(gear,{slot,rank:5,style:'dawn'});
 g.swap(gear,slot,item);
 const solo={cls,gear,runId:'arena',wave:5,cycle:2};
-assert.equal(s.embers(),0);
+assert.equal(s.embers(cls),0);
 assert.ok(!s.temper(cls,item,0));
 fail='ec_solo_save_v1';
 assert.throws(()=>s.save('solo',solo,[item]),/quota/);
 fail=null;
 s.save('solo',solo,[item]);
-assert.equal(s.embers(),6);
+assert.equal(s.embers(cls),6);
 fail='ec_gear_stash_v1';
 assert.throws(()=>s.temper(cls,item,0),/quota/);
 fail=null;
-assert.equal(s.embers(),6);
+assert.equal(s.embers(cls),6);
 assert.ok(s.temper(cls,item,0));
-assert.equal(s.embers(),0);
+assert.equal(s.embers(cls),0);
 assert.ok(!s.temper(cls,item,1));
 assert.equal(g.level(s.fresh('knight'),slot),0);
 assert.equal(g.level(s.restore(cls,gear),slot),1);
 assert.equal(g.level(s.restore('ranger',{temper:{weapon:5}}),slot),0);
 for(let difficulty=0;difficulty<4;difficulty++){
-  const runId='ruins'+difficulty,report={last:{cls,runId,difficulty}},amount=s.embers();
+  const runId='ruins'+difficulty,report={last:{cls,runId,difficulty}},amount=s.embers(cls);
   for(const room of ['gate','court','tower']){
     const data={cls,gear,runId,difficulty,room};
     s.save('ruins',data,[]);s.save('ruins',data,[]);
   }
   s.finishRuins(report,true);s.finishRuins(report,true);
   assert.equal(report.last.embers,8+4*difficulty);
-  assert.equal(s.embers(),amount+(4+2*difficulty)*4);
+  assert.equal(s.embers(cls),amount+(4+2*difficulty)*4);
 }
 s.finishRuins({last:{cls,runId:'legacy'}});
-assert.equal(s.embers(),112);
+assert.equal(s.embers(cls),112);
 assert.ok(!s.temper(cls,item,0));
 assert.ok(!s.temper(cls,{...item,id:'unbanked'},1));
 for(let i=1;i<5;i++)assert.ok(s.temper(cls,item,i));
 assert.ok(!s.temper(cls,item,5));
-assert.equal(s.embers(),8);
+assert.equal(s.embers(cls),8);
 const latest=s.restore(cls,gear);
 const changed=g.receive(latest,{slot,style:'base',rank:6}).item;
 g.swap(latest,slot,changed);
@@ -64,19 +64,19 @@ console.log('PASS forge receipts, interrupted writes, class slots, swaps, cap an
 // A complete route, without any equipment drops, should fund the advertised upgrades.
 storage.clear();
 for(let cycle=0;cycle<3;cycle++){
-  const start=s.embers(),runId='cycle'+cycle;
+  const start=s.embers(cls),runId='cycle'+cycle;
   for(let wave=1;wave<=15;wave++){
     const data={cls,gear,runId,cycle,wave};
     s.save('solo',data,[]);
     s.save('solo',data,[]); // Opening the blessing choice saves the cleared wave again.
   }
-  assert.equal(s.embers()-start,6*(1+cycle));
+  assert.equal(s.embers(cls)-start,6*(1+cycle));
   const dungeon={cls,gear,difficulty:cycle,runId:'dungeon'+cycle};
   for(const room of ['court','tower'])s.save('ruins',{...dungeon,room},[]);
   s.finishRuins({last:dungeon},true);
-  assert.equal(s.embers()-start,[22,36,50][cycle]);
+  assert.equal(s.embers(cls)-start,[22,36,50][cycle]);
 }
-assert.equal(s.embers(),108);
+assert.equal(s.embers(cls),108);
 assert.equal(g.costs.reduce((a,b)=>a+b,0),110);
 console.log('PASS 45 campaign waves and 9 boss receipts grant 108 embers');
 // Permanent looks survive old stash migration, report replacement and interrupted writes.
@@ -98,11 +98,11 @@ fail=null;
 assert.equal(s.wardrobe('mage').eclipse,true);
 assert.equal(JSON.parse(localStorage.getItem('ec_ruins_collection_v1')).last.eclipseFirst,true);
 s.finishRuins(first,true);
-assert.equal(s.embers(),20);
+assert.equal(s.embers(cls),20);
 const repeat={last:{cls:'mage',difficulty:3,runId:'moon2'}};
 s.finishRuins(repeat,true);
 assert.equal(repeat.last.eclipseFirst,false);
-assert.equal(s.embers(),40);
+assert.equal(s.embers(cls),40);
 assert.ok(s.saveStyle('mage',{cape:'eclipse'}));
 fail='ec_gear_stash_v1';
 assert.throws(()=>s.saveStyle('mage',{}),/quota/);
@@ -113,7 +113,7 @@ console.log('PASS legacy styles, reward recovery, repeat clear, invalid slots an
 
 // Banked cleanup, conversion, spending and undo each have one storage commit.
 storage.clear();
-assert.equal(s.materials().dust,0);
+assert.equal(s.materials('knight').dust,0);
 const loot=g.create('knight');
 const drops=[1,3,5,7,9,9,9].map((rank,i)=>g.receive(loot,{
   slot:'weapon',style:['base','jade','frost','dawn','lich','skeleton','blackKnight'][i],rank
@@ -121,7 +121,7 @@ const drops=[1,3,5,7,9,9,9].map((rank,i)=>g.receive(loot,{
 const stashKey='ec_gear_stash_v1';
 s.save('solo',{gear:loot,cls:'knight',runId:'start',cycle:0,wave:1},drops);
 assert.deepEqual(drops.map(item=>s.dustValue([item])),[1,2,3,4,5,5,5]);
-const wallet=()=>[s.materials().dust,s.embers()];
+const wallet=(id='knight')=>[s.materials(id).dust,s.embers(id)];
 const ids=()=>Array.from(s.fresh('knight').bag,x=>x.id).sort();
 const all=ids();
 assert.deepEqual(wallet(),[0,0]);
@@ -159,17 +159,22 @@ assert.deepEqual(wallet(),[6,0]);
 fail='ec_solo_save_v1';
 assert.throws(()=>s.save('solo',wave,[staff],[fresh,fresh,staff]),/quota/);
 fail=null;
-assert.deepEqual(wallet(),[0,5]);
+assert.deepEqual(wallet(),[6,0]);
+assert.deepEqual(wallet('mage'),[4,4]);
 s.save('solo',wave,[staff],[fresh]);
-assert.deepEqual(wallet(),[0,5]);
+assert.deepEqual(wallet(),[6,0]);
+assert.deepEqual(wallet('mage'),[4,4]);
 assert.ok(s.wardrobe('mage').unlocked.armor.includes('jade'));
 assert.equal(s.fresh('mage').bag.length,1);
 const last=s.clean('knight',next.slice(-2));
-assert.deepEqual(wallet(),[0,6]);
+assert.deepEqual(wallet(),[6,1]);
+assert.equal(s.temper('mage',staff,0),false);
+s.save('solo',{...wave,cycle:0,wave:10},[]);
 assert.ok(s.temper('mage',staff,0));
-assert.deepEqual(wallet(),[0,0]);
-assert.equal(s.undo('knight',last),false);
-assert.equal(ids().length,2);
+assert.deepEqual(wallet('mage'),[4,0]);
+assert.ok(s.undo('knight',last));
+assert.deepEqual(wallet(),[6,0]);
+assert.equal(ids().length,4);
 console.log('PASS salvage rarity, auto-crafting, atomic undo, spending, deferred settlement, deduplication and recovery');
 
 
@@ -177,29 +182,80 @@ storage.clear();
 const arena={gear,cls,cycle:0,wave:15,runId:'one'};
 const gate={gear,cls,difficulty:0,runId:'gate1',room:'gate',retries:3};
 s.save('solo',arena,[]);s.save('solo',arena,[]);
-assert.deepEqual([...s.journey().keys],[1,0,0]);
+assert.deepEqual([...s.journey(cls).keys],[1,0,0]);
 s.save('solo',{...arena,runId:'two'},[]);
-assert.deepEqual([...s.journey().keys],[2,0,0]);
+assert.deepEqual([...s.journey(cls).keys],[2,0,0]);
 assert.equal(s.beginRuins({...gate,difficulty:1}),false);
 fail=stashKey;
 assert.throws(()=>s.beginRuins(gate),/quota/);
 fail=null;
-assert.equal(s.journey().keys[0],2);
+assert.equal(s.journey(cls).keys[0],2);
 fail='ec_ruins_v1';
 assert.throws(()=>s.beginRuins(gate),/quota/);
 fail=null;
-assert.equal(s.journey().keys[0],1);
+assert.equal(s.journey(cls).keys[0],1);
 assert.equal(JSON.parse(localStorage.getItem('ec_ruins_v1')).runId,gate.runId);
 s.save('ruins',gate);
-assert.equal(s.journey().keys[0],1);
+assert.equal(s.journey(cls).keys[0],1);
 assert.ok(s.beginRuins({...gate,runId:'gate2'}));
 assert.equal(s.beginRuins({...gate,runId:'gate3'}),false);
 s.save('solo',arena,[]);
-assert.equal(s.journey().keys[0],0);
+assert.equal(s.journey(cls).keys[0],0);
 s.save('solo',{...arena,runId:'infinite',cycle:3},[]);
-assert.deepEqual([...s.journey().keys],[0,0,0]);
-const oldStash=s.load();delete oldStash.journey.keys;
+assert.deepEqual([...s.journey(cls).keys],[0,0,0]);
+const oldStash=s.load();delete oldStash.profiles[cls].journey.keys;
 localStorage.setItem(stashKey,JSON.stringify(oldStash));
 assert.ok(s.beginRuins({...gate,runId:'legacy'}));
-assert.equal(s.journey().keys[0],0);
+assert.equal(s.journey(cls).keys[0],0);
 console.log('PASS repeat keys, one-time legacy pass, checkpoint recovery, no endless keys');
+
+// A partial legacy snapshot can identify the last expedition but not who
+// earned individual keys or materials. Do not clone that wallet on reload.
+storage.clear();
+const seed=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
+seed('ec_solo_save_v1',{cls:'knight',cycle:0,wave:8,runId:'old-arena'});
+seed('ec_ruins_v1',{cls:'mage',room:'court',runId:'old-dungeon'});
+seed('ec_ruins_collection_v1',{v:1,best:{ranger:200},records:[{ranger:200}]});
+seed(stashKey,{v:1,classes:{},claims:{'old-arena':7,'old-dungeon':['gate']},imported:{},
+  journey:{waves:[15,12,0],keys:[2,0,0],legacyTier:-1,endless:{knight:37,ranger:53}},dust:7,embers:9});
+const split=s.load();
+assert.equal(split.profiles.mage.journey.legacyCycle,1);
+assert.equal(s.journey('knight').waves[0],7);
+assert.equal(s.journey('ranger').endless.ranger,53);
+assert.equal(s.journey('knight').endless.knight,37);
+assert.equal(s.journey('mage').endless.knight,undefined);
+assert.deepEqual(wallet('mage'),[7,9]);
+for(const id of ['knight','ranger']){
+  assert.deepEqual(wallet(id),[0,0]);
+  assert.equal(s.beginRuins({...gate,cls:id}),false);
+}
+assert.equal(s.beginRuins(gate),true);
+assert.equal(s.journey('mage').keys[0],1);
+assert.equal(s.journey('knight').keys[0],0);
+s.save('solo',{...arena,cls:'knight',gear:g.create('knight')},[]);
+s.save('solo',arena,[]);
+assert.equal(s.journey('mage').keys[0],2);
+assert.equal(s.journey('knight').keys[0],1);
+assert.deepEqual(wallet('mage'),[7,11]);
+assert.deepEqual(wallet('knight'),[0,2]);
+console.log('PASS one-time legacy split, separate keys, records, materials and matching run IDs');
+
+storage.clear();
+const joke={slot:'weapon',rank:1,style:'base',curio:'goblin',variant:1,source:'solo:2'};
+const pack=g.create(cls),curios=[0,1].map(()=>g.receive(pack,joke,true).item);
+assert.equal(pack.unread,2);
+assert.equal(g.name(cls,curios[0],(zh,en)=>en),'Photocopied IOU');
+assert.ok(g.swap(pack,'weapon',curios[0]));
+s.save('solo',{cls,gear:pack,runId:'curios',cycle:0,wave:2},curios);
+const stored=s.fresh(cls);
+assert.equal(stored.worn.weapon.id,curios[0].id);
+assert.equal(stored.bag[0].id,curios[1].id);
+assert.equal(stored.bag[0].curio,'goblin');
+const discarded=g.cleanupCandidates(stored,stored.bag);
+assert.equal(discarded.size,1);
+const receipt=s.clean(cls,discarded);
+assert.deepEqual(wallet(cls),[1,0]);
+assert.equal(s.fresh(cls).worn.weapon.id,curios[0].id);
+assert.ok(s.undo(cls,receipt));
+assert.equal(s.fresh(cls).bag[0].id,curios[1].id);
+console.log('PASS duplicate curio drops, equip, bank, clean and undo');

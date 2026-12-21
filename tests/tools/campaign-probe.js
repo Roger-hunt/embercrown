@@ -59,7 +59,7 @@ function probe({cls,mode,tier,seed,profile,until,boon}) {
         gear.temper[slot]=temper;
       }
     }
-    localStorage.ec_gear_stash_v1=JSON.stringify({v:1,classes:{[cls]:gear},claims:{},imported:{},journey:{legacyTier:tier,waves:[0,0,0],endless:{}}});
+    localStorage.ec_gear_stash_v1=JSON.stringify({v:1,classes:{[cls]:gear},claims:{},imported:{},profiles:{[cls]:{journey:{legacyTier:tier,waves:[0,0,0],endless:{}}}}});
     labBegin(cls,mode,tier,gear);
     const p=a.player,r=g.ruins;
     if(p.def.id!==cls || (dungeon?r?.difficulty:g.cycle)!==tier)throw Error('Unexpected stage');
@@ -119,6 +119,9 @@ function probe({cls,mode,tier,seed,profile,until,boon}) {
         fight.enraged ||= boss.enraged;
         if(boss.special)event(boss.special,boss.special.id);
         if(boss.dead){fight.kill=round(elapsed-fight.start);boss=null;}
+      }
+      if(g.state==='bossFall'){
+        const {done}=g.fall;g.fall=null;g.state='playing';done();
       }
       if(r){
         if(!r.song?.lesson)event(r.song,'song');

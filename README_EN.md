@@ -68,7 +68,7 @@ On a gamepad, press **View** to open or close the backpack. Use the D-pad or lef
 
 **Solo saves** — Each class has its own arena save, dungeon checkpoint and endless record in this browser. Select a class to resume its run. Campaign unlocks, dungeon keys, materials and ending replays belong to each class. Previously shared progress and resources go to the most recently played class once. A defeat counts only toward the highest wave reached. Clearing a lower wave keeps your previous best. Reloading after a clear starts the next wave. Older saves keep gear and wave progress and offer a fresh choice in place of stacked blessings.
 
-Arena defeat restarts the cycle at wave 1. Keep banked gear and upgrades and choose a fresh blessing. After the starter weapon, ordinary enemies have a 1.25% chance to drop regular gear, 0.25% to drop higher-tier gear and 1.5% to drop a common curio. Curios use common chests and can be equipped or salvaged with Clean up.
+Arena defeat restarts the cycle at wave 1. Keep banked gear and upgrades and choose a fresh blessing. After the starter weapon, ordinary enemies have a 1% chance to drop regular gear, 0.01% to drop higher-tier gear and 0.5% to drop a common curio. Curios use common chests and can be equipped or salvaged with Clean up.
 
 Choose attack speed, shorter cooldowns or health once per arena run. Kills restore resources and recharge offensive skills. Wave clears restore 6% max HP. Press Space, gamepad A or tap Next Wave to skip the two-second break. Boss waves allow two extra seconds for the boss to fall. Moonfall plays the closing lines before offering blessings.
 

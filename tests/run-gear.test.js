@@ -74,7 +74,7 @@ main(async () => {
       const {game,player}=__arena;
       const random=Math.random;
       try{
-        Math.random=()=>.02;
+        Math.random=()=>.012;
         lootTest.dropGear({type:'goblin',x:player.x,z:player.z});
         const drop=game.loot[0];
         lootTest.collectLoot(0,true);

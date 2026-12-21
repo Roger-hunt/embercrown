@@ -139,7 +139,7 @@ window.RunGear = (() => {
     }
     return new Set(usable.filter(item=>item.curio||score(item)<best[group(item)]));
   }
-  // One draw per ordinary kill: 0.25% windfall, 1.25% gear, 1.5% common curios, 97% empty.
+  // One draw per ordinary kill: 0.01% windfall, 1% gear, 0.5% common curios, 98.49% empty.
   const curios={
     goblin:[['写着「绝密」的菜单','Top Secret Lunch Menu'],['欠条的复印件','Photocopied IOU'],['左脚穿的右靴','Right Boot for a Left Foot']],
     deepOne:[['一瓶受潮的海水','Damp Seawater'],['防水的鱼','Waterproof Fish'],['退潮申请表','Low Tide Request Form']],
@@ -154,9 +154,9 @@ window.RunGear = (() => {
     let windfall=false,curio;
     if(!first&&!e.elite&&!e.boss){
       const chance=Math.random();
-      if(chance>=.03)return null;
-      if(chance>=.015)curio=Object.hasOwn(curios,e.type)?e.type:'goblin';
-      windfall=chance<.0025;
+      if(chance>=.0151)return null;
+      if(chance>=.0101)curio=Object.hasOwn(curios,e.type)?e.type:'goblin';
+      windfall=chance<.0001;
     }
     const step=Math.min(2,Math.floor((wave-1)/5));
     // Later cycles restart at wave one, but keep their own loot floor.

@@ -18,7 +18,7 @@ for(let n=0;n<10000;n++){
   else if(drop.curio)rates.curio++;
   else {rates.gear++;if(drop.rank===8)rates.windfall++;}
 }
-assert.deepEqual(rates,{gear:150,curio:150,empty:9700,windfall:25});
+assert.deepEqual(rates,{gear:101,curio:50,empty:9849,windfall:1});
 assert.equal(g.roll('mage',1,1,{type:'slime',tier:1},null),null);
 assert.equal(g.roll('mage',1,1,{type:'goblin'},g.create('mage')).rank,1);
 assert.equal(g.roll('mage',1,1,{type:'goblin'},{worn:{weapon:{}},bag:[]}),null);

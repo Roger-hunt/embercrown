@@ -1016,7 +1016,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <button type="button" class="login-enter" id="btnEnterGame" disabled>进入游戏</button>
     </div>
     <div class="login-foot">
-      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.1.0patch2（最近更新）</button>
+      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.1.0patch3（最近更新）</button>
       <div class="login-links">
         <button type="button" class="mini-btn" id="btnAbout">关于</button>
       </div>
@@ -1025,10 +1025,14 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 
   <div id="verModal" class="screen center login-modal" hidden>
     <div class="plate card login-card">
-      <h2 id="verTitle">版本 v2.1.0patch2 · 最近更新</h2>
+      <h2 id="verTitle">版本 v2.1.0patch3 · 最近更新</h2>
       <p id="verStale" class="ver-stale" hidden><span id="verStaleText"></span></p>
       <ul id="verList">
-        <li>倒悬月井性能优化与语音修复：提前在树心阶梯预热瑟芮娅与首波魂钉模型、分批上传共享几何缓冲，消除开战首帧卡顿；修复快速开怪时语音解码竞态与重播问题，改用 ResizeObserver 异步定位喊话气泡，并修复离线版「关于」弹窗滚动。</li>
+        <li>三职业进度完全隔离：钥匙、周目解锁、余烬碎片、粉尘、副本记录与结局回看改为按职业独立保存（旧存档一次性归档不重复发奖）。</li>
+        <li>《眠月遗迹》文案与语音 v2：全面润色中英文台词与手册、统一瑟芮娅动机与「活力汲取」术语、改用冒号分隔符，去掉首领战重复解说，并重录 15 条英文配音；试钟「快躲！」延后至启动瞬间触发。</li>
+        <li>首领倒下缓冲与片尾同步：副本卫庭/钟楼首领倒下后保留 4.8 秒临终台词再弹祝福，月井终战片尾拉长至 12.5 秒匹配新配音；竞技场首领波增加 2 秒倒地缓冲。</li>
+        <li>普通怪掉落调整：趣味白装改为普通白色宝箱、可穿戴入包并纳入一键清理；普通怪掉率下调至常规 1% / 趣味白装 0.5% / 越阶 0.01%。</li>
+        <li>上一版 v2.1.0patch2：倒悬月井首帧预热与几何缓冲分批上传；修复语音解码竞态与重播问题，改用 ResizeObserver 异步定位喊话气泡，修复离线版「关于」弹窗滚动。</li>
         <li>竞技场每次清完 15 波获得 1 把钥匙，开新副本消耗 1 把，整趟可重试 3 次。普通怪偶尔掉好装备或白字杂物，只有首领波直接奖励余烬碎片。</li>
         <li>《眠月遗迹》表现与交互打磨：优化副本舞台、镜头与界面样式，并修复若干结算与状态切换细节。</li>
         <li>实验室 /lab 新增战役通关数据页：按职业与配装查看三周目、四档副本与无尽前 30 波的通关率、耗时与首领机制，并补充导出脚本与回归测试。</li>
@@ -1053,7 +1057,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <div class="about-pane" id="aboutPaneInfo" role="tabpanel" aria-labelledby="aboutTabInfo">
       <p id="aboutDesc">低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。</p>
       <p id="aboutServerNote" style="color:var(--gold)">正在读取官服到期时间…</p>
-      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch2/embercrown-solo-v2.1.0patch2.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch2 单机离线版 (ZIP)</a></p>
+      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch3/embercrown-solo-v2.1.0patch3.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch3 单机离线版 (ZIP)</a></p>
       <p>GitHub：<a href="https://github.com/Roger-hunt/embercrown" target="_blank" rel="noopener noreferrer">https://github.com/Roger-hunt/embercrown</a></p>
       <p id="aboutThanks">致谢：<a href="https://linux.do/" target="_blank" rel="noopener noreferrer">linux.do</a> 社区</p>
       </div>
@@ -3251,7 +3255,7 @@ const game = {
 };
 /* 页面自认为的版本。与 wrangler.jsonc 的 vars.APP_VERSION、package.json 的 version 三处保持一致。
    加载后若服务器上的版本比它新，左下角版本按钮变成「待更新」——只改文案，不弹窗、不打断。 */
-const APP_VER = 'v2.1.0patch2';
+const APP_VER = 'v2.1.0patch3';
 let verStale = false, verNew = '', verProbedAt = 0;
 /* 非侵入式版本检查：只拉一个字符串，版本不同才把左下角文案换成「待更新」。
    不弹窗、不打断、不写遥测；失败静默（离线版 file:// 与没有 /version 的官服会自动忽略）。
@@ -3292,7 +3296,7 @@ function inpMode() {
 /* ================= 单人难度遥测（每局一包，POST /telemetry/solo） =================
    目的：给 BALANCE-SOLO.md 的难度曲线提供真实数据（每波耗时/受伤/残血、小怪击杀构成、
    首领 TTK、死亡波次、祝福组合）。单机离线版（file://）只写本地 localStorage 不上报。   */
-const TP_BUILD = 'v2.1.0patch2', TP_KEY = 'ec_solo_log_v1';
+const TP_BUILD = 'v2.1.0patch3', TP_KEY = 'ec_solo_log_v1';
 // 上报一律走「页面自己的源」：CF 版由 Workers 收下写进 D1，官服版由 server.js 写进本地 sqlite。
 // 2026-11-23 官服到期后只剩 CF 这条链路，所以这里不能写死绝对地址。
 function tpUrl() { return '/telemetry/solo'; }
@@ -7097,7 +7101,11 @@ function applyI18n() {
   if ($('verStale')) $('verStale').hidden = !verStale;
   if ($('btnVerReload')) $('btnVerReload').hidden = !verStale;
   setH('#verList',
-    '<li>倒悬月井性能优化与语音修复：提前在树心阶梯预热瑟芮娅与首波魂钉模型、分批上传共享几何缓冲，消除开战首帧卡顿；修复快速开怪时语音解码竞态与重播问题，改用 ResizeObserver 异步定位喊话气泡，并修复离线版「关于」弹窗滚动。</li>' +
+    '<li>三职业进度完全隔离：钥匙、周目解锁、余烬碎片、粉尘、副本记录与结局回看改为按职业独立保存（旧存档一次性归档不重复发奖）。</li>' +
+    '<li>《眠月遗迹》文案与语音 v2：全面润色中英文台词与手册、统一瑟芮娅动机与「活力汲取」术语、改用冒号分隔符，去掉首领战重复解说，并重录 15 条英文配音；试钟「快躲！」延后至启动瞬间触发。</li>' +
+    '<li>首领倒下缓冲与片尾同步：副本卫庭/钟楼首领倒下后保留 4.8 秒临终台词再弹祝福，月井终战片尾拉长至 12.5 秒匹配新配音；竞技场首领波增加 2 秒倒地缓冲。</li>' +
+    '<li>普通怪掉落调整：趣味白装改为普通白色宝箱、可穿戴入包并纳入一键清理；普通怪掉率下调至常规 1% / 趣味白装 0.5% / 越阶 0.01%。</li>' +
+    '<li>上一版 v2.1.0patch2：倒悬月井首帧预热与几何缓冲分批上传；修复语音解码竞态与重播问题，改用 ResizeObserver 异步定位喊话气泡，修复离线版「关于」弹窗滚动。</li>' +
     '<li>竞技场每次清完 15 波获得 1 把钥匙，开新副本消耗 1 把，整趟可重试 3 次。普通怪偶尔掉好装备或白字杂物，只有首领波直接奖励余烬碎片。</li>' +
     '<li>《眠月遗迹》表现与交互打磨：优化副本舞台、镜头与界面样式，并修复若干结算与状态切换细节。</li>' +
     '<li>实验室 /lab 新增战役通关数据页：按职业与配装查看三周目、四档副本与无尽前 30 波的通关率、耗时与首领机制，并补充导出脚本与回归测试。</li>' +
@@ -7106,7 +7114,11 @@ function applyI18n() {
     '<li>衣橱幻化与四档轮回难度：支持外观幻化与「初晓披风」收藏切换；开放普通/英雄/史诗/传说四档难度解锁与轮回进阶。</li>' +
     '<li>触屏摇杆与稳定性修复：修复升级或开关背包后左侧虚拟摇杆偶发消失的问题，并新增副本与成长系统回归测试。</li>' +
     '<li>上一版 v2.0.0：单人装备与 GS 评分系统、第 15 波起精英与首领软狂暴、游侠大招「爆裂箭雨」重做及独立设置菜单。</li>',
-    '<li>Inverted Well performance & audio fixes: prewarm Seraya and first-pulse pin actors on the stairs with bounded geometry upload batches to eliminate first-frame hitches; fix voice decoding race on fast pulls, move speech bubble measurement to ResizeObserver, and fix offline About modal scrolling.</li>' +
+    '<li>Fully isolated class progression: dungeon keys, cycle unlocks, embers, dust, clear records and ending replays are now stored independently per class (legacy shared saves split once safely).</li>' +
+    '<li>Moonfall Ruins script & voice v2: revised bilingual dialogue and field journal, unified Seraya’s motivation and vitality-drain wording, switched to colon speaker prefixes, dropped repeated boss explanations, re-recorded 15 English voice lines, and delayed the practice warning until the bell starts.</li>' +
+    '<li>Boss death pause & ending sync: dungeon bosses hold 4.8s for farewell lines before blessings, the ending extends to 12.5s to match the new audio, and arena boss waves pause 2s as the boss falls.</li>' +
+    '<li>Ordinary loot tuning: common curios now drop as standard white chests, enter your pack and can be salvaged with Clean up; drop rates lowered to 1% regular / 0.5% curio / 0.01% higher-tier.</li>' +
+    '<li>Previous v2.1.0patch2: Inverted Well prewarming & bounded uploads, voice decoding race fix, ResizeObserver speech bubble layout, and offline About modal scroll fix.</li>' +
     '<li>Each cycle clear awards one key for a dungeon with three retries. Ordinary enemies occasionally drop rare gear or joke items. Only boss waves award embers directly.</li>' +
     '<li>Moonfall Ruins polish: refined stage, camera and UI styling, plus fixes for several result and state-transition edge cases.</li>' +
     '<li>Lab /lab campaign page: per-class and per-loadout clear rates, timings and boss mechanics across 3 cycles, 4 dungeon tiers and the first 30 endless waves, with export script and regression tests.</li>' +
@@ -7120,8 +7132,8 @@ function applyI18n() {
   setQ('#aboutDesc', '低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。', 'A low-poly dark fantasy arena featuring endless solo waves and 8-player online FFA.');
   setQ('#aboutServerNote', '联机服务器还有6天到期。', 'Notice: The multiplayer server expires in 6 days.');
   setH('#aboutDownload',
-    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch2/embercrown-solo-v2.1.0patch2.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch2 单机离线版 (ZIP)</a>',
-    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch2/embercrown-solo-v2.1.0patch2.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch2 Offline Solo (ZIP)</a>'
+    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch3/embercrown-solo-v2.1.0patch3.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch3 单机离线版 (ZIP)</a>',
+    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch3/embercrown-solo-v2.1.0patch3.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch3 Offline Solo (ZIP)</a>'
   );
   setQ('#btnVerClose', '确定', 'Close');
   setQ('#btnAboutClose', '确定', 'Close');

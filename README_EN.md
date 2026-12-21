@@ -157,7 +157,7 @@ Solo waves now feature gear scores, a backpack and equipment drops. Elites start
 
 ## License
 
-Code is released under the [MIT License](LICENSE). Third-party 3D models and audio credits/licenses are listed in [CREDITS.md](CREDITS.md) (full texts in `third_party/licenses/`). Cast sound effects derived from p0ss's Spell Sounds Starter Pack are used under **CC-BY-SA 3.0** with attribution; remaining assets are CC0 1.0.
+Code is released under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) (`LicenseRef-MITNC-1.0`, source-available: MIT terms for everyone except Anthropic, PBC and related excluded parties). Third-party 3D models and audio credits/licenses are listed in [CREDITS.md](CREDITS.md) (full texts in `third_party/licenses/`). Cast sound effects derived from p0ss's Spell Sounds Starter Pack are used under **CC-BY-SA 3.0** with attribution; remaining assets are CC0 1.0.
 
 ## Acknowledgments
 

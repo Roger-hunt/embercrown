@@ -20,6 +20,7 @@ cmd_of() {
     blessings) echo "node blessings.test.js" ;;
     p2) echo "node campaign.test.js" ;;
     p1) echo "node progression.test.js" ;;
+    slots) echo "node class-slots.test.js" ;;
     joystick) echo "node joystick-input.test.js" ;;
     clearance) echo "node hero-clearance.test.js" ;;
     cycles) echo "node cycles.test.js" ;;
@@ -45,6 +46,7 @@ what_of() {
     blessings) echo "开场祝福、旧档、加成、清波与骑士群攻" ;;
     p2) echo "P2：三周目、套装、碎片强化与无尽竞技场" ;;
     p1) echo "P1：共享装备仓库、跨模式存档与副本难度" ;;
+    slots) echo "各职业竞技场和副本续关、失败与中断恢复" ;;
     joystick) echo "触屏摇杆、多指开包与旋转" ;;
     clearance) echo "法帽与法杖混搭和装备挂点" ;;
     gear) echo "单人装备掉落、拾取、换装、战斗加成和续关" ;;
@@ -61,7 +63,7 @@ if [ $# -gt 0 ]; then ORDER="$@"; else ORDER="scope server ult client feedback e
 
 for k in $ORDER; do
   c="$(cmd_of "$k")"
-  [ -z "$c" ] && { echo "未知测试组: $k（可选 scope server ult client feedback elite cycles gear boss reports pve party progress p1 p2 blessings wardrobe joystick clearance）"; exit 2; }
+  [ -z "$c" ] && { echo "未知测试组: $k（可选 scope server ult client feedback elite cycles gear boss reports pve party progress p1 p2 slots blessings wardrobe joystick clearance）"; exit 2; }
   echo; echo "=== $k — $(what_of "$k") ==="
   $c; rc=$?
   if [ $rc -eq 0 ]; then pass=$((pass+1)); summary="$summary  通过  $k

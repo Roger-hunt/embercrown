@@ -38,7 +38,7 @@ main(async()=>{
     const win=async()=>{await page.evaluate(()=>{__arena.game.ruins.victory=true;});await frames(page,3);};
     const checkTiers=async(waves,expected)=>{
       await page.evaluate(w=>{
-        const db=GearStash.load();db.journey.waves=w;
+        const db=GearStash.load();db.journey.waves=w;db.journey.keys=w.map(n=>Number(n===15));
         localStorage.ec_gear_stash_v1=JSON.stringify(db);
       },waves);
       await click('ruinsDifficulty');
@@ -140,7 +140,9 @@ main(async()=>{
       r.gear={worn:{cape:{slot:'cape',style:'jade',rank:3}},bag:[]};localStorage.ec_ruins_v1=JSON.stringify(r);
       localStorage.ec_solo_save_v1=JSON.stringify({v:1,cls:'ranger',wave:4,gear:{worn:{armor:{slot:'armor',style:'jade',rank:5}},bag:[]}});
     });
-    await page.reload();await enter(page);await click('btnRuins');await click('ruinsContinue');assert.equal((await gear()).worn.cape.armorType,'cloth');
+    await page.reload();await enter(page);await click('btnRuins');
+    assert.equal(await page.locator('#ruinsContinue').count(),0,'Ranger cannot resume a mage checkpoint');
+    await click('ruins-mage');await click('ruinsContinue');assert.equal((await gear()).worn.cape.armorType,'cloth');
     const migrated=await read(stash);await home();await click('btnContinue');assert.equal((await gear()).worn.armor.armorType,'leather');
     assert.deepEqual(await read(stash),migrated);
     assert.deepEqual(await page.evaluate(()=>{

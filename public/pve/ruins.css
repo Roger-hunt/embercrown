@@ -1,17 +1,19 @@
-#btnRuins{background:linear-gradient(#a4ecdf,#67bcbc);color:#172f42}
-.menu-go .go{padding-inline:clamp(10px,1.2vw,22px);font-size:clamp(16px,1.6vw,23px)}
 #ruinsPanel{z-index:19;pointer-events:auto;isolation:isolate;--moon:#9ff7dc;--rim:#e6c593}
 #ruinsPanel:before{background:radial-gradient(ellipse at 50% 120%,#286474b3,transparent 72%),#08142de8}
 #ruinsPanel section{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(525px,95%);max-height:100%;overflow:auto;padding:clamp(16px,4vh,40px) 28px;color:#f7f4df;background:linear-gradient(160deg,#1b3449ed,#0d1931f5);border:1px solid #749796;box-shadow:inset 0 0 0 5px #14233a,inset 0 0 0 6px #82bfb52e,0 15px 80px #030b20a8;text-align:center;scrollbar-width:thin}
 #ruinsPanel small{color:var(--rim);letter-spacing:.16em;font-size:12px}
 #ruinsPanel h2{font:600 clamp(27px,5vh,44px)/1.2 Georgia,'Songti SC',serif;letter-spacing:.09em;margin:0;color:#fff6dd}
 #ruinsPanel p{font-size:15px;line-height:1.6;margin:0;color:#cee3ed}
-#ruinsPanel button{flex:none;min-height:38px;font:700 15px/1.25 inherit;font-family:inherit;background:#122539;color:#e2efed;border:1px solid #729499;padding:8px 18px;cursor:pointer;border-radius:3px}
+#ruinsPanel button{flex:none;min-height:38px;font:700 15px/1.25 var(--f-body);background:#122539;color:#e2efed;border:1px solid #729499;padding:8px 18px;cursor:pointer;border-radius:3px}
 #ruinsPanel button:is(:hover,:focus-visible,.gp-focus,[aria-pressed=true]){outline:2px solid var(--rim);outline-offset:2px;background:#24475a;color:white}
 #ruinsPanel .primary{background:var(--moon);color:#15283e;width:90%;min-height:46px;font-size:18px;font-weight:bold}
 #ruinsPanel #ruinsBack:not(.primary){border:none;background:transparent;color:#dcc39c}
-.ruinsClasses{display:flex;gap:10px;width:90%;margin:6px 0}.ruinsClasses button{flex:1!important;min-width:0;padding-inline:3px!important}
-#ruinsPanel.film{align-items:end}#ruinsPanel.film:before{background:linear-gradient(transparent 50%,#08142dba)}#ruinsPanel.film section{background:none;border:none;box-shadow:none;text-shadow:0 2px 3px #0c1932}#ruinsPanel.film small{display:none}
+#ruinsPanel.film:before{background:linear-gradient(#08142d6b,transparent 19%,transparent 74%,#08142de6)}
+#ruinsPanel.film section{width:100%;height:100%;padding:0;background:none;border:0;box-shadow:none;overflow:visible;justify-content:flex-end}
+#ruinsPanel.film small{display:none}
+#ruinsPanel.film h2{position:absolute;left:2%;top:4%;font:600 clamp(16px,2.5vh,24px)/1.25 var(--f-body);letter-spacing:.12em;color:#fff3cf;text-shadow:0 1px 4px #08142d}
+#ruinsPanel.film #ruinsBack{position:absolute;top:2%;right:1%;width:auto;min-height:32px;padding:5px 14px;border:1px solid #ffeed680;background:#0d172575;box-shadow:none;color:#fff4d9;border-radius:6px;font:600 14px var(--f-body)}
+
 #ruinsHUD{position:absolute;inset:0;pointer-events:none;font-variant-numeric:tabular-nums}
 #ruinsGoal,#ruinsCue,#ruinsMap{position:absolute;background:#0c192fe0;border:1px solid #8a9a99;border-radius:5px;color:#fff9dc;text-align:center}
 #ruinsGoal,#ruinsCue{left:50%;transform:translateX(-50%);font-size:14px;font-weight:bold;max-width:45%;padding:7px 14px}
@@ -46,18 +48,6 @@
   #ruinsParty .res{height:3px}
 }
 @media(max-height:560px),(max-width:880px){#ruinsPanel section{gap:7px;padding:13px 20px}#ruinsPanel p{font-size:13px}#ruinsMap{width:94px;height:94px;top:76px}#ruinsGoal,#ruinsCue{font-size:12px;padding:4px 8px}#ruinsGoal{max-width:38%}}
-#ruinsPanel.roster{justify-content:flex-start;padding-left:3%}
-#ruinsPanel.roster::before{background:linear-gradient(90deg,#07192efc,#0c1b30ee 26%,#11264670 46%,transparent 60%),linear-gradient(transparent 75%,#091930a1)}
-#ruinsPanel.roster section{background:none;border:none;box-shadow:none;width:min(43%,520px);align-items:stretch;text-align:left;padding:15px;gap:16px;text-shadow:0 2px 4px #081832}
-#ruinsPanel.roster h2{font-size:clamp(32px,4.8vw,70px);line-height:1.15}
-#ruinsPanel.roster small{color:#ffda90;letter-spacing:.22em}
-#ruinsPanel.roster button{background:#0f243cba;border-color:#86b3ba8c;font-weight:bold}
-#ruinsPanel.roster button[aria-pressed=true]{color:#ffe3a6;background:#374858}
-#ruinsPanel.roster .primary{background:linear-gradient(115deg,#8fe5d4,#c4efda);color:#132f3c;box-shadow:inset 0 0 0 3px #a6dfcc,inset 0 0 0 4px #3a8272}
-#ruinsPanel.roster .primary,#ruinsPanel.roster .ruinsClasses{width:100%}
-#ruinsPanel.roster #ruinsBack{text-align:left;padding:0;min-height:25px;background:none}
-@media(max-height:560px){#ruinsPanel.roster section{gap:9px;padding:10px}#ruinsPanel.roster h2{font-size:32px}}
-#ruinsPanel.roster #ruinsDifficulty{display:flex;align-items:center;justify-content:center;color:var(--rim);border-inline:none;letter-spacing:.08em;background:linear-gradient(90deg,transparent,#194352ad,transparent)}
 .ruinsTiers{width:100%;display:grid;gap:9px;font-variant-numeric:tabular-nums}
 #ruinsPanel .ruinsTiers button{display:grid;grid-template-columns:1fr auto;gap:3px 8px;text-align:left;align-items:center;padding:9px 14px;border-left:3px solid var(--moon)}
 .ruinsTiers b{font-size:17px;color:var(--rim)}.ruinsTiers span{color:var(--moon);font-size:13px}
@@ -66,65 +56,6 @@
 .ruinsTiers button:disabled :is(b,span){color:#a1afbf}
 @media(max-height:470px) and (min-width:650px){#ruinsPanel section:has(.ruinsTiers){width:min(94%,820px)}.ruinsTiers{grid-template-columns:1fr 1fr}}
 
-/* Keep the lobby in the arena's existing menu palette and above the menu layer. */
-#ruinsPanel.roster{z-index:19;padding-left:3%;}
-#ruinsPanel.roster section{width:min(43%,540px);max-height:100%;padding:clamp(8px,1.5vh,15px);gap:clamp(5px,1vh,10px);overflow:auto;scrollbar-width:none;}
-#ruinsPanel.roster section::-webkit-scrollbar{display:none}
-#ruinsPanel.roster h2{font-family:var(--f-display);font-weight:400;color:var(--gold);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink);}
-#ruinsPanel.roster .ruins-eyebrow{color:var(--gold);font-size:11px;letter-spacing:.18em;}
-#ruinsPanel.roster .ruins-intro{font-size:clamp(12px,1.15vw,14px);line-height:1.35;}
-#ruinsPanel.roster .ruinsClasses{width:100%;gap:8px;margin:2px 0;}
-#ruinsPanel.roster .ruins-class{flex:1;min-width:0;min-height:36px;justify-content:center;padding:6px 8px;font-family:var(--f-display);font-size:clamp(15px,1.45vw,20px);text-align:center;}
-#ruinsPanel.roster .ruins-class[aria-pressed=true]{color:var(--gold);background:var(--plate-2);border-color:var(--gold);}
-#ruinsPanel.roster .ruins-team{font-size:12px;}
-#ruinsPanel.roster .ruins-tactics{font-size:clamp(11px,.95vw,13px);line-height:1.3;}
-#ruinsPanel.roster button.go{align-self:stretch;min-height:36px;padding:6px 12px;font-family:var(--f-display);font-size:clamp(15px,1.4vw,20px);border:3px solid var(--ink);border-radius:12px;box-shadow:0 4px 0 var(--ink);text-align:center;}
-#ruinsPanel.roster .ruins-continue{font-size:clamp(12px,1.05vw,15px)!important;}
-#ruinsPanel.roster .ruins-start.primary,#ruinsPanel.roster .primary{background:var(--mint);color:var(--ink);}
-#ruinsPanel.roster .ruins-start:not(.primary){background:var(--gold);color:var(--ink);}
-#ruinsPanel.roster .ruins-difficulty{align-self:flex-start;background:var(--plate-2);color:var(--cream);}
-#ruinsPanel.roster .ruins-back{align-self:flex-start;min-height:28px;padding:2px 8px;border:0;box-shadow:none;background:transparent;color:var(--muted);font-size:13px;}
-#ruinsPanel.roster .ruins-dawn,#ruinsPanel.roster .ruins-replay{align-self:flex-start;min-height:30px;padding:4px 10px;font-size:13px;}
-@media(max-height:560px){
-  #ruinsPanel.roster section{gap:4px;padding:5px 11px;}
-  #ruinsPanel.roster h2{font-size:clamp(27px,5vh,34px);}
-  #ruinsPanel.roster .ruins-intro{display:none;}
-  #ruinsPanel.roster .ruins-tactics{font-size:11px;}
-  #ruinsPanel.roster button.go{min-height:32px;padding:4px 10px;}
-  #ruinsPanel.roster .ruins-class{min-height:31px;padding:3px 5px;}
-  #ruinsPanel.roster .ruins-back{min-height:23px;}
-}
-body.rot90 #ruinsPanel.roster section{gap:clamp(4px,1vh,8px);padding:clamp(5px,1vh,10px) clamp(9px,1.4vw,14px);}
-body.rot90 #ruinsPanel.roster .ruins-intro{font-size:12px;line-height:1.25;}
-body.rot90 #ruinsPanel.roster button.go{min-height:32px;padding:4px 10px;font-size:16px;}
-body.rot90 #ruinsPanel.roster .ruins-class{min-height:31px;padding:3px 5px;font-size:16px;}
-
-/* Keep the lobby in the arena's existing menu palette and above the menu layer. */
-#ruinsPanel.roster{z-index:19;padding-left:3%;}
-#ruinsPanel.roster section{width:min(43%,540px);max-height:100%;padding:clamp(8px,1.5vh,15px);gap:clamp(5px,1vh,10px);overflow:hidden;}
-#ruinsPanel.roster h2{font-family:var(--f-display);font-weight:400;color:var(--gold);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink);}
-#ruinsPanel.roster .ruins-eyebrow{color:var(--gold);font-size:11px;letter-spacing:.18em;}
-#ruinsPanel.roster .ruins-intro{font-size:clamp(12px,1.15vw,14px);line-height:1.35;}
-#ruinsPanel.roster .ruinsClasses{width:100%;gap:8px;margin:2px 0;}
-#ruinsPanel.roster .ruins-class{flex:1;min-width:0;min-height:36px;padding:6px 8px;font-family:var(--f-display);font-size:clamp(15px,1.45vw,20px);color:var(--cream);background:rgba(35,26,51,.84);border:2.5px solid var(--ink);border-radius:12px;box-shadow:0 4px 0 var(--ink);text-align:center;}
-#ruinsPanel.roster .ruins-class:hover,#ruinsPanel.roster .ruins-class[aria-pressed=true]{color:var(--gold);background:var(--plate-2);border-color:var(--gold);}
-#ruinsPanel.roster .ruins-team{font-size:12px;}
-#ruinsPanel.roster .ruins-tactics{font-size:clamp(11px,.95vw,13px);line-height:1.3;}
-#ruinsPanel.roster button.go{align-self:stretch;min-height:36px;padding:6px 12px;font-family:var(--f-display);font-size:clamp(15px,1.4vw,20px);border:3px solid var(--ink);border-radius:12px;box-shadow:0 4px 0 var(--ink);text-align:center;}
-#ruinsPanel.roster .ruins-continue{font-size:clamp(12px,1.05vw,15px)!important;}
-#ruinsPanel.roster .ruins-start,#ruinsPanel.roster .primary{background:var(--mint);color:var(--ink);}
-#ruinsPanel.roster .ruins-difficulty{align-self:flex-start;background:var(--plate-2);color:var(--cream);}
-#ruinsPanel.roster .ruins-back{align-self:flex-start;min-height:28px;padding:2px 8px;border:0;box-shadow:none;background:transparent;color:var(--muted);font-size:13px;}
-#ruinsPanel.roster .ruins-dawn,#ruinsPanel.roster .ruins-replay{align-self:flex-start;min-height:30px;padding:4px 10px;font-size:13px;}
-@media(max-height:560px){
-  #ruinsPanel.roster section{gap:4px;padding:5px 11px;}
-  #ruinsPanel.roster h2{font-size:clamp(27px,5vh,34px);}
-  #ruinsPanel.roster .ruins-intro{display:none;}
-  #ruinsPanel.roster .ruins-tactics{font-size:11px;}
-  #ruinsPanel.roster button.go{min-height:32px;padding:4px 10px;}
-  #ruinsPanel.roster .ruins-class{min-height:31px;padding:3px 5px;}
-  #ruinsPanel.roster .ruins-back{min-height:23px;}
-}
 
 #ruinsGoal.hazard{background:#211832ed;color:#fff1c3;border-color:#eab3ec;box-shadow:inset 0 -2px #c982b86b;white-space:nowrap;max-width:none}
 #ruinsPanel.report .ruins-loot{width:100%;padding:12px 6px;background:linear-gradient(90deg,transparent,#54416c66,transparent);border-block:1px solid #c4ace342}
@@ -132,7 +63,7 @@ body.rot90 #ruinsPanel.roster .ruins-class{min-height:31px;padding:3px 5px;font-
 #ruinsPanel.report .ruins-loot p:nth-child(3){color:var(--moon);font-weight:bold;margin-top:5px}
 #ruinsPanel.report .ruins-loot p:last-child{color:#f8e2ad}
 #ruinsPanel.report section>p:not(.ruins-intro){font-size:13px;color:#b1c6cf}
-#ruinsPanel.film p{color:#fff;font-size:clamp(15px,2.5vh,20px);text-shadow:0 1px 4px #08142d}
+#ruinsPanel.film p{margin:0 auto 3.4vh;max-width:88%;line-height:1.4;text-wrap:balance;color:#fff;font-size:clamp(15px,2.5vh,20px);text-shadow:0 1px 4px #08142d}
 @media(max-height:620px){
   #ruinsPanel.report section{width:min(640px,94%);display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:10px 18px}
   #ruinsPanel.report :is(h2,.ruins-intro,.ruins-loot){grid-column:1/-1}
@@ -142,8 +73,6 @@ body.rot90 #ruinsPanel.roster .ruins-class{min-height:31px;padding:3px 5px;font-
   #ruinsPanel.report .ruins-loot p{line-height:1.35}
   #ruinsPanel.report button{width:100%;min-height:36px;font-size:14px;padding:6px}
 }
-#ruinsPanel.roster #ruinsDifficulty{gap:10px;letter-spacing:0;flex-wrap:wrap}
-#ruinsDifficulty span{color:#bce6dc;font:normal 12px/1.3 var(--f-body)}
 #ruinsPanel.report button{align-self:center}
 #ruinsPanel.report #ruinsNext{grid-column:1/-1;width:100%}
 @media(min-height:621px){
@@ -152,9 +81,6 @@ body.rot90 #ruinsPanel.roster .ruins-class{min-height:31px;padding:3px 5px;font-
 }
 
 /* The journal shares the party preview's camera and leaves the model unobstructed. */
-#ruinsPanel.roster section{overflow-y:auto}
-#ruinsPanel.roster .ruins-eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#ruinsPanel.roster #ruinsJournal{font:600 13px/1.25 var(--f-body);padding:4px 11px;min-height:26px;color:#ffe2a0;background:#18273dd9;border:1px solid #c7a569;box-shadow:none;border-radius:5px}
 #ruinsJournal::before{content:'✦';margin-inline-end:.45em}
 #ruinsPanel.journal{justify-content:flex-start;padding:clamp(10px,4vw,64px)}
 #ruinsPanel.journal:before{background:linear-gradient(90deg,#06132bf0 0%,#06162ccb 34%,#14234300 70%)}

@@ -15,6 +15,10 @@ main(async () => {
         documentTransform:s => s.replace('window.__arenaCtl = ctl;', `
           window.__joyTest = {
             setup(){setTouch();forceLand=true;resize();},
+            shout(){
+              characterYell(null,'Captain','Rise! Fall in!');
+              characterYell(null,'Lingsha','Break the violet soul pin! It drains us to raise the fallen!',null,true);
+            },
             point(x,y){return rot90?{x:rawW-y*uiS,y:x*uiS}:{x:x*uiS,y:y*uiS};},
             state(){return {id:stick.id,dx:stick.dx,dz:stick.dz,ml:ctl.ml,gameState:game.state,yaw:ctl.camYaw,rot90,viewW,viewH,uiS,drag:uDrag?{cx:uDrag.cx,cy:uDrag.cy,rad:uDrag.rad,out:uDrag.out,cancel:uDrag.cancel}:null};}
           }; window.__arenaCtl = ctl;`)
@@ -32,6 +36,26 @@ main(async () => {
       const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(p=>({...p,radiusX:2,radiusY:2,force:1}))});
       const rect=await page.locator('#stick').boundingBox();
       const state=()=>page.evaluate(()=>__joyTest.state());
+      const opacity=()=>page.locator('#stick').evaluate(el=>Number(getComputedStyle(el).opacity));
+      const checkShout=async()=>{
+        const layout=await page.evaluate(()=>{
+          const rows=[...document.querySelectorAll('#feed .fd.boss')].filter(el=>el.offsetWidth);
+          const r=rows.at(-1)?.getBoundingClientRect();
+          if(!r||rows.length!==1||!rows[0].textContent.includes('Lingsha'))return 'missing or stacked lines';
+          if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)return 'outside viewport';
+          const feed=document.querySelector('#feed'),hud=document.querySelector('#hud');
+          if(getComputedStyle(feed).pointerEvents!=='none')return 'blocks input';
+          if(feed.offsetLeft!==hud.offsetLeft||Math.abs(feed.offsetTop+feed.offsetHeight+2-hud.offsetTop-hud.offsetHeight)>1)return 'moved away from bottom left';
+          for(const sel of ['#skills','#castBar']){
+            const d=document.querySelector(sel).getBoundingClientRect();
+            if(r.left<d.right&&d.left<r.right&&r.top<d.bottom&&d.top<r.bottom)return 'overlaps '+sel;
+          }
+          return 'clear';
+        });
+        assert.equal(layout,'clear',JSON.stringify(viewport)+' '+layout);
+      };
+      assert(await opacity()>0&&await opacity()<.5,'idle stick remains faintly visible');
+      await page.evaluate(()=>__joyTest.shout());
       assert(rect && rect.width>=100 && rect.height>=100,JSON.stringify(rect));
       assert(rect.x>=0 && rect.y>=0 && rect.x+rect.width<=viewport.width && rect.y+rect.height<=viewport.height,JSON.stringify(rect));
       const a={id:1,x:rect.x+rect.width/2,y:rect.y+rect.height/2};
@@ -40,6 +64,8 @@ main(async () => {
       await touch('touchStart',[a]);
       await touch('touchMove',[right]); await frames(page,4);
       const moving=await state();
+      assert.equal(await opacity(),1,'held stick is fully visible');
+      await checkShout();
       assert(moving.dx>.9 && Math.abs(moving.dz)<.03 && moving.ml>.9,JSON.stringify(moving));
       const before=await page.evaluate(()=>({x:__arena.player.x,z:__arena.player.z}));
       await frames(page,12);
@@ -57,6 +83,7 @@ main(async () => {
       assert((await state()).dx>.9,'lifting camera finger must preserve movement: '+JSON.stringify(await state()));
       await touch('touchEnd',[]); await frames(page,3);
       assert.equal((await state()).ml,0);
+      await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('#stick')).opacity)<.5);
       assert.deepEqual(await page.locator('#stick').boundingBox(),rect,'base stays fixed');
       // Pointer capture continues outside the circle; cancellation stops movement.
       await touch('touchStart',[a]);
@@ -75,7 +102,10 @@ main(async () => {
       const u={id:3,x:ultimate.x+ultimate.width/2,y:ultimate.y+ultimate.height/2};
       const hidden=()=>page.evaluate(()=>Array.from(document.querySelectorAll('#skills .slot')).every(el=>getComputedStyle(el).opacity==='0'&&getComputedStyle(el).pointerEvents==='none'));
       const restored=()=>page.evaluate(()=>Array.from(document.querySelectorAll('#skills .slot')).every(el=>getComputedStyle(el).opacity==='1'));
+      await page.evaluate(()=>__joyTest.shout());
       await touch('touchStart',[u]);
+      assert.equal(await opacity(),1,'aim stick is fully visible');
+      await checkShout();
       assert(await hidden(),'aiming immediately hides and disables other action buttons');
       const aimRect=await page.locator('#stick').boundingBox();
       assert(aimRect.x>=0&&aimRect.y>=0&&aimRect.x+aimRect.width<=viewport.width&&aimRect.y+aimRect.height<=viewport.height,'aim stick stays within screen');
@@ -88,6 +118,7 @@ main(async () => {
       await touch('touchEnd',[]); await frames(page,2);
       assert(await page.evaluate(()=>!__arenaCtl.aiming&&!!__arena.player.cast),'release ultimate must cast: '+JSON.stringify(await page.evaluate(()=>({aiming:__arenaCtl.aiming,cast:!!__arena.player.cast,air:__arena.player.air,dash:__arena.player.dashT,state:__joyTest.state()}))));
       assert(await restored(),'release restores action buttons');
+      await checkShout();
       assert.deepEqual(await page.locator('#stick').boundingBox(),rect,'release restores left movement stick');
       for (const cancel of ['center','ringCenter','touchCancel','pause']) {
         await page.evaluate(()=>{__arena.player.cast=null;__arena.player.cds.u=0;__arena.player.res=100;});

@@ -10,7 +10,7 @@ main(async () => {
     const {page, ctx, errors} = await openGame(browser, server.url, {
       context: {locale:'zh-CN'},
       documentTransform: html => html.replace('window.__arenaCtl = ctl;',
-        'window.lootTest={BOONS,chooseBoon,updateWave,get preview(){return preview.rig.outfit;}};window.__arenaCtl = ctl;')
+        'window.lootTest={dropGear,collectLoot,BOONS,chooseBoon,updateWave,get preview(){return preview.rig.outfit;}};window.__arenaCtl = ctl;')
     });
     page.setDefaultTimeout(12000);
     await page.click('#hero-knight');
@@ -70,6 +70,19 @@ main(async () => {
     assert.equal(await page.locator('#cpList dd').count(),8);
     assert.equal(await page.locator('#cpEquipment button').count(),0);
     await page.keyboard.press('c');
+    const curio=await page.evaluate(()=>{
+      const {game,player}=__arena;
+      const snapshot=()=>JSON.stringify([player.gear,game.pendingLoot,GearStash.materials()]);
+      const before=snapshot(),random=Math.random;
+      try{
+        Math.random=()=>.04;
+        lootTest.dropGear({type:'goblin',x:player.x,z:player.z});
+        const sack=game.loot[0].g.parent!==null;
+        lootTest.collectLoot(0,true);
+        return [sack,game.loot.length,snapshot()===before,document.querySelector('.num.curio')?.textContent];
+      }finally{Math.random=random;}
+    });
+    assert.deepEqual(curio,[true,0,true,'[写着「绝密」的菜单]']);
     const drops=await page.evaluate(()=>{
       const a=__arena,g=a.game;
       // This fixture needs another blessing after the third boss, so use endless.
@@ -195,7 +208,7 @@ main(async () => {
       const a=__arena,g=a.game;
       g.phase='fight';g.spawnQ.length=0;lootTest.updateWave(0);
     });
-    assert.deepEqual(await materials(),{dust:7,embers:initialMaterials.embers+1});
+    assert.deepEqual(await materials(),{dust:7,embers:initialMaterials.embers});
     assert.ok(await page.evaluate(()=>GearStash.wardrobe('knight').unlocked.weapon.includes('skeleton')));
     const catalog=await page.evaluate(()=>{
       const ranks=Array.from({length:9},(_,i)=>RunGear.tier({rank:i+1}));
@@ -264,10 +277,10 @@ main(async () => {
     assert.match(await mobile.textContent('#dustHint'),/Salvage \+3 → ◆ \+1/);
     await mobile.tap('#bagClean');
     assert.match(await mobile.textContent('#bagTotals'),/Crafted ◆ \+1/);
-    assert.deepEqual(await mobile.evaluate(()=>GearStash.materials()),{embers:2,dust:2});
+    assert.deepEqual(await mobile.evaluate(()=>GearStash.materials()),{embers:1,dust:2});
     assert.equal(await mobile.locator('#bagList .loot-row').count(),0,'highest worn score clears lower spares');
     await mobile.tap('#bagUndo');
-    assert.deepEqual(await mobile.evaluate(()=>GearStash.materials()),{embers:1,dust:9});
+    assert.deepEqual(await mobile.evaluate(()=>GearStash.materials()),{embers:0,dust:9});
     assert.equal(await mobile.locator('#bagList .loot-row').count(),2);
     await mobile.tap('#cpEquipment [data-slot=weapon] button');
     assert(await mobile.isHidden('#bagUndo'));

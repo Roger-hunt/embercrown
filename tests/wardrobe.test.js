@@ -29,6 +29,7 @@ main(async()=>{
       if(GearStash.canWear(GearStash.wardrobe(cls),'weapon','frost'))throw Error('premature unlock');
       GearStash.save('solo',{gear,cls,runId:'test',cycle:0,wave:5},[item]);
       GearStash.clean(cls,[item]);
+      GearStash.save('solo',{gear,cls,runId:'epic',cycle:2,wave:15},[]);
       localStorage.ec_ruins_collection_v1=JSON.stringify({v:1,best:{},records:[{},{},{knight:150}]});
     });
     await click('styleButton');await wear('frost');
@@ -49,7 +50,7 @@ main(async()=>{
     assert.equal((await profile()).eclipse,true);
     assert.equal(await page.evaluate(()=>!!GearStash.wardrobe('mage').eclipse),false);
     const bank=()=>page.evaluate(()=>{const {classes,claims,embers}=GearStash.load();return {classes,claims,embers};});
-    const before=await bank();assert.equal(before.embers,22);
+    const before=await bank();assert.equal(before.embers,28);
     await click('ruinsStyle');await click('styleSave');
     const full=await model();
     assert.deepEqual(Object.values(full),Array(5).fill('eclipse'));

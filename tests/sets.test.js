@@ -1,8 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs');
-const window={};
-vm.runInNewContext(fs.readFileSync(require.resolve('../public/models/run-gear.js'),'utf8'),{window,crypto:require('node:crypto').webcrypto});
+const window={},rng=Object.create(Math);
+vm.runInNewContext(fs.readFileSync(require.resolve('../public/models/run-gear.js'),'utf8'),{window,Math:rng,crypto:require('node:crypto').webcrypto});
 const g=window.RunGear;
 const gearItem=(slot,style,source='solo:15')=>({slot,style,rank:8,source,special:'execution'});
 const boss=(wave,cycle)=>g.roll('mage',wave,22,{type:'blackKnight',boss:true},null,cycle,'b'.repeat(32));
@@ -10,6 +10,21 @@ assert.deepEqual([0,1,2,3].map(c=>[5,10,15].map(w=>boss(w,c).rank)),[[4,5,6],[7,
 assert.deepEqual([5,10,15].map(w=>g.setId(boss(w,1))),['jade','jade','jade']);
 for(const style of ['goblin','deepOne','skeleton','cultist','lich','blackKnight'])
   assert.equal(g.setId(gearItem('weapon',style)),null);
+const rates={gear:0,curio:0,empty:0,windfall:0};
+for(let n=0;n<1000;n++){
+  rng.random=()=>n/1000;
+  const drop=g.roll('mage',14,100,{type:'slime'},null,2);
+  if(!drop)rates.empty++;
+  else if(drop.curio)rates.curio++;
+  else {rates.gear++;if(drop.rank===8)rates.windfall++;}
+}
+assert.deepEqual(rates,{gear:30,curio:40,empty:930,windfall:5});
+assert.equal(g.roll('mage',1,1,{type:'slime',tier:1},null),null);
+assert.equal(g.roll('mage',1,1,{type:'goblin'},g.create('mage')).rank,1);
+assert.equal(g.roll('mage',1,1,{type:'goblin'},{worn:{weapon:{}},bag:[]}),null);
+assert.ok(g.roll('mage',5,3,{type:'orc',elite:true},null));
+rng.random=Math.random;
+console.log('PASS ordinary drops, rare windfall, white curios and starter weapon');
 const base={maxHp:200,hp:120,crit:0,atkMul:1,armor:1,dmgMul:1,cdr:1,speed:6};
 for(const cls of ['knight','mage','ranger']){
   const pieces=[gearItem('weapon','frost','ruins:tower'),gearItem('armor','jade','ruins:court'),

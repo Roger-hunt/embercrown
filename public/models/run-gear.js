@@ -137,16 +137,33 @@ window.RunGear = (() => {
     }
     return new Set(usable.filter(item=>score(item)<best[group(item)]));
   }
+  // One draw per ordinary kill: 0.5% windfall, 2.5% gear, 4% trinket, 93% empty.
+  const curios={
+    goblin:[['写着「绝密」的菜单','Top Secret Lunch Menu'],['欠条的复印件','Photocopied IOU'],['左脚穿的右靴','Right Boot for a Left Foot']],
+    deepOne:[['一瓶受潮的海水','Damp Seawater'],['防水的鱼','Waterproof Fish'],['退潮申请表','Low Tide Request Form']],
+    slime:[['史莱姆的下巴','Slime Chin'],['半勺弹性','Half a Spoon of Bounce'],['没有骨头的证明','Certificate of Bonelessness']],
+    skeleton:[['备用膝盖','Spare Kneecap'],['一张过期的寿险单','Expired Life Insurance'],['从没用过的牙线','Unused Floss']],
+    orc:[['写反的挑战书','Backwards Challenge Letter'],['哑铃的说明书','Dumbbell Instructions'],['被咬了一口的磨刀石','Half-Eaten Whetstone']],
+    cultist:[['召唤失败回执','Summoning Error Receipt'],['恶魔拒接的通话记录','Missed Call to a Demon'],['《如何假装在施法》','How to Look Busy Casting']]
+  };
   function roll(cls,wave,kills,e,gear,cycle=0,runId='0') {
     if(e.tier)return null;
-    const first=kills===1&&!e.boss&&!e.elite;
-    if(!first&&!e.elite&&!e.boss&&Math.random()>=.11)return null;
+    const first=kills===1&&cycle===0&&!e.boss&&!e.elite&&!gear?.worn.weapon&&!gear?.bag.some(i=>i.slot==='weapon');
+    let windfall=false;
+    if(!first&&!e.elite&&!e.boss){
+      const chance=Math.random();
+      if(chance>=.07)return null;
+      if(chance>=.03)return {curio:pick(curios[e.type]||curios.goblin)};
+      windfall=chance<.005;
+    }
     const step=Math.min(2,Math.floor((wave-1)/5));
     // Later cycles restart at wave one, but keep their own loot floor.
     let rank;
     if(e.boss)rank=[4+step,step===2?8:7,step===2?9:8,9][cycle];
     else if(e.elite)rank=cycle<2?[5,7][cycle]:Math.random()<(cycle===2?.17:.4)?9:8;
-    else rank=Math.min([6,7,8,9][cycle],[1,4,6,7][cycle]+step+Math.floor(Math.random()*2));
+    else if(first)rank=1;
+    else if(windfall)rank=[4,6,7,8][cycle]+Number(step===2);
+    else rank=Math.min([3,5,6,7][cycle],[1,3,5,6][cycle]+step);
     const setBoss=e.boss&&cycle>0;
     const slot=first?'weapon':setBoss?['armor','weapon','headwear'][(wave/5-1)%3]||pick(slots(cls)):pick(slots(cls));
     const creatureLooks={blackKnight:'blackKnight',lich:'lich',cultist:'cultist',goblin:'goblin',deepOne:'deepOne',skeleton:'skeleton',ogre:'blackKnight',orc:'goblin'};

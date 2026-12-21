@@ -5,8 +5,12 @@ main(async()=>{
   const browser=await launch(),server=await startServer(3958);
   try{
     const {page,errors}=await openGame(browser,server.url+'pve/?class=mage',{gate:false,
-      documentTransform:html=>html.replace('window.__arenaCtl = ctl;', `
+      documentTransform:html=>html.replace('const ruins = window.MoonRuins',`
+        const makeStage=window.MoonStage;
+        window.MoonStage=(...args)=>window.testStage=makeStage(...args);
+        const ruins = window.MoonRuins`).replace('window.__arenaCtl = ctl;', `
         window.tickDungeon=ruins.tick;window.__arenaCtl = ctl;
+        window.speechActor=()=>sayBubbles[0]?.ent;
         window.hasDialogue=()=>!!cancelDialogue;
         window.checkVoice=async id=>{
           const src='assets/voice/en/'+id+'.mp3';
@@ -26,6 +30,16 @@ main(async()=>{
     }
     const embers=()=>page.evaluate(()=>GearStash.embers());
     const dialogue=()=>page.evaluate(()=>hasDialogue()?window.lastDialogue:null);
+    async function speech(id,actor='priest'){
+      const info=await page.evaluate(id=>{
+        const b=document.querySelector('.say-bub.ruins-speech'),row=document.querySelector('#feed .fd.boss:last-child');
+        const ent=speechActor(),quote=b?.textContent;
+        return [document.querySelectorAll('.say-bub').length,ent?.kind||ent?.id,
+          MoonStory.lines[id].includes(row?.querySelector('b')?.textContent+'  ·  '+quote),
+          row?.textContent.includes(quote),document.querySelector('#ruinsCue').textContent.includes(quote)];
+      },id);
+      assert.deepEqual(info,[1,actor,true,true,false],id);
+    }
     const squad=await page.textContent('.ruins-team');
     await page.click('#ruinsJournal');
     for(const id of ['captain','singer','seraya','gate']){
@@ -38,6 +52,7 @@ main(async()=>{
     assert.equal(await page.textContent('.ruins-team'),squad);
     await page.click('#ruinsStart');
     assert.equal(await dialogue(),'assets/voice/en/gate.mp3');
+    await speech('gate');
     await page.keyboard.down('w');await page.waitForFunction(()=>__arena.game.ruins.combat);await page.keyboard.up('w');
     await page.keyboard.press('Escape');await frames(page,2);
     assert.equal(await dialogue(),null);
@@ -119,6 +134,7 @@ main(async()=>{
     }));
     await wipe();
     assert.equal(await page.evaluate(()=>a.game.enemies.length),5);
+    await speech('pin');
     assert.ok(await page.evaluate(()=>{
       const rig=kind=>a.game.enemies.find(e=>e.kind===kind).rig;
       return rig('archer').drawBow&&rig('archer').sockets.offHand.parent===rig('archer').handL&&
@@ -137,7 +153,13 @@ main(async()=>{
     await act(()=>{state().drain.left=0;slay(a.game.enemies.find(e=>e.pin));if(!state().bones.length)throw Error('missing bones');state().bones[0].left=0;slay(a.game.enemies.find(e=>e.kind==='pin'));});
     assert.deepEqual(await page.evaluate(()=>[state().bones.length,a.game.enemies.length]),[0,3]);
     assert.equal(await page.evaluate(()=>state().drain),null);
-    await wipe();await exit('court');await check('court');await enter();
+    await wipe();await exit('court');await check('court');
+    assert.equal(await page.locator('.say-bub,#feed .fd.boss').count(),0);
+    await enter();await speech('court','captain');
+    assert.ok(await page.evaluate(()=>{
+      const bottom=sel=>document.querySelector(sel).getBoundingClientRect().bottom;
+      return document.querySelector('.say-bub').getBoundingClientRect().top>=Math.max(bottom('#bossBar'),bottom('#ruinsGoal'));
+    }),'Captain speech clears the objective and boss health bar');
     assert.match(await page.textContent('#bossName small'),/白枝铁卫指挥官|Whitebough/);
     await act(()=>{a.game.boss.hp=2000;});
     assert.ok(await page.evaluate(()=>{
@@ -152,6 +174,7 @@ main(async()=>{
     await act(()=>slay(a.game.enemies.find(e=>e.kind==='pin')));
     await act(()=>{a.game.boss.stagger=0;});assert.equal(await page.evaluate(()=>a.game.boss.threshold),2);
     await wipe();await page.waitForSelector('#boon-0');
+    assert.equal(await page.locator('.say-bub,#feed .fd.boss').count(),0);
     assert.equal(await embers(),4);
     assert.match(await page.textContent('#upSub'),/余烬碎片 \+4|Embers \+4/);
     const choices=await page.locator('.boon').allTextContents();await resume();
@@ -177,7 +200,9 @@ main(async()=>{
     }
     await exit('grove');await check('grove');
     for(let i=0;i<3;i++){await page.evaluate(i=>move(state().stones[i]),i);await page.waitForFunction(i=>state().puzzle>i,i);}
-    await exit('hall');await exit('lesson');await act(()=>{move(state().song.safe[0]);state().song.left=0;});
+    await speech('iwen');
+    await exit('hall');await exit('lesson');await speech('song');
+    await act(()=>{move(state().song.safe[0]);state().song.left=0;});
     await exit('tower');await enter();
     await page.waitForFunction(()=>Math.hypot(a.game.boss.x,a.game.boss.z+2)>.25);
     await act(()=>{a.game.boss.age=2.5;});
@@ -219,11 +244,34 @@ main(async()=>{
     await resume();
     await setup();
     await check('well');assert.equal(await page.evaluate(()=>state().entry),true);
-    await enter();
+    await frames(page,8);
+    assert.deepEqual(await page.evaluate(()=>{
+      const {pin,guard,shield}=state().wellAdds;
+      const waiting=[...pin,...guard,...shield];
+      return [pin.length,guard.length,shield.length,a.game.enemies.length,
+        waiting.every(e=>!e.root.parent&&!e.bar.g.parent)];
+    }),[2,2,2,0,true],'Well checkpoint prepares adds without exposing targets or health bars');
+    await enter();await speech('well','seraya');
+    assert.deepEqual(await page.evaluate(()=>{
+      const r=state(),{pin,guard}=r.wellAdds,ready=[pin.at(-1),...guard];
+      a.game.boss.age=8;tickDungeon(.01);
+      return [r.drain.dur,ready.every(e=>a.game.enemies.includes(e)&&e.root.parent&&e.bar.g.parent),
+        ready.slice(1).every(e=>e.pin===ready[0])];
+    }),[10,true,true],'First pulse activates the prepared pin and guards');
+    await speech('pin');
     for(const phase of [2,3]){
       await act(()=>{slay(a.game.boss);slay(a.game.boss);});
       assert.equal(await page.evaluate(()=>a.game.boss.immune),true);
-      await act(()=>{a.game.boss.transition=0;});assert.equal(await page.evaluate(()=>a.game.boss.phase),phase);
+      await act(()=>{
+        const {pin,shield}=state().wellAdds,ready=[...pin,...shield];
+        a.game.boss.transition=0;tickDungeon(.01);
+        if(a.game.boss.phase===2){
+          const links=new Set(ready.filter(e=>e.kind==='shield').map(e=>e.pin));
+          if(ready.length!==4||!ready.every(e=>a.game.enemies.includes(e))||links.size!==2||
+            !ready.filter(e=>e.kind==='pin').every(e=>links.has(e)))throw Error('Expected two prebuilt pairs in one tick');
+        }
+      });assert.equal(await page.evaluate(()=>a.game.boss.phase),phase);
+      if(phase===2)await speech('twins','seraya');else await speech('last');
       if(phase===2){
         assert.deepEqual(await page.evaluate(()=>{
           const r=state(),b=a.game.boss,p=a.player;
@@ -253,6 +301,20 @@ main(async()=>{
     await page.waitForFunction(()=>__lastScene.getObjectByName('ruins-keeper')?.getObjectByName('foreR').rotation.z>1);
     assert.equal(await dialogue(),'assets/voice/en/named.mp3');
     assert.match(await page.textContent('.film p'),/伊温|Iwen/);
+    assert.deepEqual(await page.evaluate(()=>{
+      const find=name=>__lastScene.getObjectByName('ruins-'+name);
+      const k=find('keeper'),cloth=find('standard'),cape=find('dawn-cape'),rope=find('halyard');
+      const pose=(time,named)=>{
+        testStage.ending(time,named);
+        return {height:cloth.parent.position.y,salute:k.getObjectByName('foreR').rotation.z,
+          grip:rope.scale.y,cape:cape.position.y};
+      };
+      const named=pose(4.8,true),pull=pose(5.4,true),lower=pose(6.45,true),last=pose(7.9,true);
+      const gone=!k.visible&&cape.visible&&last.cape>named.cape;
+      const other=pose(4.8,false);
+      return [named.salute>1,other.salute<1,other.height<named.height,
+        named.height>pull.height&&pull.height>lower.height,Math.abs(named.grip-pull.grip)>.1,gone];
+    }),[true,true,true,true,true,true],'Salute, halyard, lowering and cape handoff in both endings');
     await page.click('#ruinsBack');await page.waitForSelector('#ruinsReplay');
     assert.equal(await dialogue(),null);
     assert.match(await page.textContent('.report .gear-lore'),/交守|pass the watch/);

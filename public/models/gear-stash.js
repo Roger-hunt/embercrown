@@ -4,6 +4,43 @@ window.GearStash = (() => {
   const KEY='ec_gear_stash_v1', keys={solo:'ec_solo_save_v1',ruins:'ec_ruins_v1',collection:'ec_ruins_collection_v1'};
   const items=gear=>[...Object.values(gear.worn),...gear.bag];
   const put=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
+  // Keep the current v1 record at the top level so existing saves need no
+  // destructive migration. A single write also commits the other two slots.
+  function slots(mode){
+    const raw=localStorage.getItem(keys[mode]);
+    if(!raw)return {};
+    let data;
+    try{data=JSON.parse(raw);}catch{return {};}
+    if(!data||!Object.hasOwn(RunGear.proficiency,data.cls))return {};
+    const {otherClasses,...active}=data;
+    const all={[active.cls]:active};
+    for(const id of Object.keys(RunGear.proficiency)){
+      const slot=otherClasses?.[id];
+      if(id!==active.cls&&slot?.cls===id)all[id]=slot;
+    }
+    return all;
+  }
+  function checkpoint(mode,cls){
+    try{
+      const all=slots(mode);
+      return (cls==null?Object.values(all)[0]:all[cls])||null;
+    }catch{return null;}
+  }
+  function storeSlots(mode,all,cls){
+    if(!cls)return localStorage.removeItem(keys[mode]);
+    const active=all[cls];delete all[cls];
+    put(keys[mode],Object.keys(all).length?{...active,otherClasses:all}:active);
+  }
+  function writeCheckpoint(mode,data){
+    if(mode==='collection')return put(keys.collection,data);
+    const all=slots(mode);all[data.cls]=data;
+    storeSlots(mode,all,data.cls);
+  }
+  function clearCheckpoint(mode,cls){
+    const all=slots(mode);
+    if(!all[cls])return;
+    delete all[cls];storeSlots(mode,all,Object.keys(all)[0]);
+  }
   function load(){
     const raw=localStorage.getItem(KEY);
     if(!raw)return {v:1,classes:{},claims:{},imported:{}};
@@ -14,13 +51,13 @@ window.GearStash = (() => {
     if(db.pending){
       const {mode,data}=db.pending;
       if(!Object.hasOwn(keys,mode))throw Error('Invalid checkpoint');
-      put(keys[mode],data);delete db.pending;put(KEY,db);
+      writeCheckpoint(mode,data);delete db.pending;put(KEY,db);
     }
     return db;
   }
   function commit(db,mode,data){
     db.pending={mode,data};put(KEY,db);
-    put(keys[mode],data);delete db.pending;put(KEY,db);
+    writeCheckpoint(mode,data);delete db.pending;put(KEY,db);
   }
   // The collection is independent of inventory, checkpoint gear and salvage.
   function album(db,cls){
@@ -165,7 +202,11 @@ window.GearStash = (() => {
   // Each arena run owns a local wave counter. Its record is committed together
   // with the loot receipt, so an interrupted checkpoint cannot lose the unlock.
   function progress(db){
-    return db.journey??={waves:[0,0,0],endless:{},legacyTier:-1};
+    const j=db.journey??={waves:[0,0,0],endless:{},legacyTier:-1};
+    // Before keys were consumable, a completed cycle was a permanent pass.
+    // An explicit zero must survive future loads and further clears.
+    j.keys??=j.waves.map((wave,i)=>Number(wave>=15||i<=j.legacyTier));
+    return j;
   }
   function journey(){
     try{return progress(load());}catch{return progress({});}
@@ -173,10 +214,19 @@ window.GearStash = (() => {
   function migrateJourney(best,legacyTier){
     const db=load();
     if(db.journey||legacyTier<0)return;
-    const j=progress(db);
-    j.legacyTier=legacyTier;
-    j.waves[0]=Math.min(15,best);
+    db.journey={waves:[Math.min(15,best),0,0],endless:{},legacyTier};
+    progress(db);
     put(KEY,db);
+  }
+  // Legendary is an optional use of a Cycle III key.
+  const keyTier=difficulty=>Math.min(2,difficulty);
+  function beginRuins(data){
+    const db=load(),j=progress(db),tier=keyTier(data.difficulty);
+    if(!(j.keys[tier]>0))return false;
+    j.keys[tier]--;
+    // The first playable checkpoint and its payment share the recovery journal.
+    commit(db,'ruins',data);
+    return true;
   }
   const balance=db=>Number.isSafeInteger(db.embers)&&db.embers>0?db.embers:0;
   function embers(){
@@ -200,16 +250,19 @@ window.GearStash = (() => {
   function bossReward(difficulty=0){return 4+2*difficulty;}
   function save(mode,data,rewards,salvage=[]){
     const db=load();
-    if(!rewards)return put(keys[mode],data);
+    if(!rewards)return writeCheckpoint(mode,data);
     const {cls,gear,runId,room,wave}=data,receipt=db.claims[runId];
-    if(mode==='solo'?receipt>=wave:receipt?.includes(room))return put(keys[mode],data);
+    if(mode==='solo'?receipt>=wave:receipt?.includes(room))return writeCheckpoint(mode,data);
     db.claims[runId]=mode==='solo'?wave:[...(receipt||[]),room];
     if(mode==='solo'){
       const j=progress(db);
       if(data.cycle===3)j.endless[cls]=Math.max(j.endless[cls]||0,wave);
-      else if([0,1,2].includes(data.cycle))j.waves[data.cycle]=Math.max(j.waves[data.cycle],Math.min(15,wave));
+      else if([0,1,2].includes(data.cycle)){
+        j.waves[data.cycle]=Math.max(j.waves[data.cycle],Math.min(15,wave));
+        if(wave===15)j.keys[data.cycle]++;
+      }
     }
-    let payout=mode==='solo'?Math.min(3,1+(data.cycle??0))*(wave%5===0?2:1):
+    let payout=mode==='solo'?Math.min(3,1+(data.cycle??0))*(wave%5===0?2:0):
       room==='court'||room==='tower'?bossReward(data.difficulty):0;
     if(payout)credit(db,payout);
     const stock=db.classes[cls]??=RunGear.create(cls);
@@ -255,5 +308,5 @@ window.GearStash = (() => {
     }
     commit(db,'collection',collection);
   }
-  return {load,migrateStyles,canWear,wardrobe,saveStyle,outfit,embers,materials,dustPerEmber,dustValue,temper,migrate,journey,migrateJourney,fresh,restore,equip,clean,undo,save,finishRuins};
+  return {load,checkpoint,clearCheckpoint,migrateStyles,canWear,wardrobe,saveStyle,outfit,embers,materials,dustPerEmber,dustValue,temper,migrate,journey,migrateJourney,keyTier,beginRuins,fresh,restore,equip,clean,undo,save,finishRuins};
 })();

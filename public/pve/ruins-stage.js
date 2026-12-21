@@ -10,7 +10,7 @@ window.MoonStage = function (host,companion,makeModel) {
   terrain.width=terrain.height=220;
   const view=new T.Vector3();
   let current,skyline,detail,overpass,tree,exhibit,rope;
-  let root,flag,keeper,gift,water,foliage,oldPillars,oldOcc,hidden,leaves,clapper,portal,portalCore,portalRim,portalHalo,portalOrbits=[],portalSkulls=[],portalTier=0;
+  let farewell,root,flag,keeper,gift,water,foliage,oldPillars,oldOcc,hidden,leaves,clapper,portal,portalCore,portalRim,portalHalo,portalOrbits=[],portalSkulls=[],portalTier=0;
   const perimeter=[], crystals=[], actors=[];
   const owned=[], pools=new Map();
   const portalColors=[0x6df1c6,0x68c9ff,0xb68aff,0xff6570];
@@ -89,7 +89,7 @@ window.MoonStage = function (host,companion,makeModel) {
     scene.remove(root); root=null;
     for(const geo of owned.splice(0))geo.dispose();
     for(const o of occluders.splice(0))for(const mat of o.fadeMats||[])mat.dispose();
-    pillars.length=0; pools.clear(); flag=keeper=gift=water=clapper=portal=portalCore=portalRim=portalHalo=null;portalOrbits.length=portalSkulls.length=0;
+    pillars.length=0; pools.clear(); farewell=flag=keeper=gift=water=clapper=portal=portalCore=portalRim=portalHalo=null;portalOrbits.length=portalSkulls.length=0;
   }
   function leave(){
     clear(); if(!hidden)return;
@@ -146,7 +146,9 @@ window.MoonStage = function (host,companion,makeModel) {
       if(i%6===0||atBridge(i*tau/24,.29))continue;
       const a=i*tau/24,x=Math.sin(a)*(R+1),z=Math.cos(a)*(R+1);
       const bed=Gp(root,x,0,z);bed.rotation.y=a;
-      P(bed,'box',[3.9,1.1,1.6],0x344265,0,-.12,0);
+      // Keep the stone top at .33, inside the gold cap (.29–.43).
+      // Coplanar tops flicker as the ending camera approaches the flag.
+      P(bed,'box',[3.9,1,1.6],0x344265,0,-.17,0);
       P(bed,'box',[3.94,.14,1.68],gold,0,.36,0);
       for(let j=0;j<7;j++){
         const h=.5+Math.abs(Math.sin(j*17+i))*(grove?2:1);
@@ -271,7 +273,7 @@ window.MoonStage = function (host,companion,makeModel) {
       if(water)water.visible=!overhead;
     }
     // Outer spires between the camera and the player are cut away, including in overhead view.
-    for(const o of perimeter)o.visible=o.position.x*camera.position.x+o.position.z*camera.position.z<120;
+    for(const o of perimeter)o.visible=!!farewell||o.position.x*camera.position.x+o.position.z*camera.position.z<120;
     for(const [i,c] of crystals.entries()){
       c.position.y=3+Math.sin(host.game.time*2+i)*.16;c.rotation.y=host.game.time;
     }
@@ -381,6 +383,7 @@ window.MoonStage = function (host,companion,makeModel) {
     if(room==='gate'||room==='court'){
       for(const s of [-1,1]){
         P(g,'cyl',[.075,.14,6,6],gold,s*4,3,-R+1);
+        if(end&&s===1){flag=Gp(root,4,5.94,-R+1);continue;}
         flag=P(root,'box',[1.65,2.6,.07],0x248577,s*4+.82,4.65,-R+1);
         P(flag,'oct',[.46],gold,0,0,.06).scale.set(.7,1.7,.15);
       }
@@ -394,8 +397,7 @@ window.MoonStage = function (host,companion,makeModel) {
         // Use the actual equippable cape, with its sun crest facing the camera.
         const rig=host.makeRig('ranger',false);
         rig.wear({...rig.outfit,cape:'dawn'});
-        gift=rig.sockets.cape;root.add(gift);gift.visible=false;
-        keeper.equip('cape',gift.children[0].clone(true));
+        gift=rig.sockets.cape;root.add(gift);
       }
       for(let i=0;i<7;i++)P(g,'box',[5,.6,1.8],ivory,0,-.36,R+i*2.14);
     }
@@ -419,6 +421,7 @@ window.MoonStage = function (host,companion,makeModel) {
     batch(g);
     if(current){buildSkyline();paintTerrain(r);}
     leaves=Array.from({length:28},(_,i)=>P(root,'oct',[.1],i%3?ivory:gold,Math.sin(i*3)*R,0,Math.cos(i*5)*R));
+    if(end)farewell=makeFarewell();
   }
   function mark(kind,args,color,x,z,y=.07,alpha=1){
     const key=kind+args.join(',');let pool=pools.get(key);
@@ -566,7 +569,7 @@ window.MoonStage = function (host,companion,makeModel) {
       o.visible=host.quality!=='low';o.rotation.set(i,now+i,now);o.position.y=10-(now+i*1.6)%10;
       if(r.room==='hall'&&i<10){o.position.x=0;o.position.z=(now+i)%11;o.position.y=.35;}
     }
-    if(keeper)keeperPose(now,0,0,0);
+    if(keeper)keeperPose(now);
     if(water)water.position.y=-5*((host.game.boss?.phase||1)-1);
     if(clapper)clapper.rotation.z=Math.max(0,2.4-r.stats.songs*.8);
     mapBase(r);
@@ -649,41 +652,156 @@ window.MoonStage = function (host,companion,makeModel) {
     for(const pool of pools.values())for(let i=pool.used;i<pool.items.length;i++)pool.items[i].visible=false;
   }
   const hand=new T.Vector3(),toward=new T.Vector3(),up=new T.Vector3(0,1,0);
-  function keeperPose(time,turn,salute,release){
-    // Left hand tends the halyard. The right hand crosses the breast only when named.
-    const k=keeper,sway=Math.sin(time*2.1);
-    k.root.rotation.y=.95-.83*turn;
-    k.head.rotation.set(-.13+.045*sway+.31*salute,-.25*turn,0);
-    k.armL.rotation.set(-.72+.18*release+.024*sway,0,.12);
-    k.foreL.rotation.x=-1.32+.69*release;
-    k.armR.rotation.set(-.14-.77*salute,.38*salute,-.11+.53*salute);
-    k.foreR.rotation.set(-.29-1.16*salute,0,1.24*salute);
-    k.handL.getWorldPosition(hand);
+  function keeperPose(time){
+    const sway=Math.sin(time*2.1);
+    keeper.root.rotation.y=.95;
+    keeper.head.rotation.set(-.13+.045*sway,0,0);
+    keeper.armL.rotation.set(-.72+.024*sway,0,.12);
+    keeper.foreL.rotation.x=-1.32;
+    keeper.armR.rotation.set(-.14,0,-.11);keeper.foreR.rotation.x=-.29;
+    keeper.handL.getWorldPosition(hand);
+    tendRope();
+  }
+  function tendRope(){
     toward.set(3.87,5.98,flag.position.z).sub(hand);
     rope.position.copy(hand).addScaledVector(toward,.5);
     rope.scale.y=toward.length();rope.quaternion.setFromUnitVectors(up,toward.normalize());
-    rope.visible=release<.08;
   }
-  function ending(time,named){
-    const ease=T.MathUtils.smoothstep;
-    const turn=named?ease(time,4,4.65):0;
-    const salute=turn*(1-ease(time,5.15,5.72));
-    flag.position.y=4.65-3.35*ease(time,named?4.85:4,6.35);
-    const release=ease(time,6.18,7.32);
-    keeper.root.position.y=release*1.6;keeper.root.scale.setScalar(1-release);
-    keeperPose(time,turn,salute,release);
-    gift.visible=release>0;
-    gift.position.set(3.2,1.9+Math.sin(time*3)*.06,-11.8);
-    gift.rotation.y=pi+.16+.28*Math.sin(time*3);gift.scale.setScalar(1.7*release);
-    for(const [i,leaf] of leaves.entries()){
-      const a=i*2.4+time;
-      leaf.position.set(3.2+Math.cos(a)*(.45+release),.2+(time*.62+i*.28)%3.6,-12+Math.sin(a)*.57);
-      leaf.scale.setScalar(.7*T.MathUtils.smoothstep(time,4.5,6.7));leaf.rotation.y=a;
+  // One cloth mesh. The crossbar constrains the top edge and the hem gathers
+  // on the paving instead of disappearing through it at the end of the drop.
+  function makeStandard(){
+    const canvas=document.createElement('canvas');canvas.width=256;canvas.height=384;
+    const ctx=canvas.getContext('2d'),gold='#ffe199';
+    ctx.fillStyle='#117778';ctx.fillRect(0,0,256,384);
+    ctx.strokeStyle=gold;ctx.lineWidth=6;ctx.strokeRect(8,7,240,370);
+    ctx.lineWidth=2;ctx.strokeRect(18,17,220,350);
+    ctx.fillStyle=gold;
+    ctx.beginPath();ctx.arc(128,165,74,0,tau);ctx.arc(128,140,62,0,tau,true);ctx.fill('evenodd');
+    for(const [x,y,w,h] of [[128,146,25,54],[128,285,9,23],[128,334,4,9],[71,91,5,10],[185,91,5,10]]){
+      ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x+w,y);ctx.lineTo(x,y+h);ctx.lineTo(x-w,y);ctx.fill();
     }
-    const close=ease(time,1,5.25);
-    foliage.scale.y=Math.min(1,.55+time*.06);
-    camera.position.set(5-close*1.15,3.8-close*1.95,1-close*7.3);
-    camera.lookAt(3.45,1.9-close*1.02,-11.9);
+    const tex=new T.CanvasTexture(canvas),geo=new T.PlaneGeometry(1,1,16,20);
+    const mat=new T.MeshBasicMaterial({map:tex,vertexColors:true,side:T.DoubleSide});
+    owned.push(tex,geo,mat);
+    const {position,uv}=geo.attributes,colors=new T.BufferAttribute(new Float32Array(position.count*3),3);
+    geo.setAttribute('color',colors);
+    const cloth=new T.Mesh(geo,mat);cloth.name='ruins-standard';cloth.frustumCulled=false;
+    flag.add(cloth);
+    P(flag,'cyl',[.043,.043,1.86,8],0xbf8535,.87,0,0,0,0,pi/2);
+    P(flag,'oct',[.094],0xffd275,1.84,0,0);
+    P(root,'oct',[.14],0xffd275,4,6.1,-13).scale.y=1.65;
+    const line=P(root,'cyl',[.012,.012,1,5],0xd7a053,4.11,6,-13);
+    return (time,drop,pull)=>{
+      flag.position.y=5.94-3.74*drop;
+      line.scale.y=.06+3.74*drop;line.position.y=6-line.scale.y*.5;
+      for(let i=0;i<position.count;i++){
+        const u=uv.getX(i),v=1-uv.getY(i),a=11*u-3*v+time*2;
+        const height=v*(2.64-.36*(1-Math.abs(2*u-1))*v**5);
+        const fold=Math.max(0,height+.16-flag.position.y);
+        const wind=Math.sin(time*2.9-4*v+2*u)*(.13+.15*pull);
+        position.setXYZ(i,.12+1.6*u+v*v*(.075+.07*Math.sin(time*2-v)), -height+fold,
+          v*(.11*Math.sin(a)+wind)+fold*.86);
+        const light=.86+.13*Math.cos(a)*v-.17*fold;
+        colors.setXYZ(i,light,light,light);
+      }
+      position.needsUpdate=colors.needsUpdate=true;
+    };
   }
+  // Keep shared equipment materials intact. Only this actor dissolves at dawn.
+  function dawnLight(){
+    const rise={value:-1},shades=new Map();
+    keeper.root.traverse(o=>{
+      if(!o.isMesh)return;
+      if(!shades.has(o.material)){
+        const mat=o.material.clone();
+        mat.onBeforeCompile=shader=>{
+          shader.uniforms.uRise=rise;
+          shader.vertexShader='varying vec3 vStone;\n'+shader.vertexShader.replace('#include <project_vertex>',
+            '#include <project_vertex>\nvStone=(modelMatrix*vec4(transformed,1.)).xyz;');
+          shader.fragmentShader='varying vec3 vStone; uniform float uRise;\n'+shader.fragmentShader.replace('#include <dithering_fragment>',`
+            float edge = vStone.y-uRise + .055*sin(19.*vStone.x+6.*vStone.z) + .04*sin(29.*vStone.z);
+            if(edge < 0.) discard;
+            gl_FragColor.rgb=mix(vec3(1.,.89,.51),gl_FragColor.rgb,smoothstep(.04,.32,edge));
+          `);
+        };
+        shades.set(o.material,mat);owned.push(mat);
+      }
+      o.material=shades.get(o.material);o.castShadow=false;
+    });
+    const sheet=document.createElement('canvas');sheet.width=sheet.height=128;
+    const ctx=sheet.getContext('2d'),grad=ctx.createRadialGradient(64,64,0,64,64,64);
+    grad.addColorStop(0,'white');grad.addColorStop(.32,'rgba(255,200,111,.45)');grad.addColorStop(1,'rgba(255,146,63,0)');
+    ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
+    const tex=new T.CanvasTexture(sheet);owned.push(tex);
+    function glow(x,y,z,w,h){
+      const m=new T.SpriteMaterial({map:tex,blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false});
+      const s=new T.Sprite(m);root.add(s);owned.push(m);s.position.set(x,y,z);s.scale.set(w,h,1);return s;
+    }
+    const sunrise=glow(.25,2.3,-15.6,12,10),aura=glow(3.2,1,-12.54,3.4,3.4),flare=glow(3.2,0,-11.51,2.3,.69);
+    const shadowMat=new T.MeshBasicMaterial({map:tex,color:0x1a1027,transparent:true,depthWrite:false});
+    owned.push(shadowMat);
+    const shadow=P(root,'plane',[1.85,1.04],shadowMat,3.2,.078,-12,-pi/2);
+    shadow.castShadow=false;
+    const dusk=new T.Color(0x748da6),day=new T.Color(0xffcf99);
+    return (time,release)=>{
+      const morning=T.MathUtils.smoothstep(time,0,6.85);
+      scene.background.copy(dusk).lerp(day,morning);
+      scene.fog.color.copy(scene.background);scene.fog.near=10.9-6.7*T.MathUtils.smoothstep(time,.12,4.64);
+      scene.fog.far=scene.fog.near+12;
+      shadowMat.opacity=.87-.53*release;
+      sunrise.material.opacity=.12+morning*.52;
+      rise.value=-.38+2.36*release;
+      flare.position.y=rise.value;flare.material.opacity=Math.sin(pi*release)*.85;
+      aura.material.opacity=.08+.67*release;
+      for(const [i,leaf] of leaves.entries()){
+        const a=i*2.4+time*1.6,life=(time*.4+i*.618)%1;
+        const radius=.28+life*.75;
+        leaf.position.set(3.2+Math.cos(a)*radius,.14+life*2.6,-12+Math.sin(a)*radius*.58);
+        leaf.scale.set(.46,1,.46).multiplyScalar(Math.sin(pi*life)*(.09+.51*release));
+        leaf.rotation.set(.1,a,.23*Math.cos(a));
+      }
+    };
+  }
+  function makeFarewell(){
+    const cloth=makeStandard(),light=dawnLight(),ease=T.MathUtils.smoothstep;
+    const socket=keeper.sockets.cape;
+    // The item follows the actual cape socket until the keeper lets it go.
+    socket.visible=false;gift.name='ruins-dawn-cape';
+    const anchor=new T.Vector3(),goal=new T.Vector3(3.2,1.72,-11.97);
+    const knot=new T.Vector3(3.9,.72,-12.95);
+    P(root,'box',[.29,.06,.09],gold,3.95,.72,-12.94);
+    for(const leaf of leaves){leaf.material=bright(0xffe6a1);leaf.castShadow=false;}
+    return (time,named)=>{
+      const turn=named?ease(time,4,4.57)*(1-ease(time,5.04,5.58)):0;
+      const salute=turn*(1-ease(time,5,5.5));
+      const start=named?5.08:4.37,beat=named?.69:.98;
+      const first=ease(time,start,start+beat*.87),second=ease(time,start+beat,start+beat*1.96);
+      const drop=.47*first+.53*second,pull=Math.sin(pi*first)+Math.sin(pi*second);
+      const bow=ease(time,5.98,6.6),loose=ease(time,6.32,6.74),release=ease(time,6.38,7.46);
+      const k=keeper;
+      k.root.visible=release<1;k.root.rotation.y=.93-.77*turn-.38*loose;
+      k.torso.rotation.set(.12*salute+.15*bow-.09*pull,.13*pull,0);
+      k.head.rotation.set(-.28+.035*Math.sin(2*time)+.47*salute+.42*drop+.19*bow,-.22*turn,0);
+      k.armR.rotation.set(-.14-.77*salute-.58*pull,.38*salute,-.11+.53*salute);
+      k.foreR.rotation.set(-.29-1.16*salute-.54*pull,0,1.24*salute+.48*pull);
+      k.armL.rotation.set(-.76+.13*turn-.72*pull+.58*loose,0,.14);
+      k.foreL.rotation.x=-1.27+.29*pull+.94*loose;
+      k.handL.getWorldPosition(hand);hand.lerp(knot,loose);
+      tendRope();
+      cloth(time,drop,pull);light(time,release);
+      const lift=ease(time,6.24,7.58);
+      socket.getWorldPosition(anchor);
+      gift.position.copy(anchor).lerp(goal,lift);
+      gift.position.x-=.42*Math.sin(pi*lift);
+      gift.position.y+=.12*Math.sin(pi*lift)+.04*lift*Math.sin(time*3);
+      gift.rotation.set(k.torso.rotation.x*(1-lift),k.root.rotation.y*(1-lift)+(pi+.16)*lift,-.17*Math.sin(pi*lift));
+      gift.scale.setScalar(1+.64*lift);
+      const close=ease(time,.12,4.64),end=ease(time,6,7.95);
+      foliage.scale.y=Math.min(1,.55+time*.06);
+      camera.position.set(6.55-2.42*close-.38*end,3.15-1.65*close+.12*end,-.72-6.67*close-.51*end);
+      camera.lookAt(3.4+.04*close-.24*end,2.71-1.63*close+.02*end,-12);
+    };
+  }
+  function ending(time,named){farewell(time,named);}
   return {build,draw,leave,ending,backdrop,preview,portrait,portraitBoss};
 };

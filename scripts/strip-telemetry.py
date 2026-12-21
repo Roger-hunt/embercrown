@@ -71,12 +71,12 @@ def main():
         die("找不到关于弹窗的确定按钮")
     s = s[:a] + s[b:]
 
-    # 5) tab / 面板样式（到 .gate-card 之前为止）
+    # 5) 只移除关于弹窗的 tab / 隐私面板样式，避免依赖登录页样式的顺序。
     a = s.find(".about-tabs{")
-    b = s.find(".gate-card{", a) if a >= 0 else -1
+    b = s.find(".about-opt input{", a) if a >= 0 else -1
     if a < 0 or b < 0:
         die("找不到 tab 样式块")
-    s = s[:a] + s[b:]
+    s = s[:a] + s[s.index("}", b) + 1:]
 
     # 6) tab 交互逻辑
     a = s.find("/* ---- 「关于」弹窗 tab")

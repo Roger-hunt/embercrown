@@ -71,9 +71,11 @@ def main():
         die("找不到关于弹窗的确定按钮")
     s = s[:a] + s[b:]
 
-    # 5) tab / 面板样式（到 .gate-card 之前为止）
+    # 5) tab / 面板样式（到 .gate-card 或 .lang-btn 之前为止）
     a = s.find(".about-tabs{")
     b = s.find(".gate-card{", a) if a >= 0 else -1
+    if b < 0 and a >= 0:
+        b = s.find(".lang-btn{", a)
     if a < 0 or b < 0:
         die("找不到 tab 样式块")
     s = s[:a] + s[b:]

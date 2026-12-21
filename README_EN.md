@@ -1,13 +1,13 @@
 [中文](README.md) | **English**
 
-# Embercrown Arena (v2.0.0)
+# Embercrown Arena (v2.1.0patch1)
 
 A low-poly stylized 3D Western-fantasy arena ARPG built with **Three.js + Node.js (WebSocket)**, co-developed with **Claude Fable 5.2 + Gemini Argon**.
 
 ## Core Gameplay
 
-- **Solo Waves**: Three 15-wave arena cycles followed by Endless with boss encounters every 5 waves (**Crag Ogre** / **Withered Lich** / **Greta the Dark Knight**), with one choice of three blessings at the start of the run.
-- **Moonfall Ruins (local PvE prototype)** — **PvE Dungeon** opens the party lobby inside the main page, with an optional `/pve/` standalone route. On phones, tapping **Enter Game** requests fullscreen and locks landscape orientation. The main menu and PvE lobby use the same landscape layout, with a rotated layout fallback when the browser disallows fullscreen. Lead two companions through the ruins, break soul pins, repair the bell and face Seraya.
+- **Solo Waves**: Three 15-wave arena cycles followed by Endless with boss encounters every 5 waves (**Crag Ogre** / **Withered Lich** / **Greta the Dark Knight**), one choice of three blessings at the start of each run, and independent save slots per class.
+- **Moonfall Ruins (PvE Dungeon)** — **PvE Dungeon** opens the party lobby inside the main page, with an optional `/pve/` standalone route. On phones, tapping **Enter Game** requests fullscreen and locks landscape orientation. The main menu and PvE lobby use the same landscape layout, with a rotated layout fallback when the browser disallows fullscreen. Lead two companions through the ruins, break soul pins, repair the bell, explore the optional Nameless Stele side area, and face Seraya with dual dawn endings.
 - **8-Player Online FFA (Standard & Fun Mode)**: 30Hz server-authoritative multiplayer supporting Quick Match, Custom Room Creation (configurable bot count, Easy/Normal/Hard difficulty, Standard / Fun Mode, and 6-digit room password), Active Room List, and 4-character Room Code joining.
   - **Fun Mode**: Spawns random Mystery Crates (random buffs / prank debuffs), 40s timed abilities (💀 Death Grip, 🪃 Boomerang, ⭐ Invincible Star, 🍄 Giant Rage, ⚡ Lightning Overload) with a dim-yellow perimeter progress ring on Slot `4`, and triggerable/throwable items (💣 Time Bomb, 🍌 Banana Peel Trap, 🚀 Rocket Boots). Press `4` to use/throw immediately toward aim, or press `G` / click the corner `×` badge to drop.
 - **Three Playable Classes**:
@@ -22,6 +22,8 @@ A low-poly stylized 3D Western-fantasy arena ARPG built with **Three.js + Node.j
 ```bash
 npm install
 npm start
+npm run check          # Syntax-check server.js and src/sim/combat.js
+npm run build:solo     # Build offline solo ZIP at dist/embercrown-solo-v<version>.zip (telemetry stripped)
 ```
 
 Open `http://localhost:3000` (LAN players can connect via the LAN address printed in the server console).
@@ -74,7 +76,7 @@ Open the bag with `B` and select **Forge** to preview and upgrade the main stat 
 
 When armor type, slot, style and prefix or inscription match, you keep the highest rank. Dungeon rewards tell you whether you received an item or already had an equal or better one.
 
-Open the Field journal in the party lobby to inspect the three bosses, read their stories and learn their mechanics. The dungeon saves at checkpoints. Leaving mid-fight restores the pre-fight state on return. Victory awards the wearable Dawn Cape and unlocks a dungeon appearance and ending replay. Equip the cape from the bag in a new or resumed Solo Waves run of the same class. Clear 15 waves in each cycle to earn a Normal, Heroic or Epic key. Starting a dungeon costs one key and allows three retries across the whole run. Resuming costs no key. Legendary uses an Epic key. Beat each dungeon to advance. Epic victory unlocks Endless arena and optional Legendary Moonfall. Open the journey selector below the title to replay earlier cycles. Four arena sets and three class sets grant bonuses at two and four pieces. Unlocks are shared across classes. Solo waves and the dungeon share a local gear stash, with a separate loadout for each class. New runs inherit that loadout and reset temporary blessings. Wave and room checkpoints stay independent. Wave drops enter the stash only after a clear. Multiplayer continues to use server-side stats.
+Open the Field journal in the party lobby to inspect the three bosses, read their stories and learn their mechanics. The dungeon saves at checkpoints. Leaving mid-fight restores the pre-fight state on return. Victory awards the wearable Dawn Cape and unlocks a dungeon appearance and ending replay. Equip the cape from the bag in a new or resumed Solo Waves run of the same class. Clear 15 waves in each cycle to earn a Normal, Heroic or Epic key. Starting a dungeon costs one key and allows three retries across the whole run. Resuming costs no key. Legendary uses an Epic key. Beat each dungeon to advance. Epic victory unlocks Endless arena and optional Legendary Moonfall. Open the cycle progress selector under **Solo Arena** in the main menu to replay earlier cycles. Four arena sets and three class sets grant bonuses at two and four pieces. Unlocks are shared across classes. Solo waves and the dungeon share a local gear stash, with a separate loadout for each class. New runs inherit that loadout and reset temporary blessings. Wave and room checkpoints stay independent. Wave drops enter the stash only after a clear. Multiplayer continues to use server-side stats.
 
 ## Controls
 
@@ -85,11 +87,15 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 ## Project Structure
 
 - `server.js`: HTTP static server + `/ws` authoritative multiplayer server (30 tick/s physics, skills, AI bots, Fun Mode crates/items, state sync) + SQLite telemetry
-- `public/index.html`: Three.js 3D renderer, Deep One gatehouse login fly-through, procedural low-poly character/boss models, Web Audio synthesized SFX, solo mode & client-side prediction/interpolation, i18n (`zh` / `en`)
+- `public/index.html`: Three.js 3D renderer, Deep One gatehouse login fly-through, procedural low-poly character/boss models, Web Audio synthesized SFX, solo mode & client-side prediction/interpolation, i18n (`zh` / `en`); homepage visits are logged server-side without a client `/telemetry/visit` beacon.
+- `public/interface.css`, `public/favicon.ico`: extracted shared UI stylesheet and site icon.
+- `public/models/`: solo equipment, run loot, shared stash (per-class save slots and consumable keys), wardrobe, cycle bosses, and model upgrade/motion modules.
 - `public/pve/` contains the dungeon encounter, party, stage and model code. Static deployments must preserve the `index.html` symlink or copy the shared client into its place.
 - `public/vendor/three.min.js`: Three.js r128 (MIT)
 - `public/greta_yell.mp3` and `public/godlike.mp3` contain Greta’s entrance line and the Godlike announcement.
 - `public/assets/voice/en/` contains English recordings for Moonfall Ruins, named after the dialogue IDs in `ruins-story.js`. Subtitles follow the interface language.
+- `scripts/build-solo.sh`: packages the passcode-free, telemetry-stripped offline solo ZIP (including `interface.css`, `favicon.ico`, `models/`, `pve/`, `assets/`, and license notices).
+- `tests/`: isolated regression suite (`bash tests/run.sh`, including the new `slots` test in `tests/class-slots.test.js`).
 
 ## Documentation
 
@@ -105,9 +111,26 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 | [tests/README.md](tests/README.md) | Regression tests (`bash tests/run.sh`): what each group guards, how to point at the tools, how to add a test |
 | [handover/](handover/) | Daily working notes, one file per day |
 
-## v2.0.0 highlights
+## Recent Updates
 
-Solo waves now feature gear scores, a backpack and equipment drops. Elites start at wave 15 in the first cycle and appear earlier in later cycles. Boss enrage begins at wave 15. Bosses enrage after 90 seconds of combat, with a 10-second warning. Rangers fire five explosive arrows with their ultimate. Quality, audio and keybindings are available under **Pause → Settings**.
+### v2.1.0patch1 (incl. latest dev sync)
+
+- **Consumable dungeon keys & retry limit**: Each 15-wave cycle clear awards 1 key (shared across classes, stackable). Starting a dungeon costs 1 key (Legendary shares Epic keys), resuming is free, and each run allows up to 3 retries across the whole dungeon (a 4th wipe ends the run).
+- **Per-class save slots & defeat rules**: Knight, Ranger, and Mage each keep independent arena and dungeon checkpoints in the same browser. Arena defeats restart the current cycle at wave 1 while preserving banked gear and upgrades.
+- **Ordinary enemy drops**: After the starter tier-1 weapon guarantee, ordinary enemies drop normal gear at 2.5%, higher-tier gear at 0.5%, and white joke items at 4% (never filling the bag or salvaging into dust). Only boss waves directly award embers.
+- **UI extraction & ending polish**: Extracted `public/interface.css` and added `public/favicon.ico`; polished the cycle-clear boss collapse flow and Moonfall Ruins ending (flag-lowering & Dawn Cape animation); removed the client `/telemetry/visit` request in favor of server-side visit logging.
+- **Campaign lab & tests**: Added `/lab/` campaign run analytics and `tests/class-slots.test.js` (`slots` suite); updated `scripts/build-solo.sh` to bundle `interface.css` and `favicon.ico`. See [release notes](dist/RELEASE-v2.1.0patch1.md).
+
+### v2.1.0
+
+- **Moonfall Ruins PvE Dungeon**: Lead two NPC companions against the Blighted Warden, Voiceless Cantor, and High Priestess Seraya, featuring the optional Nameless Stele side area and dual dawn endings (18 English voice lines with bilingual subtitles).
+- **Shared Stash, Class Sets & Forging**: Solo waves and the dungeon share a permanent gear stash with separate per-class loadouts, adding three dungeon class sets (Whitebranch Guard / Moonchaser / Sunken-Star Priest) and Ember forging. Multiplayer continues to use server-side stats.
+- **Wardrobe & Four Difficulties**: Transmog wardrobe, Dawn Cape / Emerald Feather Cape & Legendary **Eclipse Oath** unlocks, and Normal / Heroic / Epic / Legendary difficulty tiers.
+- **Touch & Stability**: Fixed the virtual stick occasionally vanishing after upgrades or toggling the bag. See [release notes](dist/RELEASE-v2.1.0.md).
+
+### v2.0.0
+
+Solo waves now feature gear scores, a backpack and equipment drops. Elites start at wave 15 in the first cycle and appear earlier in later cycles. Boss enrage begins at wave 15. Bosses enrage after 90 seconds of combat, with a 10-second warning. Rangers fire five explosive arrows with their ultimate. Quality, audio and keybindings are available under **Pause → Settings**. See [release notes](dist/RELEASE-v2.0.0.md).
 
 ### Previous (v1.5.0patch2)
 
@@ -129,7 +152,7 @@ Solo waves now feature gear scores, a backpack and equipment drops. Elites start
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Code is released under the [MIT License](LICENSE). Third-party 3D models and audio credits/licenses are listed in [CREDITS.md](CREDITS.md) (full texts in `third_party/licenses/`). Cast sound effects derived from p0ss's Spell Sounds Starter Pack are used under **CC-BY-SA 3.0** with attribution; remaining assets are CC0 1.0.
 
 ## Acknowledgments
 

@@ -424,11 +424,31 @@ function sanitizeSolo(j, ip) {
   })) : [];
   const boons = Array.isArray(j.boons) ? j.boons.slice(0, 60).map(b => ({ r: soloStr(b && b.r, 8), n: soloStr(b && b.n, 24), c: soloNum(b && b.c, 0, 999, 0) })) : [];
   const clean = {
-    v: 1, build: soloStr(j.build, 24), lang: soloStr(j.lang, 8), cls: soloStr(j.cls, 16), input: soloStr(j.input, 8), resumed: j.resumed ? 1 : 0,
+    v: 1, build: soloStr(j.build, 24), lang: soloStr(j.lang, 8), cls: soloStr(j.cls, 16), input: soloStr(j.input, 8),
+    mode: j.mode === 'ruins' ? 'ruins' : 'arena', cycle: soloNum(j.cycle, 0, 9, 0),
+    endless: j.endless ? 1 : 0, gs: soloNum(j.gs, 0, 9999, 0), resumed: j.resumed ? 1 : 0,
     startWave: soloNum(j.startWave, 0, 9999, 1), endWave: soloNum(j.endWave, 0, 9999, 1), reason: soloStr(j.reason, 16),
     durSec: soloNum(j.durSec, 0, 86400, 0), kills: soloNum(j.kills, 0, 100000, 0), dmg: soloNum(j.dmg, 0, 1000000000, 0),
     bosses: soloNum(j.bosses, 0, 999, 0), left: soloNum(j.left, 0, 9999, 0), totalKills: soloCounts(j.by), waves, boons,
   };
+  if (clean.mode === 'ruins' && j.pve && typeof j.pve === 'object') {
+    clean.pve = {
+      room: soloStr(j.pve.room, 16),
+      difficulty: soloNum(j.pve.difficulty, 0, 9, 0),
+      retriesLeft: soloNum(j.pve.retriesLeft, -1, 9, 0),
+      named: j.pve.named ? 1 : 0,
+      cause: soloStr(j.pve.cause, 24),
+      npcDmg: soloNum(j.pve.npcDmg, 0, 1000000000, 0),
+      songs: soloNum(j.pve.songs, 0, 999, 0),
+      pins: soloNum(j.pve.pins, 0, 999, 0),
+      rescues: soloNum(j.pve.rescues, 0, 999, 0),
+      done: Array.isArray(j.pve.done) ? j.pve.done.slice(0, 12).map(x => soloStr(x, 16)) : [],
+      fights: Array.isArray(j.pve.fights) ? j.pve.fights.slice(0, 8).map(f => ({
+        room: soloStr(f && f.room, 16), sec: soloNum(f && f.sec, 0, 86400, 0),
+        dmg: soloNum(f && f.dmg, 0, 1000000000, 0), npc: soloNum(f && f.npc, 0, 1000000000, 0), rescues: soloNum(f && f.rescues, 0, 999, 0),
+      })) : [],
+    };
+  }
   let payload = JSON.stringify(clean);
   if (payload.length > 60000) { clean.waves = clean.waves.slice(0, 30); payload = JSON.stringify(clean); }
   if (payload.length > 60000) { clean.waves = []; payload = JSON.stringify(clean); }

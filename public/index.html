@@ -3339,13 +3339,61 @@ function tpWaveEnd() {
 function tpBoons() {
   try { return (player.boons || []).map(x => ({ r: x.boon.rune, n: x.boon.name, c: x.count | 0 })); } catch (e) { return []; }
 }
+function tpGearScore(p) {
+  try {
+    const g = p && p.gear;
+    if (!g || !g.worn || typeof RunGear === 'undefined') return 0;
+    let sum = 0;
+    for (const item of Object.values(g.worn)) if (item) sum += RunGear.score(item) || 0;
+    return Math.round(sum);
+  } catch (e) { return 0; }
+}
+function tpRuinsEnd(run, reason, extra) {
+  if (!run) return;
+  const st = run.stats || {};
+  const fights = Array.isArray(st.fights) ? st.fights : [];
+  const bossesDone = ['court', 'tower', 'well'].filter(k => run.done && run.done[k]).length;
+  const body = {
+    v: 1, build: TP_BUILD, lang: typeof lang !== 'undefined' ? lang : '', cls: String(run.cls || ''),
+    mode: 'ruins', cycle: run.difficulty | 0, endless: 0, gs: tpGearScore(player),
+    resumed: false, input: inpMode(), startWave: 1, endWave: Math.max(1, Object.keys(run.done || {}).length),
+    reason: String(reason || ''),
+    durSec: +Math.max(0, run.time || 0).toFixed(1),
+    kills: 0, dmg: Math.round(st.player || 0), bosses: bossesDone,
+    left: 0, waves: [], boons: tpBoons(),
+    pve: {
+      room: String((extra && extra.room) || run.room || ''),
+      difficulty: run.difficulty | 0,
+      retriesLeft: extra && Number.isFinite(extra.retriesLeft) ? extra.retriesLeft | 0 : (run.retries | 0),
+      named: extra && extra.named ? 1 : 0,
+      cause: String((extra && extra.cause) || ''),
+      npcDmg: Math.round(st.npc || 0),
+      songs: st.songs | 0,
+      pins: st.pins | 0,
+      rescues: st.rescues | 0,
+      done: Object.keys(run.done || {}).slice(0, 12),
+      fights: fights.slice(-8).map(f => ({
+        room: String(f.room || ''),
+        sec: +Math.max(0, f.seconds || 0).toFixed(1),
+        dmg: Math.round(f.player || 0),
+        npc: Math.round(f.npc || 0),
+        rescues: f.rescues | 0,
+      })),
+    },
+  };
+  try { const prev = JSON.parse(localStorage.getItem(TP_KEY) || '[]'); prev.push(body); localStorage.setItem(TP_KEY, JSON.stringify(prev.slice(-10))); } catch (e) {}
+  if (location.protocol === 'file:' || !tpUploadAllowed()) return;
+  try { fetch(tpUrl(), { method: 'POST', mode: 'cors', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {}); } catch (e) {}
+}
 function tpEndRun(reason) {
   if (!tp.on || tp.ended) return;
   if (reason === 'hide' && !tp.waves.length && (!tp.cur || !tp.cur.k)) return;
   tp.ended = true; tp.on = false;
   tpWaveEnd();
+  const cyc = game.cycle | 0;
   const body = {
     v: 1, build: TP_BUILD, lang: typeof lang !== 'undefined' ? lang : '', cls: tp.cls,
+    mode: 'arena', cycle: cyc, endless: cyc >= 3 ? 1 : 0, gs: tpGearScore(player),
     resumed: tp.resumed, input: inpMode(), startWave: tp.start, endWave: (game.wave | 0) || tp.start, reason: String(reason || ''),
     durSec: +((Date.now() - tp.t0) / 1000).toFixed(1),
     kills: tp.kills, dmg: tp.dmg, bosses: tp.bosses,
@@ -8674,7 +8722,8 @@ const ruins = window.MoonRuins({T, $, t, game, ctl, scene, camera, P, Gp, geo, b
     if(preview){scene.remove(preview.rig.root);preview=null;}
   },
   restoreMenu(){syncLoginArena(false);game.state='menu';renderMenu();syncContinueBtn();if(!preview)setPreview(selCls);},
-  enter(){if(touchMode) enterMobileFs(false);}
+  enter(){if(touchMode) enterMobileFs(false);},
+  reportRuins(run, reason, extra){if(typeof tpRuinsEnd === 'function') tpRuinsEnd(run, reason, extra);}
 });
 buildLoginStage();
 syncLoginArena(true);

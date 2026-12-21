@@ -1152,6 +1152,7 @@ window.MoonRuins = function (h) {
         button('retrySaveWipe',t('重试保存','Retry save'),recordWipe,card,true);
         return;
       }
+      h.reportRuins?.(r, retry.retries < 0 ? 'wipe' : 'dead', { cause: String(r.cause || ''), retriesLeft: retry.retries, room: r.room });
       dialog(t('钟声未尽','The bell still rings'),reason);
       if(retry.retries<0){
         const tier=GearStash.keyTier(r.difficulty);
@@ -1174,6 +1175,7 @@ window.MoonRuins = function (h) {
     c.best=c.records[0];
     try{GearStash.finishRuins(c,true);storageWarning=false;GearStash.clearCheckpoint('ruins',r.cls);}
     catch{storageWarning=true;h.showErr(t('无法确认通关奖励已保存','Could not confirm reward save'));}
+    h.reportRuins?.(r, 'clear', { named: !!r.done.grove, retriesLeft: r.retries | 0, room: r.room });
     stage.draw(r);
     $('ruinsGoal').classList.remove('hazard');
     setText($('ruinsGoal'),t('倒悬月井 · 胜利','Inverted Moonwell · Victory'));

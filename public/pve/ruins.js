@@ -742,7 +742,7 @@ window.MoonRuins = function (h) {
     r.pools.push({x:q.x,z:q.z,r:kind==='flower'?2.8:2.6,left:dur,tick:kind==='flower'?1:0,kind});
   }
   function release(e,w){
-    e.warn=null;e.windK=0;e.atkT=e.atkDur;e.cd=2;
+    e.warn=null;e.windK=0;e.atkT=e.atkDur;e.cd=e.kind==='captain'?1.15:2;
     if(w.kind==='heal'){
       if(!w.target.dead)w.target.hp=Math.min(w.target.maxHp,w.target.hp+.2*w.target.maxHp);e.cd=5;
     }else if(w.kind==='echo'){pool(w,4,'echo');e.cd=5;}
@@ -1077,6 +1077,10 @@ window.MoonRuins = function (h) {
       }
       if(age>=e.songAt){e.songAt=age+18+sing(4);e.waveAt=e.songAt-9;e.waves=2;}
       else if(e.waves&&age>=e.waveAt&&!e.warn){aimWave(e,q);e.waveAt=age+3;e.waves--;}
+      else if(!e.warn&&age>=e.fireAt){
+        e.fireAt=age+2.6;e.atkT=.28;
+        h.spawnProj({team:1,sourceKind:e.kind,kind:'orb',x:e.x,z:e.z,a:angle(e,q),speed:10,r:.36,dmg:Math.round(e.dmg*.6),life:3.2});
+      }
       return;
     }
     if(e.phase!==2&&age>=e.pinAt){
@@ -1089,8 +1093,8 @@ window.MoonRuins = function (h) {
     if(r.song||e.stagger>0||r.grace>0)return;
     if(e.phase>=2&&age>=e.flowerAt&&!p.dead){markBloom();e.flowerAt+=e.phase===2?12:24;}
     if(e.phase===1&&age>=e.spikeAt){e.spikeAt+=9;warn(e,'spikes',q,1.3,28,.72);}
-    if(e.phase!==2&&!e.warn&&age>=e.fireAt){
-      e.fireAt=age+3;e.atkT=.28;
+    if(!e.warn&&age>=e.fireAt){
+      e.fireAt=age+2.6;e.atkT=.28;
       h.spawnProj({team:1,sourceKind:e.kind,kind:'orb',x:e.x,z:e.z,a:angle(e,q),speed:9,r:.42,dmg:e.dmg,life:3.6});
     }
   }

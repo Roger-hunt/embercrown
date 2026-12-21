@@ -4501,7 +4501,7 @@ function prepareEnemy(type, o = {}) {
   const e = {
     type, d, rig, root: rig.root, x: 0, z: 0, y: 0, face: 0, r: d.r * sz, h: d.h * sz, hp, maxHp: hp,
     speed: d.speed * rand(0.9, 1.1) * (elite ? BAL.elite.speed : 1), dmg: d.dmg * game.waveDmg * (tier ? 0.6 : 1) * (elite ? BAL.elite.dmg : 1), mass: d.mass * (tier ? 0.6 : 1), kx: 0, kz: 0,
-    flash: 0, stun: 0, freeze: 0, slow: 0, state: 'chase', t: rand(0.2, 0.6), cd: rand(0.8, 2), walk: rand(TAU), moving: false,
+    flash: 0, stun: 0, freeze: 0, slow: 0, state: 'chase', t: rand(0.2, 0.6), cd: rand(0.8, 2), autoCd: rand(0.6, 1.1), walk: rand(TAU), moving: false,
     windK: 0, atkT: 0, atkDur: 0.25, style: d.style, floaty: d.floaty, seed: rand(10), dead: false, boss: !!d.boss, tier, elite, enraged: false, enrageWarned: false, enrageLeft: d.boss && game.wave >= BAL.enrage.from ? BAL.enrage[type] : null,
     barT: 0, spawnT: 0.4, strafe: Math.random() < 0.5 ? 1 : -1, baseS: rig.root.scale.x,
   };
@@ -4715,6 +4715,10 @@ function steer(e, dx, dz, sp, dt) {
 }
 function turn(e, a, rate, dt) { e.face += clamp(angDiff(a, e.face), -rate * dt, rate * dt); }
 
+function tickAuto(e, dt, rate = 1) {
+  e.autoCd = Math.max(0, (e.autoCd ?? 0.9) - dt / rate);
+  return e.autoCd <= 0;
+}
 function aiMelee(e, dt, P_) {
   const D = e.d, dx = P_.x - e.x, dz = P_.z - e.z, d = Math.hypot(dx, dz) || 1, a = Math.atan2(dx, dz);
   if (e.state === 'chase') {
@@ -4727,23 +4731,40 @@ function aiMelee(e, dt, P_) {
   } else if (e.state === 'wind') {
     e.t -= dt; e.windK = clamp(1 - e.t / D.wind, 0, 1); if (!D.smash) turn(e, a, 3, dt);
     if (e.t <= 0) {
-      e.windK = 0; e.atkT = e.atkDur; e.state = 'rec'; e.t = D.rec; sfx.swing();
+      e.windK = 0; e.atkT = e.atkDur; e.state = 'rec'; e.t = e.elite ? D.rec * 0.55 : D.rec; sfx.swing();
       if (!D.smash && d < D.reach + P_.r + 0.75 && Math.abs(angDiff(a, e.face)) < 1.2) hurtPlayer(e.dmg, e.x, e.z);
     }
-  } else { e.t -= dt; if (e.t <= 0) e.state = 'chase'; }
+  } else {
+    e.t -= dt;
+    if (e.elite) {
+      turn(e, a, 6, dt);
+      if (tickAuto(e, dt) && d < D.reach + P_.r + 0.75) {
+        e.autoCd = 0.95; e.atkT = e.atkDur; e.face = a;
+        slashFx(e.x, e.z, a, Math.max(1.8, D.reach + 0.5), 0.75, 0xffd27a, 0.45); sfx.swing();
+        hurtPlayer(e.dmg * 0.5, e.x, e.z);
+      }
+    }
+    if (e.t <= 0) e.state = 'chase';
+  }
 }
 function aiRanged(e, dt, P_) {
   const D = e.d, dx = P_.x - e.x, dz = P_.z - e.z, d = Math.hypot(dx, dz) || 1, a = Math.atan2(dx, dz);
   turn(e, a, 6, dt);
   if (e.state === 'aim') {
     e.t -= dt; e.windK = clamp(1 - e.t / D.wind, 0, 1);
-    if (e.t <= 0) { e.windK = 0; e.atkT = e.atkDur; e.state = 'chase'; e.cd = rand(D.cdMin, D.cdMax); D.fire(e, a); }
+    if (e.t <= 0) { e.windK = 0; e.atkT = e.atkDur; e.state = 'chase'; e.cd = rand(D.cdMin, D.cdMax) * (e.elite ? 0.72 : 1); D.fire(e, a); }
     return;
   }
   e.cd -= dt;
   if (d < D.near) steer(e, -dx / d, -dz / d, e.speed, dt);
   else if (d > D.far) steer(e, dx / d, dz / d, e.speed, dt);
   else { steer(e, dz / d * e.strafe, -dx / d * e.strafe, e.speed * 0.6, dt); if (Math.random() < dt * 0.35) e.strafe *= -1; }
+  if (e.elite && tickAuto(e, dt) && e.cd > 0.5 && d < D.far + 6) {
+    e.autoCd = 1.45; e.atkT = e.atkDur = 0.22;
+    const isOrb = e.type === 'cultist';
+    spawnProj({ team: 1, kind: isOrb ? 'orb' : 'earrow', x: e.x, z: e.z, a, speed: isOrb ? 8.5 : 15, dmg: e.dmg * 0.55, life: isOrb ? 3.5 : 2.2, r: isOrb ? 0.34 : 0.28 });
+    isOrb ? sfx.cast() : sfx.shoot();
+  }
   if (e.cd <= 0 && d < D.far + 6) { e.state = 'aim'; e.t = D.wind; }
 }
 function aiSlime(e, dt, P_) {
@@ -4754,12 +4775,15 @@ function aiSlime(e, dt, P_) {
     if (d > 0.8) steer(e, Math.sin(e.hopA), Math.cos(e.hopA), e.speed * 1.7, dt);
     b.scale.set(0.86, 1.22, 0.86);
     if (e.t <= 0) {
-      e.y = 0; e.state = 'chase'; e.t = rand(0.3, 0.6); burst(e.x, 0.1, e.z, 0xf3dcae, 4, 3, 0.16, 0.3);
+      e.y = 0; e.state = 'chase'; e.t = e.elite ? rand(0.15, 0.3) : rand(0.3, 0.6); burst(e.x, 0.1, e.z, 0xf3dcae, 4, 3, 0.16, 0.3);
       if (d < e.r + P_.r + 0.4) hurtPlayer(e.dmg, e.x, e.z);
     }
   } else {
     e.t -= dt; turn(e, a, 7, dt); e.y = 0;
     const s = Math.max(0, 1 - e.t * 3); b.scale.set(1 + 0.22 * s, 1 - 0.28 * s, 1 + 0.22 * s);
+    if (e.elite && tickAuto(e, dt) && d < e.r + P_.r + 0.85) {
+      e.autoCd = 0.95; e.atkT = e.atkDur; sfx.swing(); hurtPlayer(e.dmg * 0.5, e.x, e.z);
+    }
     if (e.t <= 0) { e.state = 'hop'; e.t = 0.5; e.hopA = e.face; }
   }
 }
@@ -4769,6 +4793,11 @@ function aiOgre(e, dt, P_) {
     case 'chase':
       turn(e, a, 4, dt);
       if (d > 3) steer(e, Math.sin(e.face), Math.cos(e.face), e.speed * (enr ? 1.3 : 1) * (e.enraged ? BAL.enrage.ogreSpeed : 1), dt);
+      if (tickAuto(e, dt, e.enraged ? BAL.enrage.ogreCd : 1) && e.cd > 0.25 && d <= e.r + P_.r + 1.5) {
+        e.autoCd = enr ? 1.15 : 1.45; e.atkT = e.atkDur = 0.28; e.face = a;
+        slashFx(e.x, e.z, a, 3.0, 1.0, 0xf3dcae, 0.9); sfx.swing();
+        hurtPlayer(e.dmg * 0.55, e.x, e.z, 5);
+      }
       e.cd -= dt / (e.enraged ? BAL.enrage.ogreCd : 1);
       if (e.cd <= 0) {
         const r = Math.random();
@@ -4781,7 +4810,7 @@ function aiOgre(e, dt, P_) {
       break;
     case 'smash':
       e.t -= dt; e.windK = clamp(1 - e.t / e.t0, 0, 1);
-      if (e.t <= 0) { e.windK = 0; e.atkT = e.atkDur = 0.3; e.state = 'rec'; e.t = 1.1; e.noSlam = false; }
+      if (e.t <= 0) { e.windK = 0; e.atkT = e.atkDur = 0.3; e.state = 'rec'; e.t = 0.75; e.noSlam = false; }
       break;
     case 'cwind':
       e.t -= dt; e.face = e.ca; e.windK = 0.35;
@@ -4793,7 +4822,7 @@ function aiOgre(e, dt, P_) {
       spark(e.x + rand(-1, 1), 0.2, e.z + rand(-1, 1), 0, rand(2, 4), 0, 0xf3dcae, 0.3, 0.4, 5);
       if (!e.hitP && d < e.r + P_.r + 0.5) { e.hitP = true; hurtPlayer(e.dmg * 1.3, e.x, e.z, 15); }
       const wall = Math.hypot(e.x, e.z) > R_ARENA - e.r - 0.3;
-      if (e.t <= 0 || wall) { if (wall) { game.shake = Math.max(game.shake, 0.5); sfx.thud(); } e.windK = 0; e.state = 'rec'; e.t = wall ? 1.5 : 0.9; }
+      if (e.t <= 0 || wall) { if (wall) { game.shake = Math.max(game.shake, 0.5); sfx.thud(); } e.windK = 0; e.state = 'rec'; e.t = wall ? 1.1 : 0.65; }
       break;
     }
     default:
@@ -4812,6 +4841,11 @@ function aiLich(e, dt, P_) {
   if (d > 12) steer(e, dx / d, dz / d, e.speed, dt);
   else if (d < 7) steer(e, -dx / d, -dz / d, e.speed, dt);
   else { steer(e, dz / d * e.strafe, -dx / d * e.strafe, e.speed * 0.7, dt); if (Math.random() < dt * 0.3) e.strafe *= -1; }
+  if (tickAuto(e, dt, e.enraged ? BAL.enrage.lichCd : 1) && e.cd > 0.25 && d < 20) {
+    e.autoCd = enr ? 1.25 : 1.65; e.atkT = e.atkDur = 0.22;
+    spawnProj({ team: 1, kind: 'orb', green: true, x: e.x, z: e.z, a, speed: 11, dmg: e.dmg * 0.5, life: 3, r: 0.34 });
+    sfx.cast();
+  }
   e.cd -= dt / (e.enraged ? BAL.enrage.lichCd : 1);
   if (e.cd <= 0) { e.state = 'cast'; e.t = 0.8; e.spell = pick(['ring', 'ring', 'blast', 'blast', 'summon', 'blink']); if (e.spell === 'summon' && (game.enemies.length > 7 || e.summonLock)) e.spell = 'ring'; sfx.cast(); }
 }
@@ -4839,6 +4873,11 @@ function aiBlackKnight(e, dt, P_) {
     case 'chase':
       turn(e, a, 5.5, dt);
       if (d > 2.6) steer(e, Math.sin(e.face), Math.cos(e.face), e.speed * (enr ? 1.25 : 1), dt);
+      if (tickAuto(e, dt, e.enraged ? BAL.enrage.knightCd : 1) && e.cd > 0.25 && d <= e.r + P_.r + 1.5) {
+        e.autoCd = enr ? 0.95 : 1.25; e.atkT = e.atkDur = 0.25; e.face = a;
+        slashFx(e.x, e.z, a, 3.4, 1.1, 0xff6b75, 0.85); sfx.swing();
+        hurtPlayer(e.dmg * 0.55, e.x, e.z, 5);
+      }
       e.cd -= dt / (e.enraged ? BAL.enrage.knightCd : 1);
       if (e.cd <= 0) {
         const r = Math.random();
@@ -4854,7 +4893,7 @@ function aiBlackKnight(e, dt, P_) {
     case 'cleave':
       e.t -= dt; e.face = e.ca; e.windK = clamp(1 - e.t / e.t0, 0, 1);
       if (e.t <= 0) {
-        e.windK = 0; e.atkT = e.atkDur = 0.32; e.state = 'rec'; e.t = enr ? 0.65 : 0.95;
+        e.windK = 0; e.atkT = e.atkDur = 0.32; e.state = 'rec'; e.t = enr ? 0.45 : 0.65;
         slashFx(e.x, e.z, e.face, 4.4, 1.35, 0xff4b5c, 1.1); sfx.swing(); sfx.thud();
         if (d < 4.6 + P_.r && Math.abs(angDiff(a, e.face)) < 1.45) hurtPlayer(e.dmg * 1.25, e.x, e.z, 12);
         if (enr) addZone({ x: e.x + Math.sin(e.face) * 2.8, z: e.z + Math.cos(e.face) * 2.8, r: 3.1, delay: 0.75, dmg: e.dmg * 0.9, team: 1, kind: 'hex' });
@@ -4863,7 +4902,7 @@ function aiBlackKnight(e, dt, P_) {
     case 'wave':
       e.t -= dt; e.face = e.ca; e.windK = clamp(1 - e.t / e.t0, 0, 1);
       if (e.t <= 0) {
-        e.windK = 0; e.atkT = e.atkDur = 0.3; e.state = 'rec'; e.t = enr ? 0.8 : 1.15;
+        e.windK = 0; e.atkT = e.atkDur = 0.3; e.state = 'rec'; e.t = enr ? 0.55 : 0.8;
         slashFx(e.x, e.z, e.face, 3.6, 1.1, 0xff3b4e, 1.1); sfx.swing();
         const cnt = enr ? 2 : 1;
         for (let i = -cnt; i <= cnt; i++) spawnProj({ team: 1, kind: 'orb', x: e.x, z: e.z, a: e.face + i * 0.22, speed: 10.5, dmg: e.dmg * 0.95, life: 3.4, r: 0.42 });
@@ -4882,7 +4921,7 @@ function aiBlackKnight(e, dt, P_) {
       if (e.t <= 0 || wall) {
         if (wall) { game.shake = Math.max(game.shake, 0.45); sfx.thud(); }
         if (enr) addZone({ x: e.x, z: e.z, r: 3.4, delay: 0.8, dmg: e.dmg, team: 1, kind: 'hex' });
-        e.windK = 0; e.state = 'rec'; e.t = wall ? 1.25 : 0.85;
+        e.windK = 0; e.state = 'rec'; e.t = wall ? 0.95 : 0.55;
       }
       break;
     }

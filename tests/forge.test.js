@@ -182,9 +182,9 @@ storage.clear();
 const arena={gear,cls,cycle:0,wave:15,runId:'one'};
 const gate={gear,cls,difficulty:0,runId:'gate1',room:'gate',retries:3};
 s.save('solo',arena,[]);s.save('solo',arena,[]);
-assert.deepEqual([...s.journey(cls).keys],[1,0,0]);
+assert.deepEqual([...s.journey(cls).keys],[1,0,0,0]);
 s.save('solo',{...arena,runId:'two'},[]);
-assert.deepEqual([...s.journey(cls).keys],[2,0,0]);
+assert.deepEqual([...s.journey(cls).keys],[2,0,0,0]);
 assert.equal(s.beginRuins({...gate,difficulty:1}),false);
 fail=stashKey;
 assert.throws(()=>s.beginRuins(gate),/quota/);
@@ -202,7 +202,7 @@ assert.equal(s.beginRuins({...gate,runId:'gate3'}),false);
 s.save('solo',arena,[]);
 assert.equal(s.journey(cls).keys[0],0);
 s.save('solo',{...arena,runId:'infinite',cycle:3},[]);
-assert.deepEqual([...s.journey(cls).keys],[0,0,0]);
+assert.deepEqual([...s.journey(cls).keys],[0,0,0,0]);
 const oldStash=s.load();delete oldStash.profiles[cls].journey.keys;
 localStorage.setItem(stashKey,JSON.stringify(oldStash));
 assert.ok(s.beginRuins({...gate,runId:'legacy'}));
@@ -259,3 +259,24 @@ assert.equal(s.fresh(cls).worn.weapon.id,curios[0].id);
 assert.ok(s.undo(cls,receipt));
 assert.equal(s.fresh(cls).bag[0].id,curios[1].id);
 console.log('PASS duplicate curio drops, equip, bank, clean and undo');
+
+storage.clear();
+for(const difficulty of [0,1,2,3]){
+  const runId='keeper-'+difficulty,done={gate:true,west:true,east:true,tower:true};
+  const turn={runId,room:'gate',quest:'restored',cls,difficulty,done};
+  const before=s.embers(cls),reward=[8,12,16,20][difficulty];
+  if(difficulty===2){
+    fail='ec_ruins_v1';assert.throws(()=>s.save('ruins',turn),/quota/);fail=null;
+  }
+  s.save('ruins',turn);s.save('ruins',turn);
+  assert.equal(s.embers(cls),before+reward);
+  const report={last:{runId,cls,difficulty}};
+  s.finishRuins(report,true);s.finishRuins(report,true);
+  assert.equal(s.embers(cls),before+reward);
+  assert.equal(s.journey(cls).keys[3],difficulty>=2?1:0);
+  assert.equal(!!report.last.legendaryKey,difficulty===2);
+}
+assert.equal(s.beginRuins({cls,runId:'legendary',difficulty:3}),true);
+assert.equal(s.beginRuins({cls,runId:'legendary-again',difficulty:3}),false);
+assert.equal(s.journey(cls).keys[3],0);
+console.log('PASS keeper rewards, interrupted turn-in and independent Legendary key');

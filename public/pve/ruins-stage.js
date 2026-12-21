@@ -10,6 +10,7 @@ window.MoonStage = function (host,companion,makeModel) {
   terrain.width=terrain.height=220;
   const view=new T.Vector3();
   let current,skyline,detail,overpass,tree,exhibit,rope;
+  let questMarker;
   let farewell,root,flag,keeper,gift,water,foliage,oldPillars,oldOcc,hidden,leaves,clapper,portal,portalCore,portalRim,portalHalo,portalOrbits=[],portalSkulls=[],portalTier=0;
   const perimeter=[], crystals=[], actors=[];
   const owned=[], pools=new Map();
@@ -90,10 +91,10 @@ window.MoonStage = function (host,companion,makeModel) {
     scene.remove(root); root=null;
     for(const geo of owned.splice(0))geo.dispose();
     for(const o of occluders.splice(0))for(const mat of o.fadeMats||[])mat.dispose();
-    pillars.length=0; pools.clear(); farewell=flag=keeper=gift=water=clapper=portal=portalCore=portalRim=portalHalo=null;portalOrbits.length=portalSkulls.length=0;
+    pillars.length=0; pools.clear(); questMarker=farewell=flag=keeper=gift=water=clapper=portal=portalCore=portalRim=portalHalo=null;portalOrbits.length=portalSkulls.length=0;
   }
   function leave(){
-    uploadQueue.length=0;queued=new WeakSet();
+    uploadQueue.length=flashQueue.length=0;queued=new WeakMap();
     clear(); if(!hidden)return;
     pillars.push(...oldPillars);occluders.push(...oldOcc);
     for(const [obj,v] of hidden)obj.visible=v;
@@ -270,7 +271,7 @@ window.MoonStage = function (host,companion,makeModel) {
       const overhead=camera.position.y>=18;
       $('ruinsHUD').classList.toggle('overhead',overhead);
       if(overpass)overpass.visible=!overhead;
-      if(portal)portal.visible=camera.position.z>-current.radius;
+      if(portal)portal.visible=current.room!=='gate'||camera.position.z>-current.radius;
       if(tree)tree.visible=camera.position.z>-current.radius-2&&!overhead;
       if(water)water.visible=!overhead;
     }
@@ -393,6 +394,16 @@ window.MoonStage = function (host,companion,makeModel) {
     if(room==='gate'){
       keeper=host.makeRig('skeleton',false);root.add(keeper.root);keeper.root.position.set(3.2,0,-R+2);
       keeper.root.name='ruins-keeper';
+      if(current){
+        questMarker=Gp(root,3.2,3.2,-R+2);questMarker.name='keeper-quest';
+        const yellow=bright(0xffda32);
+        const offer=Gp(questMarker),ready=Gp(questMarker);
+        P(offer,'cyl',[.19,.075,.88,8],yellow,0,.16);
+        P(ready,'torus',[.31,.108,8,26,pi*1.42],yellow,0,.3,0,0,0,-pi*.5);
+        P(ready,'cyl',[.107,.08,.285,8],yellow,0,-.127);
+        P(questMarker,'ico',[.142,1],yellow,0,-.55);
+        questMarker.traverse(portalMesh);
+      }
       keeper.sockets.back.visible=keeper.sockets.offHand.visible=false;
       rope=P(root,'cyl',[.018,.018,1,6],gold);rope.name='ruins-halyard';
       if(end){
@@ -406,7 +417,7 @@ window.MoonStage = function (host,companion,makeModel) {
     if(room==='hall'||room==='tower'){
       const bell=Gp(root,0,room==='hall'?4:6,-R+1);
       P(bell,'cyl',[.8,1.5,2.2,12],jade);P(bell,'torus',[1.5,.18,6,16],gold,0,-1,0,pi/2);
-      clapper=P(bell,'oct',[.52],gold,0,-1.4,0);clapper.visible=!!(r.done.west&&r.done.east);addOccluder(bell);
+      clapper=P(bell,'oct',[.52],gold,0,-1.4,0);clapper.visible=!!r.done.tower;addOccluder(bell);
     }
     if(room==='well'){
       water=Gp(root);
@@ -564,44 +575,66 @@ window.MoonStage = function (host,companion,makeModel) {
       drop.scale.set(.055,.13,.055);drop.rotation.z=.6*Math.sin(a);
     }
   }
-  // The bundled Three.js renderer updates geometry before checking material
-  // visibility. Submit a bounded set of shared buffers in the normal render pass
-  // without drawing, casting shadows or attaching the actors to the scene.
-  let queued=new WeakSet();
-  const uploadQueue=[],uploads=[],noDraw=new T.MeshBasicMaterial({visible:false});
-  function enqueue(geometry){
-    if(queued.has(geometry))return;
-    queued.add(geometry);uploadQueue.push(geometry);
+  // Invisible materials upload buffers but skip WebGL vertex bindings. Use the
+  // actual materials outside both camera frusta, including shadow and hit passes.
+  // Only the proxies enter the scene. The combatants stay detached until spawn.
+  let queued=new WeakMap();
+  const uploadQueue=[],flashQueue=[],uploads=[];
+  function enqueue(geometry,material,shadow=false){
+    let seen=queued.get(geometry);
+    if(!seen)queued.set(geometry,seen=new Set());
+    if(seen.has(material))return;
+    seen.add(material);
+    const queue=material===host.M.flash?flashQueue:uploadQueue;
+    queue.push({geometry,material,shadow});
   }
   function queueGeometry(actor){
-    const collect=o=>{if(o.isMesh)enqueue(o.geometry);};
+    const collect=o=>{if(o.isMesh)enqueue(o.geometry,o.material,o.castShadow);};
     actor.root.traverse(collect);
     actor.bar?.g.traverse(collect);
-    // Shared telegraphs used by the pins, shields and safe glyphs.
+    for(const mesh of actor.meshes)enqueue(mesh.geometry,host.M.flash);
+    if(actor.rig.modelKey==='seraya')enqueue(host.geo('ico',.36,0),host.M.pink);
     if(actor.rig.modelKey==='pin'){
-      enqueue(host.geo('box',1,1,1));
-      for(const arc of [pi*1.55,pi])enqueue(host.geo('ring',.94,1,48,0,arc));
-      enqueue(host.geo('circle',1,48));
+      enqueue(host.geo('box',1,1,1),bright(violet));
+      for(const arc of [pi*1.55,pi])enqueue(host.geo('ring',.94,1,48,0,arc),bright(violet));
+      enqueue(host.geo('circle',1,48),bright(mint,.27));
     }
   }
   function uploadBatch(){
-    for(const mesh of uploads)root.remove(mesh);
-    uploads.length=0;
-    for(let i=0;i<6&&uploadQueue.length;i++){
-      const mesh=new T.Mesh(uploadQueue.shift(),noDraw);
-      mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;
-      root.add(mesh);uploads.push(mesh);
+    for(let i=0;i<6;i++){
+      const job=uploadQueue.shift()||flashQueue.shift();
+      if(!job){
+        for(const mesh of uploads.splice(i))root.remove(mesh);
+        return;
+      }
+      // The proxy skips frustum culling. Compute the real culling bounds here too.
+      if(!job.geometry.boundingSphere)job.geometry.computeBoundingSphere();
+      let mesh=uploads[i];
+      if(!mesh){
+        mesh=new T.Mesh(job.geometry,job.material);
+        mesh.frustumCulled=false;
+        mesh.position.y=-10000;
+        root.add(mesh);uploads.push(mesh);
+      }
+      mesh.geometry=job.geometry;mesh.material=job.material;mesh.castShadow=job.shadow;
     }
   }
   function draw(r){
     const p=host.player,now=r.time;
-    if(uploads.length||uploadQueue.length)uploadBatch();
+    if(uploads.length||uploadQueue.length||flashQueue.length)uploadBatch();
     for(const pool of pools.values())pool.used=0;
     for(const [i,o] of leaves.entries()){
       o.visible=host.quality!=='low';o.rotation.set(i,now+i,now);o.position.y=10-(now+i*1.6)%10;
       if(r.room==='hall'&&i<10){o.position.x=0;o.position.z=(now+i)%11;o.position.y=.35;}
     }
     if(keeper)keeperPose(now);
+    if(questMarker){
+      const ready=r.quest==='clapper'&&r.done.tower||r.quest==='priest'&&r.done.well;
+      questMarker.visible=r.quest==='offer'||r.quest==='restored'||!!ready;
+      questMarker.children[0].visible=!ready;questMarker.children[1].visible=!!ready;
+      questMarker.position.y=3.15+.105*Math.sin(now*3);
+      questMarker.quaternion.copy(camera.quaternion);
+    }
     if(water)water.position.y=-5*((host.game.boss?.phase||1)-1);
     if(clapper)clapper.rotation.z=Math.max(0,2.4-r.stats.songs*.8);
     mapBase(r);
@@ -613,6 +646,16 @@ window.MoonStage = function (host,companion,makeModel) {
     }
     if(r.entry)line({x:-6,z:r.line},{x:6,z:r.line},gold,.18);
     for(const door of r.doors){
+      if(door.to==='keeper'){
+        map.save();map.translate(door.x*k,door.z*k);map.rotate(pi-ctl.camYaw);
+        map.font='900 30px sans-serif';map.lineWidth=5;map.strokeStyle='#2a1b22';map.fillStyle='#ffda32';
+        const markText=questMarker.children[0].visible?'!':'?';
+        map.strokeText(markText,0,0);map.fillText(markText,0,0);map.restore();continue;
+      }
+      if(door.to==='gate'){
+        if(!portal){makePortal(r.radius);portal.name='ruins-return';portal.position.set(door.x,1.6,door.z);}
+        dot(door,'#74ffe0',1.65*k,true);ring(door,1.65,mint);continue;
+      }
       dot(door,'#ffe09a',1.65*k,true);ring(door,1.65,gold);
       mark('oct',[1],gold,door.x,door.z,1.5+Math.sin(now*3)*.2).scale.set(.26,.58,.26);
     }

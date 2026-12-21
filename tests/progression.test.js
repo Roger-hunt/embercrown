@@ -39,7 +39,7 @@ main(async()=>{
     const checkTiers=async(waves,expected,cls='knight')=>{
       await page.evaluate(([w,cls])=>{
         const db=GearStash.load(),journey=GearStash.journey(cls);
-        journey.waves=w;journey.keys=w.map(n=>Number(n===15));
+        journey.waves=w;journey.keys=[...w.map(n=>Number(n===15)),journey.keys[3]];
         (db.profiles[cls]??={}).journey=journey;
         localStorage.ec_gear_stash_v1=JSON.stringify(db);
       },[waves,cls]);
@@ -98,6 +98,9 @@ main(async()=>{
     await click('boon-0');await page.keyboard.press('Escape');await click('btnQuit');await click('btnRuins');await click('ruinsContinue');
     assert.equal((await gear()).worn.weapon.id,loot.id);
     await page.evaluate(()=>{const p=__arena.player,d=__arena.game.ruins.doors[0];p.x=d.x;p.z=d.z;});
+    await click('questAction');
+    await page.evaluate(()=>{__arena.player.z=0;});await frames(page,2);
+    await page.evaluate(()=>{const p=__arena.player,d=__arena.game.ruins.doors[0];p.x=d.x;p.z=d.z;});
     await page.waitForFunction(()=>__arena.game.ruins.room==='court');await cross();
     await page.evaluate(()=>{__arena.game.ruins.rescued=true;__arena.player.dead=true;});await click('ruinsRetry');
     assert.deepEqual(await page.evaluate(()=>{const r=__arena.game.ruins;return [r.difficulty,r.party[0].id,r.room];}),[1,before.partner,'court']);
@@ -105,7 +108,7 @@ main(async()=>{
     console.log('PASS two-way gear, independent saves, interrupted settlement recovery and retry');
     // Trigger real victory settlement, keeping the separate full boss flow in ruins.test.js.
     async function finish(){
-      await cross();await page.evaluate(()=>{__arena.game.ruins.room='well';});await win();
+      await cross();await require('./keeper-helper')(page);
       await click('ruinsBack');
       assert.match(await page.textContent('.report .ruins-intro'),/无名的守旗人/);
       assert.doesNotMatch(await page.textContent('.report .ruins-intro'),/伊温/);

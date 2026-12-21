@@ -16,7 +16,6 @@ window.MoonStory={
     courtClear:['卫队长：点名……已毕。谁来接替我们的守望？','Captain: Roll call… complete. Who will take our watch?'],
     hall:['泠纱：报晓钟的钟舌断了，我们四处找找。','Lingsha: The Dawn Bell’s clapper is broken. Let’s search the area.'],
     stalker:['红眼索命影锁定了你！','The red-eyed stalker has locked onto you!'],
-    half:['已寻回半截钟舌','Half of the clapper recovered'],
     whole:['泠纱：钟舌归位了。但是好像哪里不对……','Lingsha: The clapper is whole. Wait—something feels wrong…'],
     lessonSong:['泠纱：快躲！这些月纹能挡住挽歌！','Lingsha: Take cover! These moon glyphs can shield us from the elegy!'],
     song:['泠纱：快进发亮的月纹！','Lingsha: Into a lit glyph!'],
@@ -43,7 +42,8 @@ window.MoonStory={
       epithet:['眠月报晓钟','The Dawn Bell'],
       lore:['每天清晨，眠月王城的钟声都是白枝卫队解甲换岗的信号。王城陷落后，大祭司瑟芮娅截断报晓钟，唤醒了已战死的守军。她拒绝承认王城已陷落，执意让守军继续战斗，试图保住王城昔日的辉煌。','Each morning, Moonfall’s bell signaled the Whitebough Guard to stand down and change watch. When the city fell, High Priestess Seraya silenced the Dawn Bell and raised the fallen garrison. Refusing to accept the city’s fall, she forced them to keep fighting to preserve Moonfall’s former glory.'],
       clues:[
-        [['最后一班岗','The last watch'],['泠纱曾师从瑟芮娅。她希望你和她穿过两庭，找回断裂的钟舌，恢复眠月报晓钟，让老师以及被她召唤的守军安息。','Lingsha once studied under Seraya. She asks you to cross both courts with her, recover the broken clapper, and restore the Dawn Bell so her teacher and the raised guards can rest.']],
+        [['破碎的钟舌','The Broken Clapper'],['清场后向守旗人接取任务。西庭、东庭和无声咏者各有一片钟舌残片。通过钟楼传送门回到城门，交还三片残片。','Talk to the bannerman after clearing the gate. Recover one fragment from each court and one from the Silent Cantor. Take the belfry portal back to him.']],
+        [['最后一班岗','The Last Watch'],['接下守旗人的第二个请求，沿树心阶梯击败大祭司。穿过月井的传送门，回城门领取初晓披风。','Accept his second request, climb the Heartwood Steps and defeat the High Priestess. Return through the moonwell portal to claim the Dawn Cape.']],
         [['无名碑林','Nameless Grove'],['钟楼以南有一片碑林。','A grove of steles lies to the south of the belfry.']]
       ]
     },
@@ -57,7 +57,7 @@ window.MoonStory={
       ]
     },
     singer:{
-      title:['失声咏者','Voiceless Cantor'],
+      title:['无声咏者','Silent Cantor'],
       epithet:['无声钟楼司礼','Officiant of the Silent Belfry'],
       lore:['城破那夜，咏者想在火海中唱完安魂颂，烈焰却夺去了他的声音。如今，报晓钟的钟舌残片替代了他的喉咙，将送别亡魂的安魂颂唱成了夺命的挽歌。','On the night the city fell, the cantor tried to finish his hymn for the fallen amid the flames, but the fire stole his voice. Now a shard of the Dawn Bell’s clapper speaks in his stead, twisting the hymn of rest into a deadly elegy.'],
       clues:[

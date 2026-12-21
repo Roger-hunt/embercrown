@@ -113,8 +113,7 @@ main(async () => {
       } finally { Math.random=random; }
     });
     assert.deepEqual(drops,{dealt:Math.round(100*equipped.dmgMul),items:[9,8],potions:4,left:0,phase:'cleared',bag:4});
-    assert.equal(await page.evaluate(()=>__arena.game.state),'bossFall');
-    await page.waitForFunction(()=>__arena.game.state==='playing');
+    assert.equal(await page.evaluate(()=>__arena.game.state),'playing');
     await page.click('#btnBag');
     await page.keyboard.press('1');
     assert.equal(await page.evaluate(()=>__arena.game.state),'paused');

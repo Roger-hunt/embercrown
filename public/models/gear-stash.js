@@ -268,6 +268,7 @@ window.GearStash = (() => {
     // Before keys were consumable, a completed cycle was a permanent pass.
     // An explicit zero must survive future loads and further clears.
     j.keys??=j.waves.map((wave,i)=>Number(wave>=15||i<=j.legacyTier));
+    j.keys[3]??=0;
     return j;
   }
   function journey(cls){
@@ -281,8 +282,7 @@ window.GearStash = (() => {
     progress(account);
     put(KEY,db);
   }
-  // Legendary is an optional use of a Cycle III key.
-  const keyTier=difficulty=>Math.min(2,difficulty);
+  const keyTier=difficulty=>difficulty??0;
   function beginRuins(data){
     const db=load(),j=progress(profile(db,data.cls)),tier=keyTier(data.difficulty);
     if(!(j.keys[tier]>0))return false;
@@ -309,8 +309,17 @@ window.GearStash = (() => {
     return n;
   }
   function bossReward(difficulty=0){return 4+2*difficulty;}
+  const clapperReward=difficulty=>2*bossReward(difficulty);
   function save(mode,data,rewards,salvage=[]){
     const db=load();
+    if(mode==='ruins'&&data.quest==='restored'&&data.room==='gate'&&data.done?.west&&data.done.east&&data.done.tower){
+      const id=data.cls+':'+data.runId,claims=db.claims[id]??=[];
+      if(!claims.includes('clapper')&&!claims.includes('well')){
+        claims.push('clapper');
+        credit(profile(db,data.cls),clapperReward(data.difficulty));
+        return commit(db,mode,data);
+      }
+    }
     if(!rewards)return writeCheckpoint(mode,data);
     const {cls,gear,runId,room,wave}=data,account=profile(db,cls);
     const key=cls+':'+runId,receipt=db.claims[key];
@@ -360,7 +369,14 @@ window.GearStash = (() => {
       const key=cls+':'+report.runId,receipt=db.claims[key]||[];
       if(receipt.includes('well'))return;
       db.claims[key]=[...receipt,'well'];
-      report.embers=credit(profile(db,cls),2*bossReward(difficulty));
+      const account=profile(db,cls);
+      // Older saves that reached the well without a turn-in still get their currency once.
+      report.embers=clapperReward(difficulty);
+      if(!receipt.includes('clapper'))credit(account,report.embers);
+      if(difficulty===2){
+        progress(account).keys[3]++;
+        report.legendaryKey=true;
+      }
     }
     report.reward=RunGear.receive(stock,{slot:'cape',style:'dawn',rank:Math.min(9,7+difficulty),
       special:'stride',source:'ruins:well'},true);
@@ -372,5 +388,5 @@ window.GearStash = (() => {
     }
     commit(db,'collection',collection);
   }
-  return {load,checkpoint,clearCheckpoint,migrateStyles,canWear,wardrobe,saveStyle,outfit,embers,materials,dustPerEmber,dustValue,temper,migrate,journey,migrateJourney,keyTier,beginRuins,fresh,restore,equip,clean,undo,save,finishRuins};
+  return {load,checkpoint,clearCheckpoint,migrateStyles,canWear,wardrobe,saveStyle,outfit,embers,materials,dustPerEmber,dustValue,temper,migrate,journey,migrateJourney,clapperReward,keyTier,beginRuins,fresh,restore,equip,clean,undo,save,finishRuins};
 })();

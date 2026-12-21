@@ -470,3 +470,51 @@
   #bagPanel .loot-empty>.ic{width:32px;height:32px}
   #bagPanel #bagClose{width:29px;height:30px}
 }
+
+/* Input glyphs share a baseline across the HUD, bindings and modal actions. */
+#ui svg.pad-glyph{display:inline-block;vertical-align:middle;width:22px;height:22px;flex:none;fill:none;filter:drop-shadow(0 1px 1px #0008);pointer-events:none}
+#ui .hud-right button:has(>kbd){position:relative}
+#ui .hud-right kbd{position:absolute;bottom:-7px;left:-4px;color:#ffe3a5;background:#0b182a;border:1px solid #866e49;font:700 10px/14px var(--f-num);border-radius:4px;padding:0 3px;pointer-events:none}
+#ui .hud-right kbd:has(svg){border:none;background:none;padding:0;bottom:-9px;left:-7px}
+#ui .hud-right kbd svg,#ui .kit-btn kbd svg{width:18px;height:18px}
+#ui .kit-btn kbd:has(svg),#ui .slot .key:has(svg){top:-2px;left:-2px;line-height:0}
+#ui .pad-glyph path{vector-effect:none}
+#btnSkipWait kbd,#ruinsPanel.quest kbd{font:700 11px var(--f-body);border:1px solid currentColor;border-radius:4px;padding:1px 4px;margin-left:7px}
+#btnSkipWait kbd:has(svg),#ruinsPanel.quest kbd:has(svg){border:0;padding:0}
+#ruinsQuestTrack{position:absolute;top:45px;left:50%;transform:translateX(-50%);background:#07192dd9;color:#ffda87;padding:3px 10px;font:700 12px var(--f-body);border-radius:5px}
+#ruinsQuestTrack:empty{display:none}
+
+/* The watch ledger. Keep both actions reachable when the parchment scrolls. */
+#ui #ruinsPanel.quest:before{background:radial-gradient(ellipse at center,#07111c2b,#050e20be)}
+#ui #ruinsPanel.quest section{display:flex;align-items:stretch;width:min(470px,96%);max-height:98%;padding:5px;gap:0;overflow:hidden;border:2px solid #d3a05c;border-radius:13px;background:linear-gradient(115deg,#24384d,#0b1d31);box-shadow:0 12px 44px #000b,inset 0 0 0 2px #342517}
+#ui #ruinsPanel.quest small{flex:none;display:flex;align-items:center;gap:12px;padding:6px 12px 11px;font:700 16px var(--f-body);color:#ffe5aa;letter-spacing:.05em}
+#ruinsPanel.quest small i{font:bold 30px/36px Georgia,serif;color:#ffe150;text-align:center;width:38px;height:38px;border:1px solid #ffdb80;border-radius:50%;background:radial-gradient(#703431,#320e16);box-shadow:0 0 0 2px #7c5828,inset 0 0 0 3px #301421}
+#ruinsPanel.quest small span{margin-left:auto;font-size:13px;color:#93f7d3}
+#ruinsPanel.quest .quest-paper{overflow:auto;min-height:0;text-align:left;padding:23px 28px;color:#392214;line-height:1.55;scrollbar-width:thin;
+  border:1px solid #8d5326;border-radius:5px;box-shadow:inset 0 0 20px #8d471681,inset 0 0 0 4px #ffe4a144,inset 0 0 0 5px #87532066;
+  background:radial-gradient(ellipse at 45% 36%,#fff1cdcc,transparent 76%),repeating-linear-gradient(115deg,#9e5b1010 0 1px,transparent 1px 4px),linear-gradient(86deg,#dfb578,#f7dcaa 28%,#ecca8c)}
+#ui #ruinsPanel.quest h2{color:#562413;text-shadow:0 1px #fff1c3;font:800 26px/1.23 Georgia,'Songti SC',serif;letter-spacing:.04em}
+#ui #ruinsPanel.quest p{margin:9px 0 16px;color:#422b1e;font:500 16px/1.62 var(--f-body);text-wrap:pretty}
+.quest-objectives,.quest-loot{border-top:1px solid #76481d6b;display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;padding-top:10px;font-size:14px}
+.quest-objectives b,.quest-loot b{color:#793219;font-size:16px}
+.quest-objectives strong{margin-left:auto}
+.quest-objectives span{flex:auto}
+.quest-loot{margin-top:14px}
+.quest-loot span{display:flex;align-items:center;gap:6px;font-weight:800}
+.quest-loot i{display:grid;place-items:center;width:34px;height:34px;color:#ffc74d;background:linear-gradient(#452d45,#161f38);border:2px solid #8c6337;border-radius:6px;box-shadow:0 1px #fff1c8}
+.quest-loot svg.ic{width:25px;height:25px;fill:currentColor}
+#ui #ruinsPanel.quest footer{display:flex;gap:12px;padding:13px 12px 9px;flex:none}
+#ui #ruinsPanel.quest footer button{flex:1 1 0;width:auto;padding:7px 6px;min-height:42px;border:1px solid #b2986c;color:#f8e1ae;background:#14253a;border-radius:5px}
+#ui #ruinsPanel.quest footer .primary{background:linear-gradient(#a43b28,#6a191d);border-color:#f6c76a;color:#fff2ba;box-shadow:inset 0 1px #ff9a69,0 2px #300f12}
+#ui #ruinsPanel.quest footer button:is(:hover,:focus-visible,.gp-focus){filter:brightness(1.18);outline:2px solid #ffdb74;outline-offset:2px}
+@media(max-height:520px){
+  #ui #ruinsPanel.quest section{width:min(590px,96%)}
+  #ui #ruinsPanel.quest small{padding:2px 10px 7px;font-size:14px}
+  #ui #ruinsPanel.quest small i{width:26px;height:26px;font-size:21px;line-height:24px}
+  #ui #ruinsPanel.quest .quest-paper{padding:12px 18px}
+  #ui #ruinsPanel.quest h2{font-size:20px}
+  #ui #ruinsPanel.quest p{font-size:14px;line-height:1.44;margin:5px 0 8px}
+  .quest-objectives,.quest-loot{margin-top:6px;padding-top:5px;gap:4px 9px}
+  .quest-objectives strong{margin:0}
+  #ui #ruinsPanel.quest footer{padding:8px 7px 4px}
+}

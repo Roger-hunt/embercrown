@@ -1,5 +1,5 @@
 'use strict';
-// Real WebGL, including the first draw. Count uploads instead of asserting wall
+// Real WebGL, including the first draw. Count uploads and vertex bindings instead of asserting wall
 // times, which vary drastically between SwiftShader and hardware rendering.
 const assert=require('node:assert/strict');
 const {main,startServer,launch,openGame,PASS}=require('./lib');
@@ -21,31 +21,40 @@ main(async()=>{
         .replace('window.__arenaCtl = ctl;',`
           window.__arenaCtl=ctl;
           const gl=renderer.getContext(),upload=gl.bufferData.bind(gl);
-          let uploads=0;
+          const vao=gl.createVertexArray?gl:gl.getExtension('OES_vertex_array_object');
+          const key=vao===gl?'createVertexArray':'createVertexArrayOES',create=vao[key].bind(vao);
+          let uploads=0,bindings=0;
+          vao[key]=()=>{bindings++;return create();};
           gl.bufferData=(...args)=>{uploads++;return upload(...args);};
           window.readyVoice=id=>!!voiceBuf[MoonStory.voice(id)];
           window.runFrame=async()=>{
             await new Promise(requestAnimationFrame);
-            uploads=0;
+            uploads=bindings=0;
             game.time+=.02;
             updateEnemies(.02);ruins.tick(.02);updateHUD();updateCamera(.02);updateSayBubbles(.02);
             renderer.render(scene,camera);
             if(!renderer.info.render.triangles||gl.getError())throw Error('WebGL draw failed');
-            return uploads;
+            return {uploads,bindings};
           };
         `)
     });
     let requests=0;
     await page.route(url=>url.pathname.endsWith('/voice/en/well.mp3'),async route=>{requests++;await delayed;await route.continue();});
-    await page.fill('#inPass',PASS);await page.click('#btnGate');await page.click('#ruinsStart');
-    const uploads=await page.evaluate(async()=>{
-      window.manual=true;
+    await page.fill('#inPass',PASS);await page.click('#btnGate');
+    await page.waitForSelector('#ruinsStart');
+    await page.evaluate(()=>{window.manual=true;});
+    await page.click('#ruinsStart');
+    const draws=await page.evaluate(async()=>{
       __renderer.setSize(300,140,false);
       const {player:p,game:g,hurtEnemy}=__arena,r=g.ruins;
       p.hp=p.maxHp=5000;
-      r.entry=false;r.doors=[{to:'well',x:p.x,z:p.z}];
+      // Start cold, without earlier rooms having drawn the summons.
+      r.done.gate=true;r.gateAdds=null;r.entry=false;r.doors=[{to:'well',x:p.x,z:p.z}];
       await runFrame();
-      for(let i=0;i<24;i++)await runFrame();
+      for(let i=0;i<32;i++){
+        const {bindings}=await runFrame();
+        if(bindings>10)throw Error('Unbounded warmup: '+bindings+' vertex arrays');
+      }
       const queen=r.wellAdds.seraya[0];
       if(!queen||queen.root.parent||g.enemies.length)throw Error('Boss must wait offstage');
       p.z=7;
@@ -57,10 +66,10 @@ main(async()=>{
       boss.age=7.99;const pin=await runFrame();
       if(r.drain?.dur!==10)throw Error('Missing first pin');
       await runFrame();await runFrame();
-      hurtEnemy(boss,1e7);await runFrame();boss.transition=0;
+      hurtEnemy(boss,1e7);const shift=await runFrame();boss.transition=0;
       const twins=await runFrame();
       if(r.drain?.dur!==14)throw Error('Missing twin pins');
-      return {well,pin,twins};
+      return {well,pin,shift,twins,after:await runFrame()};
     });
     release();
     await page.waitForFunction(()=>readyVoice('well'));
@@ -68,7 +77,10 @@ main(async()=>{
     assert.equal(await page.evaluate(()=>played.includes(MoonStory.voice('well'))),false,'late line cannot interrupt twins');
     assert.deepEqual(errors,[]);
     // Small shared UI / FX primitives can still appear, never a full rig.
-    for(const [event,n] of Object.entries(uploads))assert.ok(n<=18,event+' uploaded '+n+' buffers');
-    console.log('PASS deferred audio, speech placement and WebGL upload counts',uploads);
+    for(const [event,{uploads,bindings}] of Object.entries(draws)){
+      assert.ok(uploads<=18,event+' uploaded '+uploads+' buffers');
+      assert.ok(bindings<=3,event+' created '+bindings+' vertex arrays');
+    }
+    console.log('PASS deferred audio, speech placement and WebGL draw setup',draws);
   }finally{release();await browser.close();await server.stop();}
 });

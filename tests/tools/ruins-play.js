@@ -17,6 +17,7 @@ main(async()=>{
         for(let i=0;i<36000;i++){
           if(g.state==='upgrade')document.getElementById('boon-0').click();
           if(g.state==='ruinsChoice')document.getElementById('ruinsSkip').click();
+          for(let step=0;step<2&&g.state==='ruinsQuest';step++)document.getElementById('questAction').click();
           if(g.state!=='playing')break;
           let goal;
           if(r.entry)goal={x:0,z:0};
@@ -32,7 +33,8 @@ main(async()=>{
             if(r.flower?.target===p)goal=r.flower.goal;
             const pool=r.pools.find(o=>distance(o)<o.r+.3);
             if(pool)goal={x:0,z:-2};
-          }else goal=r.doors.find(d=>d.to!== 'grove'&&(d.to!=='lesson'||!r.done.lesson));
+          }else if(r.blocked)goal={x:0,z:0};
+          else goal=r.doors.find(d=>d.to!== 'grove'&&(d.to!=='lesson'||!r.done.lesson));
           if(goal&&distance(goal)>.65){
             __arenaCtl.yaw=Math.atan2(goal.x-p.x,goal.z-p.z);keys.KeyW=true;
           }else keys.KeyW=false;

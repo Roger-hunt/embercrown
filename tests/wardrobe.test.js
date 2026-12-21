@@ -30,7 +30,7 @@ main(async()=>{
       GearStash.save('solo',{gear,cls,runId:'test',cycle:0,wave:5},[item]);
       GearStash.clean(cls,[item]);
       GearStash.save('solo',{gear,cls,runId:'epic',cycle:2,wave:15},[]);
-      localStorage.ec_ruins_collection_v1=JSON.stringify({v:1,best:{},records:[{},{},{knight:150}]});
+      GearStash.finishRuins({v:1,best:{},records:[{},{},{knight:150}],last:{cls,runId:'epic-clear',difficulty:2,stats:{},time:150}},true);
     });
     await click('styleButton');await wear('frost');
     assert.ok(await page.isEnabled('#styleSave'));await click('styleSave');
@@ -43,14 +43,14 @@ main(async()=>{
     assert.deepEqual(await page.evaluate(()=>[__arena.game.ruins.difficulty,__arena.player.rig.outfit.weapon]),[3,'frost']);
     await page.evaluate(()=>{__arena.player.z=2;});
     await page.waitForFunction(()=>__arena.game.ruins.combat);
-    await page.evaluate(()=>{const r=__arena.game.ruins;r.room='well';r.victory=true;});
+    await require('./keeper-helper')(page);
     await page.waitForSelector('#ruinsPanel.film');await click('ruinsBack');
     await page.waitForSelector('#ruinsPanel.report');
     assert.match(await page.textContent('.eclipse-reward'),/首通解锁/);
     assert.equal((await profile()).eclipse,true);
     assert.equal(await page.evaluate(()=>!!GearStash.wardrobe('mage').eclipse),false);
     const bank=()=>page.evaluate(()=>{const {classes,claims}=GearStash.load();return {classes,claims,embers:GearStash.embers('knight')};});
-    const before=await bank();assert.equal(before.embers,28);
+    const before=await bank();assert.equal(before.embers,44);
     await click('ruinsStyle');await click('styleSave');
     const full=await model();
     assert.deepEqual(Object.values(full),Array(5).fill('eclipse'));

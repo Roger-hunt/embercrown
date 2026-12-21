@@ -6,7 +6,7 @@ const {startServer,launch,openGame,main,reloadToMenu}=require('./lib');
 async function firstJourney(browser,url){
   const {page,ctx,errors}=await openGame(browser,url,{
     context:{locale:'zh-CN',viewport:{width:1280,height:640}},
-    documentTransform:html=>html.replace('window.__arenaCtl = ctl;', 'window.tickWave=updateWave;window.loseArena=killPlayer;window.__arenaCtl = ctl;')
+    documentTransform:html=>html.replace('window.__arenaCtl = ctl;', 'window.tickWave=updateWave;window.tickCorpses=updateCorpses;window.loseArena=killPlayer;window.__arenaCtl = ctl;')
       .replace('function geo(kind, ...a) {',`function geo(kind, ...a) {
         if(kind==='ico'&&a[0]===.19&&a[1]===0)window.skulls++;
         if(window.breakPortal&&kind==='circle'&&a[0]===1.15)throw Error('preview interrupted');
@@ -23,13 +23,16 @@ async function firstJourney(browser,url){
           a.hurtEnemy(a.spawnEnemy(boss.type||boss,4,3),1e7);
         }
         g.phase='fight';g.spawnQ.length=0;tickWave(0);
-        if(!document.getElementById('ruinsPanel').hidden||!document.getElementById('cycleFinish').hidden)
+        if(!document.getElementById('ruinsPanel').hidden||(!document.getElementById('cycleFinish').hidden&&wave<15))
           throw Error('Unexpected panel on wave '+wave);
         if(wave%5===0){
-          if(g.state!=='bossFall'||!g.corpses.some(c=>c.e.boss))throw Error('Missing boss fall');
-          document.getElementById('btnSkipWait').click();
-          if(g.wave!==wave)throw Error('Skipped a boss death');
-          while(g.state==='bossFall')await new Promise(requestAnimationFrame);
+          const corpse=g.corpses.at(-1);
+          if(g.state!==(wave===15?'cycleClear':'playing')||!corpse?.e.boss)throw Error('Boss death interrupted play');
+          const root=corpse.e.root,scale=root.scale.clone();
+          tickCorpses(1.5);
+          if(root.rotation.x>-1||!root.parent||!root.scale.equals(scale))throw Error('Expected a full-size fallen boss');
+          tickCorpses(1.1);
+          if(root.parent)throw Error('Corpse not removed');
         }
         if(wave<15)document.getElementById('btnSkipWait').click();
       }
@@ -61,7 +64,7 @@ async function firstJourney(browser,url){
     await reloadToMenu(page);await click('btnRuins');
     assert.match(await page.locator('#ruinsDifficulty').innerText(),/一周目清完 15 波/);
     assert.ok(await page.locator('#ruinsContinue').isVisible());
-    assert.deepEqual(await page.evaluate(()=>GearStash.journey('knight').keys),[0,0,0]);
+    assert.deepEqual(await page.evaluate(()=>GearStash.journey('knight').keys),[0,0,0,0]);
     await click('ruinsContinue');
     const wipe=async()=>{
       await page.evaluate(()=>{__arena.game.ruins.rescued=true;__arena.player.dead=true;});
@@ -190,11 +193,12 @@ main(async()=>{
       // The full encounter and its mechanics are exercised in ruins.test.js.
       await page.evaluate(()=>{__arena.player.z=2;});
       await page.waitForFunction(()=>__arena.game.ruins.combat);
-      await page.evaluate(()=>{const r=__arena.game.ruins;r.room='well';r.victory=true;});
+      await require('./keeper-helper')(page);
       await page.waitForSelector('#ruinsPanel.film');await click('ruinsBack');
       await page.waitForSelector('#ruinsPanel.report');
       assert.equal(await page.locator('#ruinsNext').innerText(),['进入二周目','进入三周目','进入无尽竞技场'][i]);
       assert.equal((await route())[0],i+1);
+      assert.equal(await page.evaluate(()=>GearStash.journey('knight').keys[3]),i===2?1:0);
       console.log('PASS cycle',i+1,'resume, boss settlement and next dungeon');
     }
     assert.deepEqual(await route(),[3,true,true,true,true]);

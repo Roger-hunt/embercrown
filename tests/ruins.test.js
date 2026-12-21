@@ -133,8 +133,14 @@ main(async()=>{
       return a.modelKey==='guard'&&!a.drawBow&&!a.sockets.back&&a.sockets.mainHand.parent===a.handR&&
         a.handR!==b.handR&&a.sockets.mainHand.children[0].children[0].geometry===b.sockets.mainHand.children[0].children[0].geometry;
     }));
-    await wipe();
-    assert.equal(await page.evaluate(()=>a.game.enemies.length),5);
+    await frames(page,5);
+    assert.ok(await page.evaluate(()=>{
+      const ready=Object.values(state().gateAdds).flat();
+      if(ready.length!==5||ready.some(e=>e.root.parent||e.bar.g.parent))return false;
+      a.game.enemies.slice().forEach(slay);
+      tickDungeon(.01);
+      return a.game.enemies.length===5&&ready.every(e=>a.game.enemies.includes(e));
+    }),'Gate shout activates the five prepared enemies together');
     await speech('pin');
     assert.ok(await page.evaluate(()=>{
       const rig=kind=>a.game.enemies.find(e=>e.kind===kind).rig;
@@ -154,7 +160,12 @@ main(async()=>{
     await act(()=>{state().drain.left=0;slay(a.game.enemies.find(e=>e.pin));if(!state().bones.length)throw Error('missing bones');state().bones[0].left=0;slay(a.game.enemies.find(e=>e.kind==='pin'));});
     assert.deepEqual(await page.evaluate(()=>[state().bones.length,a.game.enemies.length]),[0,3]);
     assert.equal(await page.evaluate(()=>state().drain),null);
-    await wipe();await exit('court');await check('court');
+    await wipe();await exit('keeper');
+    assert.ok(await page.isVisible('#ruinsPanel.quest'));
+    assert.match(await page.textContent('.quest-objectives'),/0 \/ 3/);
+    await page.keyboard.press('Escape');
+    await act(()=>move({x:0,z:0}));await exit('keeper');await page.keyboard.press('Enter');
+    await exit('court');await check('court');
     assert.equal(await page.locator('.say-bub,#feed .fd.boss').count(),0);
     await enter();await speech('court','captain');
     assert.ok(await page.evaluate(()=>{
@@ -175,7 +186,8 @@ main(async()=>{
     await act(()=>slay(a.game.enemies.find(e=>e.kind==='pin')));
     await act(()=>{a.game.boss.stagger=0;});assert.equal(await page.evaluate(()=>a.game.boss.threshold),2);
     await wipe();
-    assert.equal(await page.evaluate(()=>a.game.state),'bossFall');
+    assert.equal(await page.evaluate(()=>a.game.state),'playing');
+    assert.ok(await page.evaluate(()=>a.game.corpses.some(c=>c.e.kind==='captain')));
     assert.equal(await dialogue(),'assets/voice/en/courtClear.mp3');
     assert.match(await page.textContent('#ruinsCue'),/点名|Roll call/);
     assert.ok(await page.isHidden('#upgrade'));
@@ -202,6 +214,7 @@ main(async()=>{
       }));
       await wipe();
       assert.ok(await page.evaluate(()=>state().doors[0].z>0),'Return bridge is on the entry side');
+      assert.match(await page.textContent('#ruinsQuestTrack'),wing==='east'?/1 \/ 3/:/2 \/ 3/);
       await exit('hall');
       assert.equal(await page.evaluate(()=>Math.sign(a.player.x)),wing==='west'?-1:1);
     }
@@ -234,6 +247,13 @@ main(async()=>{
     await act(()=>{a.game.boss.age=8;});
     await act(()=>{move(state().song.safe[0]);state().song.left=0;});await wipe();await page.click('#boon-1');
     assert.equal(await embers(),8);
+    assert.match(await page.textContent('#ruinsQuestTrack'),/3 \/ 3/);
+    await exit('gate');await exit('keeper');
+    await page.click('#questAction');assert.equal(await embers(),16);
+    await resume();await setup();await exit('keeper');
+    assert.match(await page.textContent('.quest-loot'),/初晓披风|Dawn Cape/);
+    await page.click('#questAction');assert.equal(await embers(),16);
+    await act(()=>move({x:0,z:0}));
     await exit('stairs');await enter();await wipe();await act(()=>{state().elapsed=5;});await wipe();await exit('well');await check('well');
     assert.ok(await page.evaluate(()=>__lastScene.getObjectByName('ruins-overpass').visible));
     await page.keyboard.press('Digit4');
@@ -304,7 +324,12 @@ main(async()=>{
     }
     await act(()=>{a.game.boss.age=5;});await act(()=>{state().song.left=0;move(state().song.safe[0]);});
     await act(()=>{for(const n of state().party)n.dead=true;a.player.dead=true;slay(a.game.boss);});
-    await page.waitForSelector('#ruinsBack');
+    assert.deepEqual(await page.evaluate(()=>[a.game.state,state().done.well,state().doors[0].to,!!__lastScene.getObjectByName('ruins-return')]),['playing',true,'gate',true]);
+    assert.ok(await page.isHidden('#ruinsPanel'));
+    assert.ok(await page.evaluate(()=>!GearStash.fresh('mage').bag.some(item=>item.source==='ruins:well')));
+    await resume();await setup();await exit('gate');await exit('keeper');
+    assert.ok(await page.isVisible('#questAction'));
+    await page.click('#questAction');await page.waitForSelector('#ruinsPanel.film');
     assert.equal(await dialogue(),'assets/voice/en/farewell.mp3');
     await page.waitForFunction(()=>__lastScene.getObjectByName('ruins-keeper')?.getObjectByName('foreR').rotation.z>1);
     assert.equal(await dialogue(),'assets/voice/en/named.mp3');

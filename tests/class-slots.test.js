@@ -65,7 +65,7 @@ main(async()=>{
     expected[0][1]=null;
     assert.deepEqual(await ids(),expected);
     // The old wave-15 record also carried one legacy Heroic pass.
-    for(const cls of classes)assert.deepEqual(await page.evaluate(id=>GearStash.journey(id).keys,cls),cls==='knight'?[0,1,0]:[0,0,0]);
+    for(const cls of classes)assert.deepEqual(await page.evaluate(id=>GearStash.journey(id).keys,cls),cls==='knight'?[0,1,0,0]:[0,0,0,0]);
     assert.deepEqual(errors,[]);
     console.log('PASS six independent saves, reload, interrupted write, wave labels, defeat and final wipe');
   }finally{await browser.close();await server.stop();}

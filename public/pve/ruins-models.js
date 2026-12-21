@@ -6,7 +6,10 @@ window.MoonModels=function(host){
     gold=0xffbf59, silver=0xd2edff, plum=0x692b63, jade=0x117878, wine=0xae2849;
   const mint=new T.MeshBasicMaterial({color:0x63ffed}), lilac=new T.MeshBasicMaterial({color:0xf59aff});
   const crimson=new T.MeshBasicMaterial({color:0xff304d});
-  const create=HeroGear.factory({P,Gp,bake,toon,M,buildVariant});
+  // Guards have fixed armor. Batch its toon surfaces into the moving joint
+  // once per template. Weapons, cloaks, glow materials and joints stay separate.
+  const fixed=new WeakSet();
+  const create=HeroGear.factory({P,Gp,bake:group=>bake(group,{fixed}),toon,M,buildVariant});
 
   // Lingsha keeps the mage's combat role, but never reads or modifies the player's outfit.
   const white=0xffffff, pearl=0xe9eff8, fold=0xd5deed;
@@ -68,7 +71,7 @@ window.MoonModels=function(host){
       form(root,night,[[0,.72],[.18,.72],[.26,.58],[.38,.52],[.47,.33]],8);
       for(const y of [.17,.36])P(root,'cyl',[.75-y*.53,.79-y*.53,.052,8],gold,0,y);
       for(let i=0;i<4;i++){
-        const fin=Gp(root);fin.rotation.y=i*pi/2+pi/4;
+        const fin=Gp(root);fixed.add(fin);fin.rotation.y=i*pi/2+pi/4;
         sweep(fin,steel,[[.34,.22,0,.16],[.57,.61,0,.14],[.62,1.13,0,.082],[.51,1.63,0,.004]]);
         gem(fin,lilac,.6,.85,.099,.067);
       }
@@ -188,6 +191,10 @@ window.MoonModels=function(host){
           for(let i=0;i<4;i++)sweep(flag,i===0?gold:wine,[[0,1.306-i*.144,0,.082,.026],[.47,1.25-i*.144,-.055,.084,.027],[.98-i%2*.24,1.32-i*.18,-.17,.006,.013]]);
           moon(flag,.35,1.06,.001,.142,bone);
         }
+      }
+      if(kind==='guard'||shield){
+        for(const name of ['belt','chest','mantle','headwear','shoulderL','shoulderR','bracerL','bracerR','bootL','bootR'])
+          g.sockets[name].traverse(o=>{if(o.isGroup)fixed.add(o);});
       }
       return g;
     }

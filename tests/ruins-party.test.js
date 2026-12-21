@@ -45,7 +45,8 @@ main(async()=>{
     const result=await page.evaluate(()=>{
       const {game:g,player:p}=__arena,r=g.ruins,[tank,priest]=r.party;
       p.z=7;advance();r.victory=true;advance();
-      p.z=r.doors[0].z;advance();p.z=7;advance();
+      p.x=r.doors[0].x;p.z=r.doors[0].z;advance();document.getElementById('questAction').click();
+      p.x=0;p.z=0;advance();p.z=r.doors[0].z;advance();p.z=7;advance();
       const b=g.boss,swings=[];
       let prev,blocked=false;
       // Maintain ranged damage and order a switch during the banner phase.

@@ -25,6 +25,16 @@ main(async()=>{
     assert(await page.isVisible('#upgrade'));await button(1,false);
     await press(2);
     assert.deepEqual(await page.evaluate(()=>[__arena.game.wave,__arena.player.boons.length]),[1,1]);
+    await press(12);
+    assert.ok(await page.isVisible('#charPanel .hint svg[data-pad="12"]'));
+    assert.equal(await page.locator('#skills .key svg').count(),6);
+    await page.keyboard.press('KeyC');await page.keyboard.press('KeyC');
+    assert.match(await page.innerText('#charPanel .hint'),/C/);
+    await page.evaluate(()=>window.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'})));
+    assert.ok(await page.isHidden('#charPanel .hint'));
+    assert.equal(await page.locator('#skills .key:visible').count(),0);
+    await press(12);assert.ok(await page.isHidden('#charPanel'));
+    await page.keyboard.press('KeyC');await page.keyboard.press('KeyC');
     await page.evaluate(()=>{
       __arena.game.phaseT=500;
       RunGear.store(__arena.player.gear,{slot:'weapon',style:'base',rank:3});

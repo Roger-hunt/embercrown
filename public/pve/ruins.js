@@ -19,6 +19,8 @@ window.MoonRuins = function (h) {
   const RETRIES=3;
   const keyName=i=>tierName(GearStash.keyTier(i))+t('钥匙',' key');
   const keyCount=(j,i)=>j.keys[GearStash.keyTier(i)];
+  const keySource=i=>i===3?t('通关史诗副本获得传说钥匙','Clear Epic for a Legendary key'):
+    t(cycleName(i)+'清完 15 波获得'+keyName(i),'Clear '+cycleName(i)+' · 15 waves for a '+keyName(i));
   const retryText=n=>t('剩余重试 '+n+' 次',n+' retries left');
   let difficulty=0;
   const selectedCycles={};
@@ -173,7 +175,7 @@ window.MoonRuins = function (h) {
     if(!r||r.combat||r.finished||r.song||!p||p.dead)return;
     const {cls,seed,room,done,time,stats,pending,dawn,puzzle}=r;
     const {hp,res,cds,cdMax,gear,calm}=p;
-    const data={v:1,runId:r.runId,difficulty:r.difficulty,retries:r.retries,cls,seed,room,done,time,stats,pending,dawn,puzzle,hp,res,cds,cdMax,gear,calm,
+    const data={v:1,quest:r.quest,clearTime:r.clearTime,runId:r.runId,difficulty:r.difficulty,retries:r.retries,cls,seed,room,done,time,stats,pending,dawn,puzzle,hp,res,cds,cdMax,gear,calm,
       boons:p.boons.flatMap(b=>Array(b.count).fill(BOONS.indexOf(b.boon))),
       partner:r.party[0].id,party:r.party.map(({hp,res,healCD,wardCD,tauntCD,lightCD})=>({hp,res,healCD,wardCD,tauntCD,lightCD}))};
     checkpoint=JSON.stringify(data);
@@ -181,11 +183,11 @@ window.MoonRuins = function (h) {
       if(firstEntry)return GearStash.beginRuins(data);
       const payout=GearStash.save('ruins',data,r.rewards);r.rewards=null;return payout;
     }
-    catch{storageWarning=true;h.showErr(t('无法写入本地存档','Local save unavailable'));}
+    catch{storageWarning=true;h.showErr(t('无法写入本地存档','Local save unavailable'));return false;}
   }
   function add(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;}
   function dialog(title,desc){
-    card.replaceChildren();show('ruinsPanel',true);panel.classList.remove('film','roster','report','journal');card.scrollTop=0;
+    card.replaceChildren();show('ruinsPanel',true);panel.classList.remove('film','roster','report','journal','quest');card.scrollTop=0;
     add(card,'small','☽   ·   P V E   /   '+t('眠月遗迹','MOONFALL RUINS')).className='ruins-eyebrow';
     add(card,'h2',title).id='ruinsTitle';$('ruinsTitle').classList.add('ruins-title');
     add(card,'p',desc).className='ruins-intro';
@@ -207,8 +209,9 @@ window.MoonRuins = function (h) {
       const best=c.records[i]?.[selection];
       const status=btn.disabled?t('未解锁','Locked'):best?t('最快 ','Best ')+clock(best):t('已解锁','Open');
       add(btn,'span',status);
-      const goal=i===3?t('通关史诗副本','Beat Epic Moonfall'):cycleName(i)+t(' · 清完 15 波获得钥匙',' · Clear 15 waves for the key');
+      const goal=keySource(i);
       add(btn,'em',btn.disabled?goal:keyName(i)+' ×'+keyCount(j,i));
+      if(i===2)add(btn,'em',t('通关 · 传说钥匙 ×1','Clear · Legendary key ×1'));
       if(i===3)add(btn,'em',best?t('✓ 蚀月守誓已收藏','✓ Eclipse Oath collected'):t('职业首通 · 蚀月守誓全套幻化','First class clear · Eclipse Oath outfit')).className='eclipse-reward';
       if(i)add(btn,'em',t('敌人生命 ','Enemy HP ')+Math.round(hp*100)+'%  ·  '+t('攻击 ','Attack ')+Math.round(damage*100)+'%  ·  '+t('基础掉落 +','Base loot +')+i);
     });
@@ -247,7 +250,7 @@ window.MoonRuins = function (h) {
     if(resume){
       if(old.room==='well'||old.room==='stairs')warmWell();
       if(old.pending)warm(old.room==='court'?'courtClear':'towerClear');
-      else if(old.room==='hall')warm('hall','whole');
+      else if(old.room==='hall')warm('hall');
       else if(intros.includes(old.room))warm(old.room);
     }
     if(c.last)warm('farewell',c.last.named?'named':'unnamed');
@@ -275,8 +278,7 @@ window.MoonRuins = function (h) {
     const picker=button('ruinsDifficulty',t('难度 · ','Difficulty · ')+tierName(difficulty)+'  ›',chooseTier);
     picker.classList.add('ruins-difficulty');
     const count=keyCount(j,difficulty),unlocked=j.open(difficulty);
-    const cycle=cycleName(GearStash.keyTier(difficulty));
-    const need=t(cycle+'清完 15 波获得'+keyName(difficulty),'Clear '+cycle+' · 15 waves for a '+keyName(difficulty));
+    const need=keySource(difficulty);
     add(picker,'span',unlocked&&count?keyName(difficulty)+' ×'+count+t(' · 可重试 3 次',' · 3 retries'):need);
     if(difficulty===3)add(picker,'span',c.records[3]?.[selection]?t('✓ 蚀月守誓','✓ Eclipse Oath'):t('首通 · 蚀月守誓','First clear · Eclipse Oath')).className='eclipse-reward';
     if(resume)button('ruinsContinue',t('继续 · ','Continue · ')+name(old.room)+' · '+tierName(old.difficulty)+' · '+retryText(old.retries??RETRIES),()=>start(old),card,true).classList.add('ruins-continue');
@@ -333,6 +335,9 @@ window.MoonRuins = function (h) {
     const run=data||{cls:selection,dawn,difficulty,runId:RunGear.newId(),seed:crypto.getRandomValues(new Uint32Array(1))[0],room:'gate',time:0,boons:[],done:{},puzzle:0,
       stats:{player:0,npc:0,songs:0,pins:0,rescues:0,fights:[]}};
     run.difficulty??=0;
+    // Checkpoints predating the keeper have already left the gate.
+    if(!['offer','clapper','restored','priest'].includes(run.quest))
+      run.quest=run.room==='gate'?'offer':'clapper';
     run.retries??=RETRIES;
     const savedParty=run.party;
     h.mount(run);r=run;p=h.player;r.collide=collide;r.taunt=taunt;
@@ -387,10 +392,80 @@ window.MoonRuins = function (h) {
     const [name,quote]=match?[match[1],match[2]]:['',line(id)];
     h.characterYell(speaker,name,quote,voice(voiceId),!kind,Math.max(4.8,voiceSeconds[voiceId]||0));
   }
+  const fragments=['west','east','tower'];
+  const fragmentCount=()=>fragments.filter(id=>r.done[id]).length;
+  const fragmentText=()=>t('钟舌残片 ','Clapper fragments ')+fragmentCount()+' / 3';
+  function keeperQuest(){
+    r.blocked=true;
+    g.state='ruinsQuest';h.toggleChar(false);h.clearInputs();h.stopDialogue();h.clearSpeech();
+    const first=r.quest==='offer'||r.quest==='clapper',turnIn=r.quest==='clapper'||r.quest==='priest';
+    const amount=GearStash.clapperReward(r.difficulty);
+    const title=first?t('破碎的钟舌','The Broken Clapper'):t('最后一班岗','The Last Watch');
+    const text=first?turnIn?
+      t('三片都在。你听，断口合上的声音……我已经忘了，钟声原来这样清亮。','All three. Listen as the edges meet… I had forgotten how clear the bell could sound.'):
+      t('我奉命守到晨钟响起。可钟舌碎了，两片落在东西两庭，最后一片还挂在无声咏者胸前。替我把它们带回来，好吗？','My orders were to stand watch until the Dawn Bell rang. Its clapper shattered. A piece fell in each court. The Silent Cantor wears the last over his heart. Will you bring them back?'):
+      turnIn?t('晨钟响了。我的手终于能松开这根绳了。披上这件披风吧，替我去看看城外的天亮。','The bell has rung. At last I can let go of this rope. Take my cape and see the sunrise beyond these walls for me.'):
+      t('钟舌已经修好，大祭司瑟芮娅却仍在月井召回死者。沿树心阶梯上去，终止她的仪式。回来时，我会亲手降下这面旗。','The bell is mended, but High Priestess Seraya still calls back the dead. Ascend the Heartwood Steps and end her ritual. When you return, I will lower this flag.');
+    dialog(title,text);panel.classList.add('quest');
+    const head=card.querySelector('small');
+    head.textContent=(r.done.grove?t('守旗人 · 伊温','Iwen, the Bannerman'):t('守旗人','The Bannerman'))+'   /   '+(first?'I':'II');
+    const seal=add(head,'i',turnIn?'?':'!');
+    seal.setAttribute('aria-hidden','true');
+    const paper=add(card,'div','');paper.className='quest-paper';
+    paper.append($('ruinsTitle'),card.querySelector('p'));
+    const objectives=add(paper,'div','');objectives.className='quest-objectives';
+    add(objectives,'b',t('任务目标','Objectives'));
+    add(objectives,'strong',first?fragmentText():t('击败大祭司瑟芮娅 ','Defeat High Priestess Seraya ')+(r.done.well?'1':'0')+' / 1');
+    if(first)for(const id of fragments)
+      add(objectives,'span',(r.done[id]?'✓ ':'◇ ')+(id==='tower'?t(...journal.singer.title):name(id)));
+    const loot=add(paper,'div','');loot.className='quest-loot';
+    add(loot,'b',t('任务奖励','Rewards'));
+    function prize(ico,label){
+      const row=add(loot,'span',label),badge=document.createElement('i');
+      badge.innerHTML=h.icon(ico);row.prepend(badge);
+    }
+    if(first)prize('fire',t('余烬碎片 ×','Embers ×')+amount);
+    else{
+      prize('cloak',t('初晓披风','Dawn Cape'));
+      if(r.difficulty===2)prize('moon',t('传说副本钥匙 ×1','Legendary key ×1'));
+    }
+    const actions=add(card,'footer','');
+    function close(){
+      show('ruinsPanel',false);g.state='playing';h.clearInputs();h.syncStickVis();
+      hud();stage.draw(r);
+    }
+    button('questAction',turnIn?t('完成任务','Complete quest'):t('接受任务','Accept quest'),()=>{
+      if(g.state!=='ruinsQuest')return;
+      if(turnIn&&!first){if(r.done.well)win();return;}
+      if(turnIn&&fragmentCount()!==3)return;
+      const old=r.quest;
+      r.quest=first?(turnIn?'restored':'clapper'):'priest';
+      if(save()===false){r.quest=old;return;}
+      doors();
+      if(turnIn){
+        tone(988,.5,'sine');keeperQuest();
+        add(card.querySelector('small'),'span',t('余烬碎片 +','Embers +')+amount);
+      }else if(r.done.well)keeperQuest();
+      else{
+        close();
+        r.blocked=false; // The adjacent exit is a different interaction from the keeper.
+        if(!first)speak('whole');
+      }
+    },actions,true);
+    button('ruinsBack',t('稍后再说','Not now'),close,actions);
+    h.refreshInputHints();
+  }
   function doors(){
     const d=r.done,R=r.radius-2;r.doors=[];
     const door=to=>r.doors.push({to,...offset({x:0,z:0},r.layout.sites[to].a,R)});
-    if(r.room==='hall'){
+    if(r.room==='gate'&&d.gate){
+      if(r.quest==='offer'||r.quest==='restored'||d.well||r.quest==='clapper'&&d.tower)
+        r.doors.push({to:'keeper',x:3.2,z:-R});
+      else if(r.quest==='priest')r.doors.push({to:'stairs',x:0,z:-R});
+      else door('court');
+    }else if((r.room==='well'&&d.well)||(r.room==='tower'&&d.tower)){
+      r.doors.push({to:'gate',x:0,z:-R+2});
+    }else if(r.room==='hall'){
       if(!d.west)door('west');
       if(!d.east)door('east');
       if(!d.grove)door('grove');
@@ -401,6 +476,8 @@ window.MoonRuins = function (h) {
   function enter(room,firstEntry=false){
     h.stopDialogue();h.clearSpeech();
     h.resetFight();h.clearInputs();
+    for(const c of g.corpses)scene.remove(c.e.root);
+    g.corpses.length=0;
     const previous=r.room,plan=layout(room),radius=plan.sites[room].radius;
     const hub=room==='hall'||room==='grove';
     Object.assign(r,{room,layout:plan,radius,line:radius-5,entry:!hub&&!r.done[room],combat:false,elapsed:0,recent:{},until:0,
@@ -410,6 +487,7 @@ window.MoonRuins = function (h) {
     doors();stage.build(r);
     const arrival=room==='hall'?(plan.links.find(o=>o.id===previous)||plan.sites.court).a:0;
     const spawn=offset({x:0,z:0},arrival,room==='hall'?8:room==='grove'?5:radius-2.7);
+    if(room==='gate'&&r.done.gate)spawn.z=-5;
     const face=room==='hall'&&arrival===plan.sites.court.a?Math.PI:arrival+Math.PI;
     Object.assign(p,{...spawn,y:0,air:false,kx:0,kz:0,vy:0,face});
     p.root.position.set(p.x,0,p.z);h.position();r.autoPitch=ctl.pitch;
@@ -419,9 +497,18 @@ window.MoonRuins = function (h) {
       n.root.position.set(n.x,0,n.z);
     });
     // Warm the next cues while exploring, without loading the dungeon in arena matches.
-    if(room==='gate')warm('pin','court');
+    r.gateAdds=null;
+    if(room==='gate'){
+      if(r.done.tower&&!r.done.well)warm('whole');
+      if(r.done.well)warm('farewell',r.done.grove?'named':'unnamed');
+      warm('pin','court');
+      if(!r.done.gate){
+        r.gateAdds={pin:[],archer:[],guard:[]};
+        h.prepareSpeech(line('pin'));
+      }
+    }
     if(room==='court')warm('rise','courtClear','hall');
-    if(room==='hall')warm('iwen','whole','song','tower');
+    if(room==='hall')warm('iwen','song','tower');
     if(room==='tower')warm('towerClear','stairs');
     if(room==='stairs'||room==='well'){
       warmWell();
@@ -430,10 +517,10 @@ window.MoonRuins = function (h) {
       if(!r.wellAdds||r.wellAdds.quality!==h.quality)r.wellAdds=wellStock();
     }else r.wellAdds=null;
     // Captain and Seraya first appear when the party crosses the gold line.
-    if(!r.pending&&intros.includes(room)&&!bossLines[room])speak(room);
+    if(!r.pending&&!r.done[room]&&intros.includes(room)&&!bossLines[room])speak(room);
     if(room==='hall'&&!r.done.lesson){
       const pieces=Number(!!r.done.west)+Number(!!r.done.east);
-      if(pieces===1)cue(line('half'));else speak(pieces?'whole':'hall');
+      if(pieces)cue(fragmentText());else speak('hall');
     }
     const saved=save(firstEntry);
     if(firstEntry&&!saved)return false;
@@ -459,7 +546,8 @@ window.MoonRuins = function (h) {
   }
   function upgrade(){
     const id=r.room==='court'?'courtClear':'towerClear';
-    $('upSub').textContent=line(id)+(r.clearInfo||'');
+    const guidance=r.room==='tower'?fragmentText()+t(' · 穿过传送门交还守旗人',' · Return to the bannerman through the portal'):line(id);
+    $('upSub').textContent=guidance+(r.clearInfo||'');
     // A resumed checkpoint opens directly on the saved choices.
     if(r.clearInfo==null){
       if(r.room==='tower')warmWell();
@@ -469,6 +557,12 @@ window.MoonRuins = function (h) {
   }
   function chosen(){r.pending=null;h.clearInputs();save();}
   function explore(dt){
+    if(r.pending){
+      if(r.time>=r.chooseAt||r.doors.some(d=>!r.blocked&&dist(p,d)<1.65)){
+        r.until=0;h.openUpgrade(r.pending);
+      }
+      return;
+    }
     if(r.song)return;
     if(r.entry&&p.z<r.line){
       save();r.entry=false;r.combat=true;r.started=r.time;r.before={...r.stats};
@@ -492,6 +586,7 @@ window.MoonRuins = function (h) {
     const door=r.doors.find(d=>dist(p,d)<1.65);
     if(!door){r.blocked=false;return;}
     if(r.blocked)return;
+    if(door.to==='keeper'){keeperQuest();return;}
     if(door.to==='lesson'){r.blocked=true;sing(4,true);return;}
     if(door.to==='tower'&&!r.done.grove){
       g.state='ruinsChoice';h.clearInputs();r.blocked=true;
@@ -511,6 +606,16 @@ window.MoonRuins = function (h) {
     pin:['紫晶魂钉','Crystal soul pin','skeleton',405,0,0],captain:[...journal.captain.title,'skeleton',8200,3.45,15],
     singer:[...journal.singer.title,'cultist',10500,2.35,19],seraya:[...journal.seraya.title,'cultist',14400,2.65,17]
   };
+  function prepareActor(stock,kind){
+    const actor=h.prepareEnemy(roster[kind][2],{rig:makeModel(kind)});
+    stock[kind].push(actor);
+    stage.queueGeometry(actor);
+  }
+  function prepareGateActors(stock){
+    if(!stock.pin.length)prepareActor(stock,'pin');
+    else if(stock.archer.length<2)prepareActor(stock,'archer');
+    else if(stock.guard.length<2)prepareActor(stock,'guard');
+  }
   function wellStock(){
     return {quality:h.quality,seraya:[],pin:[],guard:[],shield:[]};
   }
@@ -522,16 +627,14 @@ window.MoonRuins = function (h) {
     const kind=!g.boss&&!stock.seraya.length?'seraya':
       stock.pin.length<(phase===1?2:1)?'pin':
       stock.guard.length<2?'guard':phase===1&&stock.shield.length<2?'shield':null;
-    if(!kind)return;
-    const actor=h.prepareEnemy(roster[kind][2],{rig:makeModel(kind)});
-    stock[kind].push(actor);
-    stage.queueGeometry(actor);
+    if(kind)prepareActor(stock,kind);
   }
   function spawn(kind,x,z,pin=null,summon=false){
     const [zh,en,model,baseHp,speed,baseDmg]=roster[kind],boss=['captain','singer','seraya'].includes(kind);
     const tier=tiers[r.difficulty],hp=Math.round(baseHp*tier.hp),dmg=Math.round(baseDmg*tier.damage);
     if(!boss&&kind!=='pin'&&g.enemies.filter(e=>!e.boss&&e.kind!=='pin').length+r.bones.length>=8)return;
-    const prepared=r.room==='well'&&r.wellAdds[kind]?.pop();
+    const stock=r.room==='well'?r.wellAdds:r.second?r.gateAdds:null;
+    const prepared=stock?.[kind]?.pop();
     const e=h.spawnEnemy(model,x,z,prepared?{prepared}:{rig:makeModel(kind)});
     Object.assign(e,{kind,pin,summon,boss,hp,maxHp:hp,speed,dmg,cd:1,age:0,phase:1,threshold:0,threat:new Map(),
       mass:boss||kind==='pin'?1e6:3,baseS:boss?1.7:1,h:boss?3.9:2.25,r:boss?1:.56,
@@ -1039,13 +1142,8 @@ window.MoonRuins = function (h) {
     else cue(success?t('月纹庇护 · 躲过挽歌','Glyph shelter · Elegy avoided'):t('挽歌命中 · 下次提前站进亮纹','Elegy hit · Enter a lit glyph earlier'));
 
   }
-  function purge(keep,fallen){
+  function purge(keep){
     for(const e of g.enemies.slice())if(e!==keep){e.dead=true;scene.remove(e.root);if(e.bar)scene.remove(e.bar.g);g.enemies.splice(g.enemies.indexOf(e),1);}
-    for(let i=g.corpses.length-1;i>=0;i--){
-      const c=g.corpses[i];
-      if(c.e===fallen)continue;
-      scene.remove(c.e.root);g.corpses.splice(i,1);
-    }
     r.bones=[];r.pools=[];r.drain=r.flower=r.focus=r.manual=r.song=null;r.grace=0;
     h.resetFight();
   }
@@ -1102,8 +1200,8 @@ window.MoonRuins = function (h) {
     const id=r.room;
     if(!r.combat||r.done[id]){r.victory=false;return;}
     r.stats.fights.push({room:id,seconds:r.time-r.started,player:r.stats.player-r.before.player,npc:r.stats.npc-r.before.npc,rescues:r.stats.rescues-r.before.rescues});
-    h.stopDialogue();h.clearSpeech();purge(null,g.boss);g.boss=null;show('bossBar',false);r.victory=false;r.done[id]=true;
-    if(id==='well')return win();
+    h.stopDialogue();h.clearSpeech();purge(null);g.boss=null;show('bossBar',false);r.victory=false;r.done[id]=true;
+    if(id==='well')r.clearTime=r.time;
     r.combat=false;r.reviving=null;
     for(const n of [p,...r.party]){
       n.hp=['court','tower','stairs'].includes(id)?n.maxHp:Math.min(n.maxHp,n.hp+n.maxHp*.3);
@@ -1114,6 +1212,8 @@ window.MoonRuins = function (h) {
       }
     }
     const loot=reward(id);doors();
+    if(['west','east','tower'].includes(id))cue(fragmentText()+(loot?'  ·  '+loot:''));
+    if(id==='well'||id==='tower')r.blocked=dist(p,r.doors[0])<1.65;
     if(id==='court'||id==='tower'){
       const choices=BOONS.map((b,i)=>i).filter(i=>!BOONS[i].instant&&h.canOfferBoon(p,BOONS[i]));
       let seed=r.seed^(id==='court'?17:31);
@@ -1123,9 +1223,8 @@ window.MoonRuins = function (h) {
       if(id==='tower')warmWell();
       r.message=line(speech);r.until=r.time+5;
       h.playDialogue(voice(speech));
-      h.bossFall(4.8,()=>{
-        r.until=0;hud();h.openUpgrade(r.pending);
-      });
+      // Keep moving while the boss falls. Approaching the exit opens the choice early.
+      r.chooseAt=r.time+2.6;
     }else save();
   }
   function fail(){
@@ -1157,7 +1256,7 @@ window.MoonRuins = function (h) {
       if(retry.retries<0){
         const tier=GearStash.keyTier(r.difficulty);
         add(card,'p',t('3 次重试已用完，本次副本结束。已入库奖励保留。','No retries left. Expedition ended. Banked loot is safe.'));
-        add(card,'p',keyName(tier)+' ×'+keyCount(path(),tier)+' · '+cycleName(tier)+t('清完 15 波可再获得 1 把。',' · Clear 15 waves for another key.'));
+        add(card,'p',keyName(tier)+' ×'+keyCount(path(),tier)+' · '+keySource(tier));
       }else{
         add(card,'p',t('本次副本第 '+(RETRIES-retry.retries)+' / '+RETRIES+' 次重试，续关不消耗钥匙。','Expedition retry '+(RETRIES-retry.retries)+' / '+RETRIES+'. No extra key required.'));
         button('ruinsRetry',t('重试本场','Retry encounter'),()=>start(retry),card,true);
@@ -1167,20 +1266,21 @@ window.MoonRuins = function (h) {
     recordWipe();
   }
   function win(){
-    r.finished=true;
-    const {cls,time,stats,seed}=r,c=collection(cls);
+    const {cls,stats,seed}=r,time=r.clearTime??r.time,c=collection(cls);
     c.last={cls,time,stats,seed,runId:r.runId,difficulty:r.difficulty,named:!!r.done.grove};
     const records=c.records[r.difficulty]??={};
     records[cls]=Math.min(records[cls]??Infinity,time);
     c.best=c.records[0];
-    try{GearStash.finishRuins(c,true);storageWarning=false;GearStash.clearCheckpoint('ruins',r.cls);}
-    catch{storageWarning=true;h.showErr(t('无法确认通关奖励已保存','Could not confirm reward save'));}
-    h.reportRuins?.(r, 'clear', { named: !!r.done.grove, retriesLeft: r.retries | 0, room: r.room });
-    stage.draw(r);
-    $('ruinsGoal').classList.remove('hazard');
-    setText($('ruinsGoal'),t('倒悬月井 · 胜利','Inverted Moonwell · Victory'));
-    setText($('ruinsCue'),'');
-    h.bossFall(2,()=>playFilm(c.last,false));
+    try{
+      GearStash.load();
+      const previous=collection(cls).last;
+      if(previous?.runId&&previous.runId===r.runId)c.last=previous;
+      else GearStash.finishRuins(c,true);
+      GearStash.clearCheckpoint('ruins',r.cls);storageWarning=false;
+    }catch{storageWarning=true;h.showErr(t('存档失败，请重试交付','Save failed. Retry the turn-in.'));return;}
+    r.finished=true;
+    h.reportRuins?.(r, 'clear', { named: !!r.done.grove, retriesLeft: r.retries | 0, room: 'well' });
+    playFilm(c.last,false);
   }
   function playFilm(report,replay){
     film={report,replay,time:0};g.state='ruinsFilm';h.clearInputs();show('hud',false);
@@ -1235,7 +1335,8 @@ window.MoonRuins = function (h) {
       add(loot,'p',Object.entries(RunGear.attributes(item)).map(([k,v])=>RunGear.bonus(k,v,t)).join('   /   '));
       add(loot,'p',(replay?t('通关记录 · ','Past clear · '):'')+(stored?t('已存入','Banked for '):t('已保留同级或更强装备 · ','Equal or better kept · '))+label(cls)+t('仓库',''));
       add(loot,'em',RunGear.flavor(item,t)).className='gear-lore';
-      if(report.embers)add(loot,'p',t('余烬碎片 +','Embers +')+report.embers+t(' · 背包中强化装备',' · Forge in Bag'));
+      if(report.embers)add(loot,'p',t('已领取 · 余烬碎片 ×','Claimed · Embers ×')+report.embers);
+      if(report.legendaryKey)add(loot,'b',t('已领取 · 传说副本钥匙 ×1','Claimed · Legendary dungeon key ×1'));
       add(loot,'p',RunGear.setText(GearStash.fresh(cls),item,t)).className='gear-set';
       add(loot,'p',t('单人闯关 → ','Solo Waves → ')+label(cls)+t('新局或续关 → 背包中穿戴',' run (new or resumed) → Equip in Bag'));
     }
@@ -1330,7 +1431,7 @@ window.MoonRuins = function (h) {
   }
   function goal(){
     const d=r.done,b=g.boss;
-    if(g.state==='bossFall')return t('胜利','Victory');
+    if(r.pending)return t('胜利 · 选择祝福','Victory · Choose a blessing');
     if(p.dead)return t('等待救援 ','Rescue ')+r.down.toFixed(1)+'s · '+Math.floor(r.progress*50)+'%';
     if(r.song){
       const s=r.song,inside=s.safe.some(q=>dist(p,q)<=3);
@@ -1358,7 +1459,10 @@ window.MoonRuins = function (h) {
       if(!d.lesson)return t('靠近中央月钟，练习挽歌','Approach the center bell to practice');
       return t('北 · 钟楼  /  中 · 重听','N · Belfry  /  Center · Replay')+(d.grove?'':t('  /  南 · 碑林','  /  S · Grove'));
     }
-    return t('前往金色信标 · ','Gold beacon · ')+name(r.doors[0].to);
+    const dest=r.doors[0]?.to;
+    if(dest==='keeper')return r.quest==='offer'||r.quest==='restored'?t('靠近守旗人 · 接受任务','Approach the bannerman · Accept quest'):t('靠近守旗人 · 交付任务','Approach the bannerman · Turn in quest');
+    if(dest==='gate')return t('穿过传送门 · 返回守旗人身边','Take the portal to the bannerman');
+    return dest?t('前往金色信标 · ','Gold beacon · ')+name(dest):'';
   }
   const shortName=id=>t(...jobs[id]).split(' · ')[0];
   function partyFrame(n){
@@ -1407,6 +1511,8 @@ window.MoonRuins = function (h) {
   }
   function hud(){
     const alert=r.song||r.flower||r.drain;
+    setText($('ruinsQuestTrack'),r.combat||r.entry||r.room==='gate'?'':r.quest==='clapper'?fragmentText():
+      r.quest==='priest'?(r.done.well?t('大祭司已击败','High Priestess defeated'):t('击败大祭司','Defeat the High Priestess')):'');
     $('ruinsGoal').classList.toggle('hazard',!!alert);
     setText($('ruinsGoal'),(alert?'':name(r.room)+'   ✧   ')+goal()+(r.entry?' · '+retryText(r.retries):''));
     setText($('ruinsCue'),r.until>r.time?r.message:'');
@@ -1414,7 +1520,8 @@ window.MoonRuins = function (h) {
   }
   function tick(dt){
     r.time+=dt;r.grace-=dt;
-    if(r.wellAdds&&!r.finished&&(r.room==='well'||!r.combat))prepareWellActors();
+    if(r.gateAdds&&!r.second)prepareGateActors(r.gateAdds);
+    if(r.wellAdds&&!r.done.well&&(r.room==='well'||!r.combat))prepareWellActors();
     // Lift the camera for combat until the player chooses their own pitch.
     if(ctl.pitch===r.autoPitch){
       const pitch=r.combat||r.song ? .55 : .29;
@@ -1425,7 +1532,7 @@ window.MoonRuins = function (h) {
     else if(r.combat)battle(dt);
     else if(r.song)songTick(dt);
     else explore(dt);
-    if(r.finished)return;
+    if(r.finished||g.state!=='playing')return;
     if(p.dead&&(r.rescued||!living().length||(r.down-=dt)<=0))return fail();
     hud();stage.draw(r);
   }

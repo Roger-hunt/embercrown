@@ -59,7 +59,7 @@ function probe({cls,mode,tier,seed,profile,until,boon}) {
         gear.temper[slot]=temper;
       }
     }
-    localStorage.ec_gear_stash_v1=JSON.stringify({v:1,classes:{[cls]:gear},claims:{},imported:{},profiles:{[cls]:{journey:{legacyTier:tier,waves:[0,0,0],endless:{}}}}});
+    localStorage.ec_gear_stash_v1=JSON.stringify({v:1,classes:{[cls]:gear},claims:{},imported:{},profiles:{[cls]:{journey:{legacyTier:tier,waves:[0,0,0],keys:[1,1,1,1],endless:{}}}}});
     labBegin(cls,mode,tier,gear);
     const p=a.player,r=g.ruins;
     if(p.def.id!==cls || (dungeon?r?.difficulty:g.cycle)!==tier)throw Error('Unexpected stage');
@@ -88,7 +88,8 @@ function probe({cls,mode,tier,seed,profile,until,boon}) {
         if(swing)goal={x:swing.x+Math.sin(swing.warn.a+Math.PI/2)*4,z:swing.z+Math.cos(swing.warn.a+Math.PI/2)*4};
         if(r.pools.some(o=>distance(o)<o.r+.3))goal={x:0,z:-2};
         if(r.flower?.target===p)goal=r.flower.goal;
-      }else goal=r.doors.find(d=>d.to!=='grove'&&(d.to!=='lesson'||!r.done.lesson));
+      }else if(r.blocked)goal={x:0,z:0};
+      else goal=r.doors.find(d=>d.to!=='grove'&&(d.to!=='lesson'||!r.done.lesson));
       keys.KeyW=!!goal&&distance(goal)>.65;
       if(keys.KeyW)ctl.yaw=Math.atan2(goal.x-p.x,goal.z-p.z);
       keys.Digit2=keys.Digit3=!!r.combat&&!r.song&&!r.flower&&!p.dead;
@@ -120,9 +121,7 @@ function probe({cls,mode,tier,seed,profile,until,boon}) {
         if(boss.special)event(boss.special,boss.special.id);
         if(boss.dead){fight.kill=round(elapsed-fight.start);boss=null;}
       }
-      if(g.state==='bossFall'){
-        const {done}=g.fall;g.fall=null;g.state='playing';done();
-      }
+      for(let step=0;step<2&&g.state==='ruinsQuest';step++)document.getElementById('questAction').click();
       if(r){
         if(!r.song?.lesson)event(r.song,'song');
         event(r.flower,'flower');

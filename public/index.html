@@ -5167,6 +5167,7 @@ function updateProjectiles(dt) {
 }
 function addZone(o) {
   const z = Object.assign({ t: 0, ticks: 1, interval: 0, done: 0 }, o);
+  if (!Number.isFinite(z.delay) || z.delay < 0) z.delay = 0;
   const col = o.team === 1 ? 0xff3b3b : o.color;
   z.g = new T.Group(); z.g.position.set(o.x, 0, o.z);
   const mk = (gm, op, y) => { const m = new T.Mesh(gm, fxMat(col, op)); m.rotation.x = -Math.PI / 2; m.position.y = y; z.g.add(m); return m; };
@@ -5242,7 +5243,7 @@ function updateZones(dt) {
     if (z.chan === true && (!player || player.dead || !player.cast || !player.cast.chan)) { removeZone(z, i); continue; }
     if (z.chan && z.chan !== true && (z.chan.dead || (!z.chan.casting && z.t > 0.18))) { removeZone(z, i); continue; }
     if (z.done === 0) {
-      const k = clamp(z.t / z.delay, 0, 1);
+      const k = z.delay > 0 ? clamp(z.t / z.delay, 0, 1) : 1;
       z.fill.scale.setScalar(Math.max(0.01, z.r * k));
       if (z.rock) { const q = k * k; z.rock.position.y = lerp(22, 0.4, q); if (z.kind === 'meteor') { z.rock.position.x = 7 * (1 - q); z.rock.position.z = -5 * (1 - q); spark(z.x + z.rock.position.x, z.rock.position.y, z.z + z.rock.position.z, rand(-1, 1), 2, rand(-1, 1), 0xffc23d, 0.3, 0.4, -3); } if (z.kind === 'blade') z.rock.rotation.y += dt * 9; else z.rock.rotation.x += dt * 5; }
       if (z.t >= z.delay) { blastZone(z); z.done = 1; z.next = z.delay + z.interval; if (z.rock && z.kind !== 'blade') z.rock.visible = false; }
@@ -7857,7 +7858,7 @@ function mpLeave() { show('wowQueue', false); const ws = net.ws; net.ws = null; 
 function mpClearShots() { for (const p of net.projs.values()) scene.remove(p.mesh); net.projs.clear(); }
 function mpClear() {
   for (const e of net.ents.values()) { scene.remove(e.root); e.tag.remove(); }
-  net.ents.clear(); net.me = null; mpClearShots(); dropMark(net.castMark); net.castMark = null; net.ct = 0; net.castChan = false; net.spinDur = 0; net.spinEndAt = 0;
+  net.ents.clear(); net.me = null; mpClearShots(); for (let i = game.zones.length - 1; i >= 0; i--) removeZone(game.zones[i], i); dropMark(net.castMark); net.castMark = null; net.ct = 0; net.castChan = false; net.spinDur = 0; net.spinEndAt = 0;
   $('castBar').hidden = true; $('castBar').className = '';
   for (const k of net.picks.values()) scene.remove(k.g); net.picks.clear();
   for (const c of net.critters.values()) { c.dead = true; scene.remove(c.root); } net.critters.clear();
@@ -8290,7 +8291,7 @@ function mpSnapshot(m) {
   if (w.ph !== net.phase) {
     net.phase = w.ph;
     if (w.ph === 1) { mpShowEnd(); sfx.cheer(); game.excite = 1; }
-    else { show('mpEnd', false); mpClearShots(); banner('新的一局', '先拿到 ' + net.cfg.target + ' 次击杀的勇士获胜'); sfx.horn(); }
+    else { show('mpEnd', false); mpClearShots(); for (let i = game.zones.length - 1; i >= 0; i--) removeZone(game.zones[i], i); banner('新的一局', '先拿到 ' + net.cfg.target + ' 次击杀的勇士获胜'); sfx.horn(); }
   }
   if (net.phase === 1) setTxt('endT', w.rt);
 }

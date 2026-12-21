@@ -14,6 +14,7 @@ cmd_of() {
     feedback) echo "node combat-feedback.test.js" ;;
     party) echo "node ruins-party.test.js" ;;
     pve) echo "node ruins.test.js" ;;
+    well) echo "node ruins-well.test.js" ;;
     gear) echo "node run-gear.test.js" ;;
     progress) echo "node gear-progress.test.js" ;;
     wardrobe) echo "node wardrobe.test.js" ;;
@@ -41,6 +42,7 @@ what_of() {
     elite) echo "单人：精英生成、减伤、控制、掉落与首领狂暴" ;;
     party) echo "眠月遗迹队伍编成、嘲讽与医者技能" ;;
     pve) echo "眠月遗迹：入口、检查点、战斗机制、支线与结局" ;;
+    well) echo "倒悬月井：首帧上传、喊话定位和延迟语音" ;;
     progress) echo "手柄换装与无尽清波续关" ;;
     wardrobe) echo "幻化收藏、传说首通、跨模式显示和联机外观同步" ;;
     blessings) echo "开场祝福、旧档、加成、清波与骑士群攻" ;;
@@ -63,7 +65,7 @@ if [ $# -gt 0 ]; then ORDER="$@"; else ORDER="scope server ult client feedback e
 
 for k in $ORDER; do
   c="$(cmd_of "$k")"
-  [ -z "$c" ] && { echo "未知测试组: $k（可选 scope server ult client feedback elite cycles gear boss reports pve party progress p1 p2 slots blessings wardrobe joystick clearance）"; exit 2; }
+  [ -z "$c" ] && { echo "未知测试组: $k（可选 scope server ult client feedback elite cycles gear boss reports pve party progress p1 p2 slots well blessings wardrobe joystick clearance）"; exit 2; }
   echo; echo "=== $k — $(what_of "$k") ==="
   $c; rc=$?
   if [ $rc -eq 0 ]; then pass=$((pass+1)); summary="$summary  通过  $k

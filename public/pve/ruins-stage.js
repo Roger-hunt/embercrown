@@ -86,12 +86,14 @@ window.MoonStage = function (host,companion,makeModel) {
     if(skyline)skyline.geometry.dispose();
     current=skyline=overpass=tree=foliage=detail=exhibit=rope=null;
     perimeter.length=crystals.length=actors.length=0;
+    uploads.length=0;
     scene.remove(root); root=null;
     for(const geo of owned.splice(0))geo.dispose();
     for(const o of occluders.splice(0))for(const mat of o.fadeMats||[])mat.dispose();
     pillars.length=0; pools.clear(); farewell=flag=keeper=gift=water=clapper=portal=portalCore=portalRim=portalHalo=null;portalOrbits.length=portalSkulls.length=0;
   }
   function leave(){
+    uploadQueue.length=0;queued=new WeakSet();
     clear(); if(!hidden)return;
     pillars.push(...oldPillars);occluders.push(...oldOcc);
     for(const [obj,v] of hidden)obj.visible=v;
@@ -562,8 +564,38 @@ window.MoonStage = function (host,companion,makeModel) {
       drop.scale.set(.055,.13,.055);drop.rotation.z=.6*Math.sin(a);
     }
   }
+  // The bundled Three.js renderer updates geometry before checking material
+  // visibility. Submit a bounded set of shared buffers in the normal render pass
+  // without drawing, casting shadows or attaching the actors to the scene.
+  let queued=new WeakSet();
+  const uploadQueue=[],uploads=[],noDraw=new T.MeshBasicMaterial({visible:false});
+  function enqueue(geometry){
+    if(queued.has(geometry))return;
+    queued.add(geometry);uploadQueue.push(geometry);
+  }
+  function queueGeometry(actor){
+    const collect=o=>{if(o.isMesh)enqueue(o.geometry);};
+    actor.root.traverse(collect);
+    actor.bar?.g.traverse(collect);
+    // Shared telegraphs used by the pins, shields and safe glyphs.
+    if(actor.rig.modelKey==='pin'){
+      enqueue(host.geo('box',1,1,1));
+      for(const arc of [pi*1.55,pi])enqueue(host.geo('ring',.94,1,48,0,arc));
+      enqueue(host.geo('circle',1,48));
+    }
+  }
+  function uploadBatch(){
+    for(const mesh of uploads)root.remove(mesh);
+    uploads.length=0;
+    for(let i=0;i<6&&uploadQueue.length;i++){
+      const mesh=new T.Mesh(uploadQueue.shift(),noDraw);
+      mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;
+      root.add(mesh);uploads.push(mesh);
+    }
+  }
   function draw(r){
     const p=host.player,now=r.time;
+    if(uploads.length||uploadQueue.length)uploadBatch();
     for(const pool of pools.values())pool.used=0;
     for(const [i,o] of leaves.entries()){
       o.visible=host.quality!=='low';o.rotation.set(i,now+i,now);o.position.y=10-(now+i*1.6)%10;
@@ -803,5 +835,5 @@ window.MoonStage = function (host,companion,makeModel) {
     };
   }
   function ending(time,named){farewell(time,named);}
-  return {build,draw,leave,ending,backdrop,preview,portrait,portraitBoss};
+  return {build,draw,queueGeometry,leave,ending,backdrop,preview,portrait,portraitBoss};
 };

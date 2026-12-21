@@ -234,6 +234,7 @@ window.MoonRuins = function (h) {
     const old=GearStash.checkpoint('ruins',selection),c=collection(),resume=valid(old)&&old.seed!==c.last?.seed;
     warm('gate');
     if(resume){
+      if(old.room==='well'||old.room==='stairs')warmWell();
       if(old.pending)warm(old.room==='court'?'courtClear':'towerClear');
       else if(old.room==='hall')warm('hall','whole');
       else if(intros.includes(old.room))warm(old.room);
@@ -355,6 +356,11 @@ window.MoonRuins = function (h) {
   function warm(...ids){
     for(const id of ids)h.prepareVoice(voice(id));
   }
+  function warmWell(){
+    warm('well','pin','twins','last','song');
+    // Resolve the Chinese font subsets before the first speech bubble is painted.
+    h.prepareSpeech(['well','pin','twins','last','song'].map(line).join(' ')+t(...journal.seraya.title)+t(...journal.seraya.epithet));
+  }
   function cue(text){
     if(r.recent[text]>r.time)return;
     r.recent[text]=r.time+5;r.message=text;r.until=r.time+4;
@@ -405,12 +411,12 @@ window.MoonRuins = function (h) {
     if(room==='court')warm('pin','rise','courtClear','hall');
     if(room==='hall')warm('iwen','whole','song','tower');
     if(room==='tower')warm('song','towerClear','stairs');
-    if(room==='stairs')warm('well');
-    r.wellAdds=null;
-    if(room==='well'){
-      warm('pin','twins','last','song','farewell',r.done.grove?'named':'unnamed');
-      r.wellAdds={quality:h.quality,pin:[],guard:[],shield:[]};
-    }
+    if(room==='stairs'||room==='well'){
+      warmWell();
+      if(room==='well')warm('farewell',r.done.grove?'named':'unnamed');
+      // Keep the detached actors prepared on the stairs through the room change.
+      if(!r.wellAdds||r.wellAdds.quality!==h.quality)r.wellAdds=wellStock();
+    }else r.wellAdds=null;
     // Captain and Seraya first appear when the party crosses the gold line.
     if(!r.pending&&intros.includes(room)&&!bossLines[room])speak(room);
     if(room==='hall'&&!r.done.lesson){
@@ -441,6 +447,7 @@ window.MoonRuins = function (h) {
   }
   function upgrade(picks){
     r.pending=picks.map(b=>BOONS.indexOf(b));
+    if(r.room==='tower')warmWell();
     const id=r.room==='court'?'courtClear':'towerClear';
     $('upSub').textContent=line(id);h.playDialogue(voice(id));
     h.clearInputs();
@@ -491,23 +498,27 @@ window.MoonRuins = function (h) {
     pin:['紫晶魂钉','Crystal soul pin','skeleton',405,0,0],captain:[...journal.captain.title,'skeleton',8200,3.45,15],
     singer:[...journal.singer.title,'cultist',10500,2.35,19],seraya:[...journal.seraya.title,'cultist',14400,2.65,17]
   };
-  // Build at most one detached add per frame. Keep enough for an early phase
-  // change even if the first pin is still alive. Never reuse a killed enemy.
-  function prepareWellAdds(){
+  function wellStock(){
+    return {quality:h.quality,seraya:[],pin:[],guard:[],shield:[]};
+  }
+  // One actor per frame, starting a room early. A direct resume or a quality
+  // change can skip the stairs. Prioritise the boss, then the first pulse.
+  function prepareWellActors(){
+    if(r.wellAdds.quality!==h.quality)r.wellAdds=wellStock();
     const stock=r.wellAdds,phase=g.boss?.phase||1;
-    if(stock.quality!==h.quality){
-      stock.quality=h.quality;
-      stock.pin.length=stock.guard.length=stock.shield.length=0;
-    }
-    const kind=stock.pin.length<(phase===1?2:1)?'pin':
+    const kind=!g.boss&&!stock.seraya.length?'seraya':
+      stock.pin.length<(phase===1?2:1)?'pin':
       stock.guard.length<2?'guard':phase===1&&stock.shield.length<2?'shield':null;
-    if(kind)stock[kind].push(h.prepareEnemy(roster[kind][2],{rig:makeModel(kind)}));
+    if(!kind)return;
+    const actor=h.prepareEnemy(roster[kind][2],{rig:makeModel(kind)});
+    stock[kind].push(actor);
+    stage.queueGeometry(actor);
   }
   function spawn(kind,x,z,pin=null,summon=false){
     const [zh,en,model,baseHp,speed,baseDmg]=roster[kind],boss=['captain','singer','seraya'].includes(kind);
     const tier=tiers[r.difficulty],hp=Math.round(baseHp*tier.hp),dmg=Math.round(baseDmg*tier.damage);
     if(!boss&&kind!=='pin'&&g.enemies.filter(e=>!e.boss&&e.kind!=='pin').length+r.bones.length>=8)return;
-    const prepared=r.wellAdds?.[kind]?.pop();
+    const prepared=r.room==='well'&&r.wellAdds[kind]?.pop();
     const e=h.spawnEnemy(model,x,z,prepared?{prepared}:{rig:makeModel(kind)});
     Object.assign(e,{kind,pin,summon,boss,hp,maxHp:hp,speed,dmg,cd:1,age:0,phase:1,threshold:0,threat:new Map(),
       mass:boss||kind==='pin'?1e6:3,baseS:boss?1.7:1,h:boss?3.9:2.25,r:boss?1:.56,
@@ -1362,7 +1373,7 @@ window.MoonRuins = function (h) {
   }
   function tick(dt){
     r.time+=dt;r.grace-=dt;
-    if(r.wellAdds&&!r.finished)prepareWellAdds();
+    if(r.wellAdds&&!r.finished&&(r.room==='well'||!r.combat))prepareWellActors();
     // Lift the camera for combat until the player chooses their own pitch.
     if(ctl.pitch===r.autoPitch){
       const pitch=r.combat||r.song ? .55 : .29;

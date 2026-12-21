@@ -1,6 +1,6 @@
 [中文](README.md) | **English**
 
-# Embercrown Arena (v2.1.0patch1)
+# Embercrown Arena (v2.1.0patch2)
 
 A low-poly stylized 3D Western-fantasy arena ARPG built with **Three.js + Node.js (WebSocket)**, co-developed with **Claude Fable 5.2 + Gemini Argon**.
 
@@ -95,7 +95,7 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 - `public/greta_yell.mp3` and `public/godlike.mp3` contain Greta’s entrance line and the Godlike announcement.
 - `public/assets/voice/en/` contains English recordings for Moonfall Ruins, named after the dialogue IDs in `ruins-story.js`. Subtitles follow the interface language.
 - `scripts/build-solo.sh`: packages the passcode-free, telemetry-stripped offline solo ZIP (including `interface.css`, `favicon.ico`, `models/`, `pve/`, `assets/`, and license notices).
-- `tests/`: isolated regression suite (`bash tests/run.sh`, including the new `slots` test in `tests/class-slots.test.js`).
+- `tests/`: isolated regression suite (`bash tests/run.sh`, including `slots` in `tests/class-slots.test.js` and `well` in `tests/ruins-well.test.js`).
 
 ## Documentation
 
@@ -113,7 +113,12 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 
 ## Recent Updates
 
-### v2.1.0patch1 (incl. latest dev sync)
+### v2.1.0patch2
+
+- **Inverted Well first-frame optimization**: Prewarm Seraya and first-pulse pin/guard actors on the stairs and submit shared geometry buffers in bounded batches (up to 6 per frame) to eliminate opening-frame hitches.
+- **Voice race & speech bubbles**: Fix `decodeAudioData` races and cross-line interruptions on fast pulls, reuse `<audio>` elements under `file://`, measure speech bubbles asynchronously with `ResizeObserver` plus font prewarming, fix offline About modal scrolling, and add `tests/ruins-well.test.js` (`well` suite). See [release notes](dist/RELEASE-v2.1.0patch2.md).
+
+### v2.1.0patch1
 
 - **Consumable dungeon keys & retry limit**: Each 15-wave cycle clear awards 1 key (shared across classes, stackable). Starting a dungeon costs 1 key (Legendary shares Epic keys), resuming is free, and each run allows up to 3 retries across the whole dungeon (a 4th wipe ends the run).
 - **Per-class save slots & defeat rules**: Knight, Ranger, and Mage each keep independent arena and dungeon checkpoints in the same browser. Arena defeats restart the current cycle at wave 1 while preserving banked gear and upgrades.

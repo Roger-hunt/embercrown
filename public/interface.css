@@ -305,6 +305,8 @@
 .login-ver-btn.stale,.login-ver-btn:hover{color:var(--brass)}
 #login #btnAbout{background:var(--layer);border:var(--panel-border)}
 #ui .login-card{width:min(560px,100%);max-height:100%;overflow:hidden}
+/* The offline build unwraps the single About tab. */
+#ui #aboutModal .login-card:not(:has(.about-tabs)){overflow:auto}
 #ui .login-card h2{font-size:clamp(20px,4cqh,28px);text-align:center}
 #verList,.about-pane{overflow:auto;min-height:0;max-height:none;overscroll-behavior:contain;scrollbar-color:#809cb2a6 transparent;scrollbar-width:thin}
 #verList{line-height:1.55}

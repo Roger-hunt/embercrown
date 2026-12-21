@@ -907,7 +907,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 @media(max-width:600px){.hud-right{gap:3px}#hud:has(#btnBag:not([hidden])) .ping{display:none}}
 </style>
 <link rel="stylesheet" href="pve/ruins.css?v=dawn3">
-<link rel="stylesheet" href="interface.css?v=hall4">
+<link rel="stylesheet" href="interface.css?v=hall5">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -1017,7 +1017,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <button type="button" class="login-enter" id="btnEnterGame" disabled>进入游戏</button>
     </div>
     <div class="login-foot">
-      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.1.0patch1（最近更新）</button>
+      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.1.0patch2（最近更新）</button>
       <div class="login-links">
         <button type="button" class="mini-btn" id="btnAbout">关于</button>
       </div>
@@ -1026,9 +1026,10 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 
   <div id="verModal" class="screen center login-modal" hidden>
     <div class="plate card login-card">
-      <h2 id="verTitle">版本 v2.1.0patch1 · 最近更新</h2>
+      <h2 id="verTitle">版本 v2.1.0patch2 · 最近更新</h2>
       <p id="verStale" class="ver-stale" hidden><span id="verStaleText"></span></p>
       <ul id="verList">
+        <li>倒悬月井性能优化与语音修复：提前在树心阶梯预热瑟芮娅与首波魂钉模型、分批上传共享几何缓冲，消除开战首帧卡顿；修复快速开怪时语音解码竞态与重播问题，改用 ResizeObserver 异步定位喊话气泡，并修复离线版「关于」弹窗滚动。</li>
         <li>竞技场每次清完 15 波获得 1 把钥匙，开新副本消耗 1 把，整趟可重试 3 次。普通怪偶尔掉好装备或白字杂物，只有首领波直接奖励余烬碎片。</li>
         <li>《眠月遗迹》表现与交互打磨：优化副本舞台、镜头与界面样式，并修复若干结算与状态切换细节。</li>
         <li>实验室 /lab 新增战役通关数据页：按职业与配装查看三周目、四档副本与无尽前 30 波的通关率、耗时与首领机制，并补充导出脚本与回归测试。</li>
@@ -1053,7 +1054,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <div class="about-pane" id="aboutPaneInfo" role="tabpanel" aria-labelledby="aboutTabInfo">
       <p id="aboutDesc">低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。</p>
       <p id="aboutServerNote" style="color:var(--gold)">正在读取官服到期时间…</p>
-      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch1/embercrown-solo-v2.1.0patch1.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch1 单机离线版 (ZIP)</a></p>
+      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch2/embercrown-solo-v2.1.0patch2.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch2 单机离线版 (ZIP)</a></p>
       <p>GitHub：<a href="https://github.com/Roger-hunt/embercrown" target="_blank" rel="noopener noreferrer">https://github.com/Roger-hunt/embercrown</a></p>
       <p id="aboutThanks">致谢：<a href="https://linux.do/" target="_blank" rel="noopener noreferrer">linux.do</a> 社区</p>
       </div>
@@ -1415,9 +1416,9 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 <script src="models/gear-stash.js?v=slots1"></script>
 <script src="models/wardrobe.js"></script>
 <script src="pve/ruins-models.js"></script>
-<script src="pve/ruins-stage.js?v=dawn1"></script>
+<script src="pve/ruins-stage.js?v=well3"></script>
 <script src="pve/ruins-story.js"></script>
-<script src="pve/ruins.js?v=slots1"></script>
+<script src="pve/ruins.js?v=well2"></script>
 <script>
 (() => {
 'use strict';
@@ -3004,10 +3005,25 @@ function audioInit() {
   VOICES.forEach(prepareVoice);
   decodeSfxSamples();
 }
-const pendingVoices = new Set();
-async function prepareVoice(src) {
-  if (!AC || location.protocol === 'file:' || voiceBuf[src] || pendingVoices.has(src)) return;
-  pendingVoices.add(src);
+const pendingVoices = new Map();
+function voiceElement(src) {
+  if(!voiceEl[src]){
+    const a=new Audio();
+    a.preload='auto';a.src=src;voiceEl[src]=a;
+  }
+  return voiceEl[src];
+}
+function prepareVoice(src) {
+  if(voiceBuf[src]||pendingVoices.has(src))return;
+  if(location.protocol==='file:'){
+    // Local files cannot use fetch. Reuse the media element at playback.
+    if(!muted)voiceElement(src);
+    return;
+  }
+  if(!AC)return;
+  pendingVoices.set(src,decodeVoice(src).finally(()=>pendingVoices.delete(src)));
+}
+async function decodeVoice(src) {
   try {
     let data = voiceRaw[src]?.slice(0);
     if (!data) {
@@ -3016,7 +3032,7 @@ async function prepareVoice(src) {
       data = await response.arrayBuffer();
     }
     voiceBuf[src] = await new Promise((resolve, reject) => AC.decodeAudioData(data, resolve, reject));
-  } catch {} finally { pendingVoices.delete(src); }
+  } catch {}
 }
 function preloadAssets(onProg) {
   let done = 0;
@@ -3073,7 +3089,7 @@ function playVoice(src, vol = 1.9) {
     } catch (e) {}
   }
   try {                                                // 还没解码完或不支持：退回 <audio>
-    let a = voiceEl[src]; if (!a) { a = voiceEl[src] = new Audio(src); a.preload = 'auto'; }
+    const a=voiceElement(src);
     a.volume = Math.min(1, vol / 2); a.currentTime = 0; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {});
     return () => a.pause();
   } catch (e) {}
@@ -3085,7 +3101,14 @@ function stopDialogue() {
 }
 function playDialogue(src) {
   stopDialogue();
-  cancelDialogue = playVoice(src);
+  if(muted)return;
+  const pending=pendingVoices.get(src);
+  if(!pending){cancelDialogue=playVoice(src);return;}
+  // A fast pull may beat the decoder. Never start a second download, and
+  // never let a late buffer interrupt the next line or a different room.
+  let cancelled=false;
+  cancelDialogue=()=>{cancelled=true;};
+  pending.then(()=>{if(!cancelled)cancelDialogue=playVoice(src);});
 }
 function tone(f, d, type = 'square', v = 0.12, f2 = 0, delay = 0) {
   if (!AC || muted) return;
@@ -3229,7 +3252,7 @@ const game = {
 };
 /* 页面自认为的版本。与 wrangler.jsonc 的 vars.APP_VERSION、package.json 的 version 三处保持一致。
    加载后若服务器上的版本比它新，左下角版本按钮变成「待更新」——只改文案，不弹窗、不打断。 */
-const APP_VER = 'v2.1.0patch1';
+const APP_VER = 'v2.1.0patch2';
 let verStale = false, verNew = '', verProbedAt = 0;
 /* 非侵入式版本检查：只拉一个字符串，版本不同才把左下角文案换成「待更新」。
    不弹窗、不打断、不写遥测；失败静默（离线版 file:// 与没有 /version 的官服会自动忽略）。
@@ -3270,7 +3293,7 @@ function inpMode() {
 /* ================= 单人难度遥测（每局一包，POST /telemetry/solo） =================
    目的：给 BALANCE-SOLO.md 的难度曲线提供真实数据（每波耗时/受伤/残血、小怪击杀构成、
    首领 TTK、死亡波次、祝福组合）。单机离线版（file://）只写本地 localStorage 不上报。   */
-const TP_BUILD = 'v2.1.0patch1', TP_KEY = 'ec_solo_log_v1';
+const TP_BUILD = 'v2.1.0patch2', TP_KEY = 'ec_solo_log_v1';
 // 上报一律走「页面自己的源」：CF 版由 Workers 收下写进 D1，官服版由 server.js 写进本地 sqlite。
 // 2026-11-23 官服到期后只剩 CF 这条链路，所以这里不能写死绝对地址。
 function tpUrl() { return '/telemetry/solo'; }
@@ -7070,6 +7093,7 @@ function applyI18n() {
   if ($('verStale')) $('verStale').hidden = !verStale;
   if ($('btnVerReload')) $('btnVerReload').hidden = !verStale;
   setH('#verList',
+    '<li>倒悬月井性能优化与语音修复：提前在树心阶梯预热瑟芮娅与首波魂钉模型、分批上传共享几何缓冲，消除开战首帧卡顿；修复快速开怪时语音解码竞态与重播问题，改用 ResizeObserver 异步定位喊话气泡，并修复离线版「关于」弹窗滚动。</li>' +
     '<li>竞技场每次清完 15 波获得 1 把钥匙，开新副本消耗 1 把，整趟可重试 3 次。普通怪偶尔掉好装备或白字杂物，只有首领波直接奖励余烬碎片。</li>' +
     '<li>《眠月遗迹》表现与交互打磨：优化副本舞台、镜头与界面样式，并修复若干结算与状态切换细节。</li>' +
     '<li>实验室 /lab 新增战役通关数据页：按职业与配装查看三周目、四档副本与无尽前 30 波的通关率、耗时与首领机制，并补充导出脚本与回归测试。</li>' +
@@ -7078,6 +7102,7 @@ function applyI18n() {
     '<li>衣橱幻化与四档轮回难度：支持外观幻化与「初晓披风」收藏切换；开放普通/英雄/史诗/传说四档难度解锁与轮回进阶。</li>' +
     '<li>触屏摇杆与稳定性修复：修复升级或开关背包后左侧虚拟摇杆偶发消失的问题，并新增副本与成长系统回归测试。</li>' +
     '<li>上一版 v2.0.0：单人装备与 GS 评分系统、第 15 波起精英与首领软狂暴、游侠大招「爆裂箭雨」重做及独立设置菜单。</li>',
+    '<li>Inverted Well performance & audio fixes: prewarm Seraya and first-pulse pin actors on the stairs with bounded geometry upload batches to eliminate first-frame hitches; fix voice decoding race on fast pulls, move speech bubble measurement to ResizeObserver, and fix offline About modal scrolling.</li>' +
     '<li>Each cycle clear awards one key for a dungeon with three retries. Ordinary enemies occasionally drop rare gear or joke items. Only boss waves award embers directly.</li>' +
     '<li>Moonfall Ruins polish: refined stage, camera and UI styling, plus fixes for several result and state-transition edge cases.</li>' +
     '<li>Lab /lab campaign page: per-class and per-loadout clear rates, timings and boss mechanics across 3 cycles, 4 dungeon tiers and the first 30 endless waves, with export script and regression tests.</li>' +
@@ -7091,8 +7116,8 @@ function applyI18n() {
   setQ('#aboutDesc', '低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。', 'A low-poly dark fantasy arena featuring endless solo waves and 8-player online FFA.');
   setQ('#aboutServerNote', '联机服务器还有6天到期。', 'Notice: The multiplayer server expires in 6 days.');
   setH('#aboutDownload',
-    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch1/embercrown-solo-v2.1.0patch1.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch1 单机离线版 (ZIP)</a>',
-    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch1/embercrown-solo-v2.1.0patch1.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch1 Offline Solo (ZIP)</a>'
+    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch2/embercrown-solo-v2.1.0patch2.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch2 单机离线版 (ZIP)</a>',
+    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch2/embercrown-solo-v2.1.0patch2.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch2 Offline Solo (ZIP)</a>'
   );
   setQ('#btnVerClose', '确定', 'Close');
   setQ('#btnAboutClose', '确定', 'Close');
@@ -7407,9 +7432,20 @@ function syncMpFunBuffs(f) {
   }
 }
 const tagsEl = $('tags'), feedEl = $('feed');
+let warmSpeechText='';
+function prepareSpeech(text) {
+  if (!document.fonts || warmSpeechText===text) return;
+  warmSpeechText=text;
+  for(const font of ['14px "ZCOOL KuaiLe"','12px "Noto Sans SC"','700 12px "Noto Sans SC"'])
+    document.fonts.load(font,text).catch(()=>{});
+}
 const sayBubbles = [];
+function removeBubble(b) {
+  b.observer?.disconnect();
+  b.el.remove();
+}
 function clearSayBubbles() {
-  for (const bubble of sayBubbles) bubble.el.remove();
+  for (const bubble of sayBubbles) removeBubble(bubble);
   sayBubbles.length = 0;
 }
 function clearSpeech() {
@@ -7421,12 +7457,29 @@ function showSayBubble(ent, text, dur = 4.6) {
   el.className = game.ruins ? 'say-bub pop ruins-speech' : 'say-bub pop';
   el.textContent = text;
   tagsEl.appendChild(el);
-  sayBubbles.push({ ent, el, left: dur });
+  const bubble={ent,el,left:dur};
+  sayBubbles.push(bubble);
+  if(game.ruins && window.ResizeObserver){
+    // Measure after the browser's layout pass. Never force the whole HUD to
+    // reflow between combat updates and rendering on the first voiced frame.
+    el.style.visibility='hidden';
+    bubble.observer=new ResizeObserver(()=>{
+      if(el.hidden||!el.isConnected)return;
+      measureRuinsSpeech(bubble);
+      positionSpeech(bubble);
+    });
+    for(const node of [el,$('hud'),$('bossBar'),$('ruinsGoal')])bubble.observer.observe(node);
+  }
 }
-function placeRuinsSpeech(el,x,y) {
-  // All coordinates here are in the unrotated UI, including landscape touch mode.
-  const w=el.offsetWidth,h=el.offsetHeight,bar=$('bossBar'),goal=$('ruinsGoal');
-  const top=$('hud').offsetTop+Math.max(bar.offsetTop+bar.offsetHeight,goal.offsetTop+goal.offsetHeight)+10;
+function measureRuinsSpeech(b) {
+  const bar=$('bossBar'),goal=$('ruinsGoal');
+  b.w=b.el.offsetWidth;b.h=b.el.offsetHeight;
+  b.top=$('hud').offsetTop+Math.max(bar.offsetTop+bar.offsetHeight,goal.offsetTop+goal.offsetHeight)+10;
+}
+function positionSpeech(b) {
+  const {el,x,y,w,h,top}=b;
+  if(!w||x==null)return;
+  if(el.style.visibility)el.style.visibility='';
   const side=y-h<top;
   // Keep the chosen side stable during camera shake near the centre.
   const right=x<=viewW*(el.classList.contains('at-right') ? .55 : el.classList.contains('at-left') ? .45 : .5);
@@ -7439,14 +7492,18 @@ function placeRuinsSpeech(el,x,y) {
 function updateSayBubbles(dt) {
   for (let i = sayBubbles.length - 1; i >= 0; i--) {
     const b = sayBubbles[i]; b.left -= dt;
-    if (b.left <= 0 || !b.ent || b.ent.dead || b.ent.special) { b.el.remove(); sayBubbles.splice(i, 1); continue; }
+    if (b.left <= 0 || !b.ent || b.ent.dead || b.ent.special) { removeBubble(b); sayBubbles.splice(i, 1); continue; }
     if (b.left < 0.4) b.el.style.opacity = '0';
     v3.set(b.ent.x, (b.ent.h || 2.5) + 0.55 + (b.ent.y || 0), b.ent.z).project(camera);
     const vis = v3.z < 1 && Math.abs(v3.x) < 1.15 && Math.abs(v3.y) < 1.15;
     b.el.hidden = !vis;
     if (vis) {
       const x=(v3.x+1)/2*viewW, y=(1-v3.y)/2*viewH;
-      if(game.ruins)placeRuinsSpeech(b.el,x,y);
+      if(game.ruins){
+        b.x=x;b.y=y;
+        if(!b.observer)measureRuinsSpeech(b);
+        positionSpeech(b);
+      }
       else b.el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,-100%)';
     }
   }
@@ -8514,12 +8571,12 @@ function frame(now) {
 
 const arenaStart = scene.children.length;
 buildArena();
-const ruins = window.MoonRuins({T, $, t, game, ctl, scene, camera, P, Gp, bake, toon, M, pillars, occluders, addOccluder,
+const ruins = window.MoonRuins({T, $, t, game, ctl, scene, camera, P, Gp, geo, bake, toon, M, pillars, occluders, addOccluder,
   arena:scene.children.slice(arenaStart), syncCrowd, makeRig, poseHumanoid, collectMeshes, setFlash, confine,
   get quality(){return quality;}, get player(){return player;}, get cls(){return selCls;},runeIcon,
   CLASSES, BOONS, canOfferBoon, openStyles, RES, resName, icon, clsText, prepareEnemy, spawnEnemy, spawnProj, hurtEnemy, hurtPlayer, killPlayer, healKill, floatText, burst,
   tone, noise, show, showErr, clearInputs, syncBagBadge, openUpgrade, toMenu, togglePause, held,
-  prepareVoice, playDialogue, stopDialogue, characterYell, clearSpeech,
+  prepareVoice, prepareSpeech, playDialogue, stopDialogue, characterYell, clearSpeech,
   resetFight(){
     if (player.cast) castStop(player);
     clearFloatTexts();

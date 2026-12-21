@@ -111,6 +111,7 @@ window.RunGear = (() => {
   function attributes(item,upgrade=0) {
     const key=stat(item);
     const result={[key]:value(item)+upgrade*stats[key][3]};
+    if(item.slot==='armor'&&key!=='maxHp') add(result,'maxHp',8+(item.rank-1+upgrade)*4);
     if(item.slot==='armor' && item.armorType) add(result,armorTypes[item.armorType].trait,1+tier(item));
     if(item.prefix && tier(item)<3) add(result,prefixes[item.prefix].stat,1+tier(item));
     if(item.special && specialties[item.special] && tier(item)>=3)

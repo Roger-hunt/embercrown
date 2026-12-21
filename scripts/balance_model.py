@@ -20,13 +20,13 @@ def bal_hp(n: int) -> float:
     return 1.08 + 0.065 * (n - 1)
 
 def bal_dmg(n: int) -> float:
-    return 1.00 + 0.050 * (n - 1) + 0.0006 * ((n - 1) ** 2)
+    return 1.00 + 0.036 * (n - 1) + 0.0002 * ((n - 1) ** 2)
 
 def bal_budget(n: int) -> float:
     return (4 + 1.8 * (n - 1)) if (n % 5 == 0) else (6 + 2.2 * (n - 1))
 
 def bal_boss_hp(n: int) -> float:
-    return 0.72 + 0.095 * (n - 1)
+    return 0.72 + 0.072 * (n - 1)
 
 def bal_spawn_iv(n: int) -> float:
     return max(0.32, 0.62 - 0.015 * n)  # 同门三只，组内间隔 0.14 秒

@@ -5363,9 +5363,9 @@ const BOSS_ROT = ['ogre', 'lich', 'blackKnight'];
 // Separate pack and boss curves. Keep scripts/balance_model.py in sync.
 const BAL = {
   hp:     n => 1.08 + 0.065 * (n - 1),
-  dmg:    n => 1.00 + 0.050 * (n - 1) + 0.0006 * (n - 1) * (n - 1),    // 单体伤害倍率：第 30 波 2.95x
+  dmg:    n => 1.00 + 0.036 * (n - 1) + 0.0002 * (n - 1) * (n - 1),    // 单体伤害倍率：第 30 波 2.21x，第 50 波 3.24x
   budget: n => (n % 5 === 0) ? 4 + 1.8 * (n - 1) : 6 + 2.2 * (n - 1),  // 出怪预算（首领波少配小怪）
-  bossHp: n => 0.72 + 0.095 * (n - 1),
+  bossHp: n => 0.72 + 0.072 * (n - 1),
   grunts: n => Math.min(18, Math.floor(BAL.budget(n) / 3)),
   spawn:  n => Math.max(0.32, 0.62 - 0.015 * n),
   elite: { from: 15, step: 5, max: 3, hp: 1.6, dmg: 1.25, speed: 0.92, scale: 1.18, resist: 0.15 },
@@ -5402,9 +5402,9 @@ function startWave(n) {
   if (devStartWave > 1 && n < devStartWave) n = devStartWave;   // 仅当服务器设置了 DEV_START_WAVE
   const cycle=game.cycle??0;
   game.waveEmbers=0;
-  game.wave = n; game.waveHp = BAL.hp(n)*[1,1.12,1.24,1.32][cycle];
-  game.waveDmg = BAL.dmg(n)*[1,1.08,1.17,1.22][cycle];
-  game.bossHp = BAL.bossHp(n)*[1,1.22,1.45,1.55][cycle]*(cycle===3&&n%15===0?1.18:1);
+  game.wave = n; game.waveHp = BAL.hp(n)*[1,1.12,1.24,1.30][cycle];
+  game.waveDmg = BAL.dmg(n)*[1,1.07,1.14,1.20][cycle];
+  game.bossHp = BAL.bossHp(n)*[1,1.20,1.36,1.48][cycle];
   game.spawnQ = buildWave(n); game.spawnT = 0; game.packLeft = 0; game.phase = 'intro'; game.phaseT = 1.5;
   $('skipWaitWrap').hidden = true;
   saveSoloState();

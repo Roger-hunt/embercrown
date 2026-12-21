@@ -2,7 +2,7 @@
 
 适用版本：`v1.7.0patch2` 及之后 · 最后更新：2026-11-20
 
-本项目（烬冠竞技场 / Embercrown Arena）的代码为原创，采用 MIT 许可证（`LICENSE`，
+本项目（烬冠竞技场 / Embercrown Arena）的代码为原创，采用 MIT + NO CLAUDE 许可证（MITNC-1.0 / `LicenseRef-MITNC-1.0`，`LICENSE`，
 Copyright (c) 2026 Roger-hunt@github）；**高画质模型与整套音效来自第三方免费素材包**。
 本文逐包、逐文件列出作者、许可证与落地位置，供分发（在线版 / 单机离线包 / GitHub Release）时随附。
 

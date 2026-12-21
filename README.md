@@ -169,7 +169,7 @@ WASD 移动（`A`/`D` 左右平移）· 右键拖动转向 · 1–5 技能（4 �
 
 ## 许可
 
-本项目代码基于 [MIT License](LICENSE) 发布。3D 模型与音效等第三方素材的作者、许可证与逐文件来源见
+本项目代码基于 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（`LicenseRef-MITNC-1.0`）发布（在 MIT 基础上附加 No Claude 排除条款；属于 source-available 协议而非 OSI 认证开源协议）。3D 模型与音效等第三方素材的作者、许可证与逐文件来源见
 [CREDITS.md](CREDITS.md)（许可原文在 `third_party/licenses/`）。
 其中施法音效派生自 p0ss 的 Spell Sounds Starter Pack，按 **CC-BY-SA 3.0** 使用并要求署名，其余素材均为 CC0 1.0。
 

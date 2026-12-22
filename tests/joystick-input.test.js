@@ -60,6 +60,18 @@ main(async () => {
       assert(rect.x>=0 && rect.y>=0 && rect.x+rect.width<=viewport.width && rect.y+rect.height<=viewport.height,JSON.stringify(rect));
       const a={id:1,x:rect.x+rect.width/2,y:rect.y+rect.height/2};
       const rotated=(await state()).rot90;
+      // The character sheet leaves the touch stick exposed, including forced landscape.
+      await page.tap('#btnChar');await frames(page,2);
+      assert(await page.isVisible('#charPanel'));
+      const down={...a,x:a.x-(rotated?rect.width*.4:0),y:a.y+(rotated?0:rect.height*.4)};
+      await touch('touchStart',[a]);await touch('touchMove',[down]);await frames(page,5);
+      const sheet=await page.locator('#charPanel').evaluate(el=>({top:el.scrollTop,range:el.scrollHeight-el.clientHeight}));
+      assert((await state()).dz>.85,'touch stick remains accessible');
+      assert.equal((await state()).ml,0,'character scroll must not move the hero');
+      if(viewport.width<1000)assert(sheet.range>0);
+      if(sheet.range>0)assert(sheet.top>0,JSON.stringify(sheet));
+      await touch('touchEnd',[]);await page.tap('#cpClose');await frames(page,2);
+      assert(await page.isHidden('#charPanel'));
       const right={...a,x:a.x+(rotated?0:rect.width*.42),y:a.y+(rotated?rect.height*.42:0)};
       await touch('touchStart',[a]);
       await touch('touchMove',[right]); await frames(page,4);
@@ -223,7 +235,7 @@ main(async () => {
       await tapButton('#btnBag');await page.waitForSelector('#bagPanel:not([hidden])');await cdp.send('Emulation.setDeviceMetricsOverride',{width:viewport.height,height:viewport.width,mobile:true,deviceScaleFactor:1});
       await frames(page,5);await tapButton('#bagClose');await checkStick('rotated');
       assert.deepEqual(errors,[]);
-      console.log('PASS joystick real touch: '+cls+' '+viewport.width+'x'+viewport.height+' movement, fixed bounds, multi-touch camera, capture, cancel, pause');
+      console.log('PASS joystick real touch: '+cls+' '+viewport.width+'x'+viewport.height+' movement, character scroll, fixed bounds, multi-touch camera, capture, cancel, pause');
       await ctx.close();
     }
     return 0;

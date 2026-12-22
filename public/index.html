@@ -906,7 +906,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 @media(max-width:600px){.hud-right{gap:3px}#hud:has(#btnBag:not([hidden])) .ping{display:none}}
 </style>
 <link rel="stylesheet" href="pve/ruins.css?v=quest1">
-<link rel="stylesheet" href="interface.css?v=input1">
+<link rel="stylesheet" href="interface.css?v=pad2">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -3734,10 +3734,10 @@ function gearScoreLabel(item,low=false) {
   return label;
 }
 let bagFrom='',bagFocus=null,charOpenedByBag=false,bagBeforeClean=null;
-function bagPadGuide() {
-  return padGlyph(8)+t(' 背包',' Bag')+' · '+padGlyph(12)+padGlyph(13)+t(' 选择',' Select')+' · '+
-    padGlyph(14)+padGlyph(15)+t(' 切栏',' Column')+' · '+padGlyph(4)+padGlyph(5)+t(' 筛选',' Filter')+' · '+
-    padGlyph(0)+t(' 穿戴 / 卸下',' Equip / Remove')+' · '+padGlyph(1)+t(' 返回',' Back');
+function bagPadGuide(forge=false) {
+  const hints=forge?[[18,t('选择','Select')],[0,t('强化','Forge')],[1,t('返回','Back')]]:
+    [[8,t('背包','Bag')],[18,t('选择','Select')],[19,t('切换','Switch')],[[4,5],t('筛选','Filter')],[0,t('确认','Confirm')],[1,t('返回','Back')]];
+  return hints.map(([buttons,label])=>'<span class="pad-action">'+[buttons].flat().map(padGlyph).join('')+label+'</span>').join(' ');
 }
 function changeGear(slot,item) {
   const previous=player.gear.worn[slot];
@@ -3817,7 +3817,7 @@ function renderBag() {
   $('bagForge').setAttribute('aria-pressed',forgeOpen);
   show('stashBody',!forgeOpen);show('forgeBody',forgeOpen);
   if(forgeOpen)renderForge(bank,embers);
-  $('bagPadGuide').innerHTML=forgeOpen?padGlyph(12)+padGlyph(13)+t(' 选择',' Select')+' · '+padGlyph(0)+t(' 强化',' Forge')+' · '+padGlyph(1)+t(' 返回',' Back'):bagPadGuide();
+  $('bagPadGuide').innerHTML=bagPadGuide(forgeOpen);
   const visible=gear.bag.filter(item=>!filter.value || (filter.value==='relics'?RunGear.tier(item)>=3:item.slot===filter.value));
   $('stashTitle').textContent=t('战利品','Loot')+'  '+(filter.value?visible.length+' / ':'')+gear.bag.length;
   const bankIds=new Set(bank.bag.map(x=>x.id));
@@ -5646,27 +5646,46 @@ function keyLabel(code) {
 function padBtnLabel(i) {
   return ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3', 'D-Pad ↑', 'D-Pad ↓', 'D-Pad ←', 'D-Pad →'][i] || ('B' + i);
 }
-// Standard gamepad glyphs. Use paths for the button faces so labels stay legible
-// even when the current CJK display font has no Latin glyphs.
+// Draw the legends as paths, independent of the active language and display font.
+// 0–15 are standard buttons. The two sticks and paired directions are guide-only.
 function padGlyph(i){
   if(i==null)return '';
-  const ink='#121a29',lit=['#8eee96','#ff9686','#82caff','#ffd45d'][i]||'#fff1cc';
+  const color=['#8af0ad','#ff917f','#80c7ff','#ffda72'][i]||'#ffe5ae';
+  const ink='#0b192c',wide=i>=4&&i<8;
+  const mark=(d,w=2)=>'<path d="'+d+'" stroke-width="'+w+'"/>';
   let shape;
-  if(i<4){
-    const letter=['M7 17l5-11 5 11M9 14h6','M9 12h4a2.7 2.7 0 000-5H9v10h4a2.7 2.7 0 000-5','M8 7l8 10M16 7L8 17','M8 7l4 5 4-5m-4 5v5'][i];
-    shape='<circle cx="12" cy="12" r="10" fill="'+ink+'"/><path d="'+letter+'"/>';
-  }else if(i<8){
-    const side=i%2?'M5 16V8h3a2.3 2.3 0 010 4H5m3 0 2.5 4':'M5 8v8h5';
-    const key=i<6?'M14 8v8h3a2 2 0 000-4h-3 3a2 2 0 000-4z':'M13 8h7m-3.5 0v8';
-    shape='<path fill="'+ink+'" d="'+(i<6?'M2 6Q12 1 22 6v13H2Z':'M4 21L2 8Q2 2 8 2h8q6 0 6 6l-2 13Z')+'"/><path d="'+side+key+'"/>';
-  }else if(i<10){
-    shape='<circle cx="12" cy="12" r="10" fill="'+ink+'"/><path d="'+(i===8?'M7 13V7h8v2m-5 1h7v7h-7Z':'M7 8h10M7 12h10M7 16h10')+'"/>';
-  }else if(i<12){
-    shape='<circle cx="12" cy="12" r="10" fill="'+ink+'"/><path d="'+(i===10?'M9 7v10h6':'M9 17V7h4a3 3 0 010 6H9m4 0 3 4')+'"/>';
+  if(wide){
+    const edge=i<6?'M2 10Q2 6 6 5Q16 2 26 5Q30 6 30 10V17Q30 21 26 21H6Q2 21 2 17Z':
+      'M5 4Q16 1 27 4Q30 5 29 10L27 19Q26 22 23 22H9Q6 22 5 19L3 10Q2 5 5 4Z';
+    const side=i%2?'M8 17V8H11.5C15.7 8 15.7 13 11.5 13H8M11.5 13L15 17':'M9 8V17H15';
+    const key=i<6?'M18 8H21.6C25.3 8 25.3 12.3 21.6 12.3H18M21.6 12.3C25.8 12.3 25.8 17 21.6 17H18V8':'M18 8H25M21.5 8V17';
+    shape='<path d="'+edge+'" fill="'+ink+'"/>'+mark(side+key,2.1);
+  }else if(i>=12&&i<=15||i>=18){
+    const angle=[0,180,-90,90][i-12]??(i===18?0:90);
+    const arrow='<path d="M9 9V6L12 3L15 6V9Z" fill="#ffe096" stroke="none"/>';
+    shape='<path fill="#172e47" stroke="#aabed1" d="M8 1H16V8H23V16H16V23H8V16H1V8H8Z"/>'+
+      '<g transform="rotate('+angle+' 12 12)">'+arrow+(i>=18?'<g transform="rotate(180 12 12)">'+arrow+'</g>':'')+'</g>';
   }else{
-    shape='<path fill="'+ink+'" d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6Z"/><path transform="rotate('+[0,180,-90,90][i-12]+' 12 12)" fill="#ffcf62" stroke="none" d="M9 10V7l3-3 3 3v3z"/>';
+    shape='<circle cx="12" cy="12" r="10.5" fill="'+ink+'"/><circle cx="12" cy="12" r="8.5" fill="'+color+'" fill-opacity=".1" stroke="none"/>';
+    if(i<4){
+      const letter=['M7.6 17L12 6.8L16.4 17M9.2 13.8H14.8','M9 7H12.6C16.7 7 16.7 11.8 12.6 11.8H9M12.6 11.8C17.3 11.8 17.3 17 12.6 17H9V7','M8 7L16 17M16 7L8 17','M8 7L12 12.4L16 7M12 12.4V17'][i];
+      shape+=mark(letter,2.3);
+    }else if(i<10){
+      shape+=mark(i===8?'M7.5 14H6V6.5H14V8M10 10.5H18V17.5H10Z':'M7 8H17M7 12H17M7 16H17',1.8);
+    }else{
+      const side=i%2?'M9 17V7H12C17 7 17 13 12 13H9M12 13L15.5 17':'M10 7V17H15.5';
+      shape+=i>=16?mark(side,2.2):'<g transform="translate(-1 2) scale(.8)">'+mark(side+'M19 7H22L19.5 11Q24 11 23 15Q22 18 18 16',2.2)+'</g>';
+    }
   }
-  return '<svg class="pad-glyph" data-pad="'+i+'" role="img" aria-label="'+padBtnLabel(i)+'" viewBox="0 0 24 24" fill="none" stroke="'+lit+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+shape+'</svg>';
+  const label=['Left stick','Right stick','D-Pad ↑↓','D-Pad ←→'][i-16]||padBtnLabel(i);
+  return '<svg class="pad-glyph'+(wide?' shoulder':'')+'" data-pad="'+i+'" role="img" aria-label="'+label+'" viewBox="0 0 '+(wide?32:24)+' 24" fill="none" stroke="'+color+'" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+shape+'</svg>';
+}
+function padZoomButton(){
+  return !PAD_USED.has(10)?10:!PAD_USED.has(14)?14:null;
+}
+function padZoomGuide(){
+  const button=padZoomButton();
+  return button==null?'':' · <span class="pad-action">'+padGlyph(button)+' + '+padGlyph(17)+t(' ↕ 缩放',' ↕ Zoom')+'</span>';
 }
 function inputHint(el,key,button){
   if(padMode)el.innerHTML=padGlyph(button);
@@ -5693,7 +5712,8 @@ function refreshInputHints(){
   for(const [id,k,i] of [['charPanel','C',12],['rosterPanel','O',8]]){
     const el=$(id).querySelector('.hint');
     el.hidden=screenTouch||(padMode&&PAD_USED.has(i));
-    el.innerHTML=el.hidden?'':(padMode?padGlyph(i):'<b>'+k+'</b>')+t(' 关闭',' Close');
+    const scroll=padMode&&id==='charPanel'?padGlyph(16)+t(' 滚动 · ',' Scroll · '):'';
+    el.innerHTML=el.hidden?'':scroll+(padMode?padGlyph(i):'<b>'+k+'</b>')+t(' 关闭',' Close');
   }
   for(const s of slots){
     skillHint(s.el.children[0],s.k);
@@ -5706,7 +5726,7 @@ function refreshInputHints(){
     if(btn)inputHint(btn.querySelector('kbd')||btn.appendChild(document.createElement('kbd')),k,i);
   }
   syncSkipWaitBtn();
-  $('hint').innerHTML=padMode?padGlyph(10)+t(' 移动',' Move')+' · '+padGlyph(11)+t(' 视角',' Camera')+
+  $('hint').innerHTML=padMode?padGlyph(16)+t(' 移动',' Move')+' · '+padGlyph(17)+t(' 视角',' Camera')+padZoomGuide()+
     ' · '+padGlyph(6)+t(' 目标',' Target')+' · '+padGlyph(12)+t(' 角色',' Hero')+' · '+padGlyph(8)+t(' 背包',' Bag'):
     screenTouch?'':t('<b>WASD</b> 移动 · <b>右键拖动</b> 转向 · <b>Tab</b> 选目标 · <b>C</b> 角色与装备','<b>WASD</b> Move · <b>RMB Drag</b> Turn · <b>Tab</b> Target · <b>C</b> Character')+(KEY2ACT.KeyB?'':t(' · <b>B</b> 背包',' · <b>B</b> Bag'));
 }
@@ -5830,6 +5850,20 @@ function updateHUD() {
 function show(id, on) { $(id).hidden = !on; }
 /* ---- 个人属性面板（C）---- */
 let charOpen=false,charKey='';
+let panelStickHeld=false,scrollRemainder=0;
+function updatePanelStick(dt) {
+  // A held stick belongs to the panel until it returns to neutral, even across close.
+  const active=charOpen&&!bagFrom&&inPlay();
+  const dx=padMode?pad.lx:stick.dx,dy=padMode?pad.ly:stick.dz;
+  if(!dx&&!dy)panelStickHeld=false;
+  else if(active)panelStickHeld=true;
+  if(!active||!dy||(!padMode&&ctl.aiming)){scrollRemainder=0;return;}
+  const panel=$('charPanel');
+  const pixels=dy*Math.max(330,panel.clientHeight*1.6)*dt+scrollRemainder;
+  const step=Math.trunc(pixels);
+  scrollRemainder=pixels-step;
+  if(step)panel.scrollTop+=step;
+}
 function charRows() {
   const pct=v=>Math.round(v*100)+'%', seconds=v=>v.toFixed(2)+t(' 秒','s');
   if(game.state==='mp') {
@@ -6332,46 +6366,57 @@ function gpMenuItems(scr) {
   return out;
 }
 function gpBagNav(dir,filterStep,confirm,back,setFocus) {
-  if(forgeOpen){
-    const options=[...$('forgeList').querySelectorAll('button:enabled'),$('bagForge')];
-    let i=Math.max(0,options.indexOf(gpFocusEl));
-    if(dir)i=(i+(dir==='U'||dir==='L'?-1:1)+options.length)%options.length;
-    setFocus(options[i]);
-    if(back||confirm){
-      (back?$('bagForge'):options[i]).click();
-      setFocus(document.activeElement);
-    }
+  const forge=$('bagForge'),filter=$('lootFilter');
+  if(back) {
+    if(forgeOpen){forge.click();setFocus(forge);}
+    else toggleBag();
     return;
   }
-  if(back) {toggleBag();return;}
-  if(!charOpen) toggleChar(true);
-  if(filterStep) {
-    const filter=$('lootFilter'), n=filter.options.length;
-    filter.selectedIndex=(filter.selectedIndex+filterStep+n)%n;
-    renderBag();sfx.ui();
+  if(!forgeOpen){
+    if(confirm&&gpFocusEl===filter&&!filterStep)filterStep=1;
+    if(filterStep){
+      const n=filter.options.length;
+      filter.selectedIndex=(filter.selectedIndex+filterStep+n)%n;
+      renderBag();sfx.ui();
+    }
   }
-  const worn=[...$('cpEquipment').querySelectorAll('button')];
-  const loot=[...$('bagList').querySelectorAll('button:enabled')];
-  const actions=[$('bagClean'),$('bagUndo'),$('bagForge')].filter(el=>!el.disabled&&!el.hidden);
-  const right=loot.concat(actions);
+  const header=[forge,$('bagChar'),$('bagClose')];
+  const tools=[filter,$('bagClean')].filter(el=>!el.disabled);
+  const worn=charOpen&&!forgeOpen?[...$('cpEquipment').querySelectorAll('button:enabled')]:[];
+  const items=[...$(forgeOpen?'forgeList':'bagList').querySelectorAll('button:enabled')];
+  // Navigate the two horizontal toolbars separately from the two equipment columns.
+  const rows=[header];
+  if(!forgeOpen)rows.push(tools);
+  const column=worn.includes(gpFocusEl)||!items.length?worn:items;
+  for(const el of column)rows.push([el]);
+  if(!forgeOpen&&!$('bagUndo').hidden)rows.push([$('bagUndo')]);
   let target=gpFocusEl;
-  if(!worn.includes(target)&&!right.includes(target)) target=loot[0]||worn[0]||actions[0]||$('bagClose');
-  if(dir==='L'||dir==='R') {
-    const column=dir==='L'?worn:right;
-    const slot=target.closest('[data-slot]')?.dataset.slot;
-    if(column.length&&!column.includes(target)) target=column.find(el=>el.closest('[data-slot]')?.dataset.slot===slot)||column[0];
-  } else if(dir) {
-    const column=worn.includes(target)?worn:right;
-    if(column.length) target=column[(column.indexOf(target)+(dir==='D'?1:-1)+column.length)%column.length];
+  let i=rows.findIndex(row=>row.includes(target));
+  if(i<0){
+    target=items[0]||worn[0]||(forgeOpen?forge:filter);
+    i=rows.findIndex(row=>row.includes(target));
   }
-  if(dir&&target!==gpFocusEl) sfx.ui();
+  const row=rows[i];
+  if(dir==='L'||dir==='R'){
+    if(row===header||row===tools){
+      target=row[(row.indexOf(target)+(dir==='L'?-1:1)+row.length)%row.length];
+    }else if(column.includes(target)&&!forgeOpen){
+      const other=dir==='L'?worn:items;
+      const slot=target.closest('[data-slot]').dataset.slot;
+      if(other!==column)target=other.find(el=>el.closest('[data-slot]').dataset.slot===slot)||other[0]||target;
+    }
+  }else if(dir){
+    const next=rows[(i+(dir==='D'?1:-1)+rows.length)%rows.length];
+    target=next===tools&&dir==='U'?tools[tools.length-1]:next[0];
+  }
+  if(dir&&target!==gpFocusEl)sfx.ui();
   setFocus(target);
-  if(confirm&&!filterStep) {
+  if(confirm&&!filterStep&&target!==filter){
     target.click();
-    // Swapping rebuilds both lists. changeGear focuses the corresponding slot.
-    if(bagFrom) {
+    // Gear swaps, cleanup and undo explicitly focus their follow-up control.
+    if(bagFrom&&target!==$('bagChar')){
       const next=document.activeElement;
-      setFocus(next.matches('#bagPanel button:enabled')?next:$('bagClose'));
+      if(next.matches('#bagPanel :is(button,select):enabled')&&!next.closest('[hidden]'))setFocus(next);
     }
   }
 }
@@ -6531,6 +6576,7 @@ function pollGamepad(dt) {
     syncPadPrev(gp); for (const k in DEFAULT_PADMAP) pad.prev['a_'+k]=false; return;
   }
   if (rx || ry) {
+    const zoomButton=padZoomButton();
     if (ctl.aiming) {
       const p = game.state === 'mp' ? net.lp : player;
       if (p && !ctl.pt) ctl.pt = { x: p.x, z: p.z };
@@ -6541,6 +6587,10 @@ function pollGamepad(dt) {
         ctl.pt.x += (Math.sin(b) * fwd - Math.cos(b) * str) * 18 * dt;
         ctl.pt.z += (Math.cos(b) * fwd + Math.sin(b) * str) * 18 * dt;
       }
+    } else if(zoomButton!=null&&down(zoomButton)) {
+      // Preserve yaw and pitch during zoom. Match the wheel and pinch limits.
+      ctl.dist=clamp(ctl.dist*Math.exp(ry*1.4*dt),4,28);
+      lookPauseT=performance.now()+1800;
     } else {
       ctl.camYaw -= rx * 2.7 * dt;
       ctl.pitch = clamp(ctl.pitch + ry * 1.9 * dt, 0.12, 1.38);
@@ -6628,7 +6678,10 @@ function ctlInput(dt, frozen) {
     if (keys.KeyA) str -= 1; if (keys.KeyD) str += 1;                       // A/D 左右平移（默认）
     if (keys.ArrowLeft) turn -= 1; if (keys.ArrowRight) turn += 1;          // 方向键仍可转向
     if (ctl.rmb) { str += turn; turn = 0; }
-    fwd -= (ctl.aiming ? 0 : stick.dz) + pad.ly; str += (ctl.aiming ? 0 : stick.dx) + pad.lx;
+    if(!panelStickHeld){
+      fwd -= (ctl.aiming ? 0 : stick.dz) + pad.ly;
+      str += (ctl.aiming ? 0 : stick.dx) + pad.lx;
+    }
   }
   if (turn) ctl.yaw -= turn * 2.9 * dt;
   // During gaze, WASD also turns the hero toward the movement direction.
@@ -6736,7 +6789,7 @@ function updateReticle(p, u) {
   const aimMode=padMode?'pad'+PADMAP.u[0]:touchMode?(canceled?'cancel':'touch'):'mouse';
   if(hint.dataset.mode!==aimMode){
     hint.dataset.mode=aimMode;
-    hint.innerHTML=padMode?padGlyph(11)+t(' 瞄准 · 松开',' Aim · Release ')+padGlyph(PADMAP.u[0])+t(' 释放 · ',' to fire · ')+padGlyph(1)+t(' 取消',' Cancel')
+    hint.innerHTML=padMode?padGlyph(17)+t(' 瞄准 · 松开',' Aim · Release ')+padGlyph(PADMAP.u[0])+t(' 释放 · ',' to fire · ')+padGlyph(1)+t(' 取消',' Cancel')
     : touchMode ? (canceled ? t('松手取消','Release to cancel') : t('拖动瞄准 · 松手释放 · 拖回内圈取消','Drag to aim · Release to fire · Return to center to cancel'))
     : t('移动鼠标瞄准 · 左键确认 · 右键 / Esc 取消','Mouse aim · Left click confirm · Right click / Esc cancel');
   }
@@ -7511,8 +7564,8 @@ function renderControlGuide() {
   if (foot) {
     foot.hidden = false;
     foot.innerHTML = padMode
-      ? [[10,'移动','Move'],[11,'视角','Camera'],[6,'目标','Target'],[13,'锁小鸡','Chicken'],[15,'自动普攻','Auto'],[12,'角色','Hero'],[9,'暂停','Pause']]
-        .filter(([i])=>!PAD_USED.has(i)).map(([i,cn,en])=>padGlyph(i)+' '+t(cn,en)).join(' · ')+' · '+bagPadGuide()
+      ? [[16,'移动','Move'],[17,'视角','Camera'],[6,'目标','Target'],[13,'锁小鸡','Chicken'],[15,'自动普攻','Auto'],[12,'角色','Hero'],[9,'暂停','Pause']]
+        .filter(([i])=>!PAD_USED.has(i)).map(([i,cn,en])=>padGlyph(i)+' '+t(cn,en)).join(' · ')+padZoomGuide()+' · '+bagPadGuide()
       : t('固定键位：WASD 移动 · 右键视角 · Tab 选目标 · C 属性 · O 战榜', 'Fixed: WASD Move · RMB Camera · Tab Target · C Stats · O Board') + (KEY2ACT.KeyB?'':t(' · B 背包',' · B Bag'));
   }
   g.querySelectorAll('.bind-btn').forEach(b => b.addEventListener('click', () => {
@@ -8712,6 +8765,7 @@ function frame(now) {
   flashesThisFrame=0;
   const raw = Math.min(0.25, Math.max(0, (now - last) / 1000)), real = Math.min(0.05, raw); last = now;
   pollGamepad(real);
+  updatePanelStick(real);
   const st = game.state;
   if (st !== 'paused') game.time += real;
   if (st === 'playing' || st === 'over') {

@@ -38,7 +38,9 @@ main(async()=>{
   assert(await page.evaluate(()=>__arenaCtl.aiming));
   await page.evaluate(()=>{__pad.axes[2]=1;});await frames(page,4);
   const right=await page.evaluate(()=>({...__arenaCtl.pt}));
-  await page.evaluate(()=>{__pad.axes[2]=0;__pad.axes[3]=-1;});await frames(page,4);
+  const dist=await page.evaluate(()=>{__pad.buttons[10].pressed=true;__pad.axes[2]=0;__pad.axes[3]=-1;return __arenaCtl.dist;});await frames(page,4);
+  assert.equal(await page.evaluate(()=>__arenaCtl.dist),dist,'ultimate aim takes priority over zoom');
+  await page.evaluate(()=>{__pad.buttons[10].pressed=false;});
   const up=await page.evaluate(()=>({...__arenaCtl.pt}));assert(Math.hypot(up.x-right.x,up.z-right.z)>10);
   await page.evaluate(()=>{__pad.axes[3]=0;});await frames(page,4);
   const held=await page.evaluate(()=>({...__arenaCtl.pt}));assert(Math.hypot(held.x-up.x,held.z-up.z)<.1);

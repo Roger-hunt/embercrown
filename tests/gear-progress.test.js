@@ -28,6 +28,22 @@ main(async()=>{
     await press(12);
     assert.ok(await page.isVisible('#charPanel .hint svg[data-pad="12"]'));
     assert.equal(await page.locator('#skills .key svg').count(),6);
+    const drive=async (axis,value)=>{await page.evaluate(([axis,value])=>{padTest.axes[axis]=value;},[axis,value]);await frames(page,4);};
+    const scroll=()=>page.locator('#charPanel').evaluate(el=>el.scrollTop);
+    const motion=()=>page.evaluate(()=>__arenaCtl.ml);
+    await drive(1,1);assert(await scroll()>0,'left stick scrolls the character sheet');
+    assert.equal(await motion(),0);
+    await press(12);assert.equal(await motion(),0,'held scroll cannot move the hero on close');
+    await drive(1,0);await drive(1,-1);assert(await motion()>.9);
+    await drive(1,0);
+    const camera=()=>page.evaluate(()=>{const {dist,pitch,camYaw}=__arenaCtl;return {dist,pitch,camYaw};});
+    const original=await camera();
+    await button(10,true);await drive(3,-1);
+    const near=await camera();assert(near.dist<original.dist);assert.equal(near.pitch,original.pitch);
+    await drive(3,1);const far=await camera();assert(far.dist>near.dist);assert.equal(far.pitch,original.pitch);
+    await drive(3,0);await button(10,false);await drive(3,1);
+    assert((await camera()).pitch>far.pitch);assert.equal((await camera()).dist,far.dist);
+    await drive(3,0);await press(12);
     await page.keyboard.press('KeyC');await page.keyboard.press('KeyC');
     assert.match(await page.innerText('#charPanel .hint'),/C/);
     await page.evaluate(()=>window.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'})));
@@ -40,8 +56,35 @@ main(async()=>{
       RunGear.store(__arena.player.gear,{slot:'weapon',style:'base',rank:3});
     });
     await press(8);await focused('#bagList');assert(await page.isVisible('#bagPadGuide'));
+    const focusOn=async id=>assert.equal(await page.evaluate(()=>document.querySelector('#bagPanel .gp-focus')?.id),id);
+    assert(await page.isDisabled('#bagClean'));
+    await press(12);await focusOn('lootFilter');
+    await press(0);assert.equal(await page.inputValue('#lootFilter'),'relics');
+    await press(4);await focusOn('lootFilter');
+    await press(12);await focusOn('bagForge');
+    await press(0);assert(await page.isVisible('#forgeBody'));
+    await press(1);await focusOn('bagForge');
+    await press(15);await focusOn('bagChar');await press(0);assert(await page.isHidden('#charPanel'));
+    await press(15);await focusOn('bagClose');await press(14);await press(0);assert(await page.isVisible('#charPanel'));
+    await press(13);await focusOn('lootFilter');await press(13);await focused('#bagList');
     await press(0);await focused('#cpEquipment');assert.equal(await page.locator('#bagList button').count(),0);
     await press(0);await focused('#bagList');await press(0);
+    await press(8);
+    await page.evaluate(()=>{
+      const gear=__arena.player.gear;
+      RunGear.store(gear,{slot:'cape',style:'base',rank:6});
+      RunGear.store(gear,{slot:'cape',style:'jade',rank:3});
+      __arena.game.pendingLoot=gear.bag.map(item=>item.id);
+    });
+    await press(8);await focused('#bagList');
+    await page.evaluate(()=>{padTest.axes[1]=-1;});await frames(page,2);
+    await page.evaluate(()=>{padTest.axes[1]=0;});await frames(page,2);
+    await focusOn('bagClean');
+    await press(14);await focusOn('lootFilter');await press(15);await focusOn('bagClean');
+    await press(0);await focusOn('bagUndo');assert.equal(await page.locator('#bagList button').count(),1);
+    await press(0);await focusOn('bagClean');assert.equal(await page.locator('#bagList button').count(),2);
+    await press(12);await focusOn('bagForge');await press(13);await focusOn('lootFilter');
+    await press(13);await focused('#bagList');await press(14);await focused('#cpEquipment');
     await page.evaluate(()=>{
       for(const style of Object.keys(RunGear.appearances)) for(const slot of ['armor','weapon'])
         RunGear.store(__arena.player.gear,{slot,style,rank:8});
@@ -65,7 +108,7 @@ main(async()=>{
     await button(5,false);await button(1,false);
     await press(9);await press(8);await focused('#bagList');await press(1);
     assert(await page.isVisible('#pause'));await press(9);
-    console.log('PASS gamepad filters, columns, scroll, swap, held buttons, pause and blessings');
+    console.log('PASS gamepad character scroll, zoom, toolbars, cleanup, undo, filters, columns, scroll, swap, held buttons, pause and blessings');
 
     const reload=async()=>{
       await reloadToMenu(page);

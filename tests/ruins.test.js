@@ -85,9 +85,15 @@ main(async()=>{
     const gate=await page.evaluate(()=>localStorage.ec_ruins_v1);
     for(const rank of [3,5,1,0]){
       await page.evaluate(rank=>{
+        // Hold the new independent grade fixed to compare with legacy weapons.
+        RunGear.rollQuality=()=>1;
         const gear=a.player.gear;
         if(rank)RunGear.store(gear,{slot:'weapon',style:'frost',rank});
         if(rank>=3)RunGear.swap(gear,'weapon',gear.bag[0]);
+        if(rank===3){
+          const db=GearStash.load();db.classes.mage=gear;
+          localStorage.ec_gear_stash_v1=JSON.stringify(db);
+        }
         if(rank===5)RunGear.store(gear,{slot:'cape',style:'jade',rank:1});
       },rank);
       await enter();await act(()=>{state().victory=true;});
@@ -95,13 +101,14 @@ main(async()=>{
       assert.equal(save.done.gate,true);assert.equal(save.stats.fights.length,1);
       const cue=await page.textContent('#ruinsCue');
       assert.match(cue,/星霜|Froststar/);
-      if(rank>=3){
-        assert.match(cue,/已保留|Equal or better/);assert.equal(save.gear.unread,0);
-        assert.deepEqual(save.gear.bag.map(i=>i.slot),rank===3?[]:['cape']);
+      if(rank===3){
+        assert.match(cue,/重复分解|Duplicate/);assert.equal(save.gear.unread,0);
+        assert.deepEqual(save.gear.bag,[]);
       }else{
         assert.match(cue,/已收取|Looted/);assert.equal(save.gear.unread,1);
-        assert.deepEqual(save.gear.bag.map(i=>[i.rank,i.source]),[[3,'ruins:gate']]);
+        assert.deepEqual(save.gear.bag.map(i=>[i.rank,i.source]),[[3,'ruins:gate'],...(rank?[[1,'legacy']]:[])]);
       }
+      assert.equal(await page.evaluate(()=>GearStash.materials('mage').dust),2,'gate reward settles once');
       await act(()=>{state().victory=true;});
       assert.equal(await page.evaluate(()=>state().stats.fights.length),1);
       if(rank===3){

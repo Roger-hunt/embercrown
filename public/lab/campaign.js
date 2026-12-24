@@ -98,6 +98,54 @@ window.CampaignLab=(()=>{
     $('routeTitle').textContent=dungeon?'逐房间战斗耗时':'逐波耗时';
     $('routeNote').textContent='选择柱条查看单段耗时。橙色为阵亡前耗时，空白为未到达。'+(dungeon?'总时长另含探索与试钟。':'单波含开场和首领登场，生命取该波结束时的读数。');
   }
+  let gearCheck;
+  function renderGearCheck(){
+    const filter=$('classFilter').value,group=gearCheck?.[filter],label=cls[filter]||'全部职业';
+    const box=$('gearCheck');
+    box.hidden=!group||!['day','endless'].includes(selected);
+    if(box.hidden)return;
+    const note=$('gearNote');
+    if(selected==='day'){
+      const rows=group.day.map((s,i)=>'<tr><th scope="row">'+(i?'缺胸甲时补齐':'随机部位')+'</th>'+
+        '<td>'+s.chest+' / '+s.reached+'</td><td>'+(s.entry??'—')+'</td><td>'+s.charge+'</td><td>'+s.clears+' / '+s.runs+'</td></tr>');
+      table('gearMetrics','新档连续挑战 · '+label,['第 10 波奖励','穿胸甲进入第 15 波','平均入场生命','死于冲锋','通关'],rows);
+      note.textContent='按实际掉落换装，比较同批种子。第 10 波只调整已有奖励的部位。此表按职业筛选，独立于固定配装。';
+    }else{
+      const labels=['34、36、37','38、39、41、44、49','40 首领','45 首领'];
+      const rows=group.endless.map((s,i)=>'<tr><th scope="row">'+labels[i]+'</th><td>'+(s.level??'—')+'</td><td>'+
+        s.clears+' / '+s.runs+'</td><td>'+seconds(s.seconds)+'</td><td>'+(s.retreat==null?'—':s.retreat+'%')+'</td></tr>');
+      table('gearMetrics','无尽首领掉落配装 · '+label,['独立抽测波次','平均装备等级','清波','清波平均耗时','后撤时间占比'],rows);
+      const p=group.progress;
+      note.textContent='每波满血起步，穿戴此前无尽首领的掉落，每部位强化 +3。此表只按职业筛选。调整首领战前另有 '+p.attempts+' 局新档连续挑战，其中 '+p.endless+' 局进入无尽，'+p.w38+' 局打到第 38 波，'+p.w45+' 局打到第 45 波。';
+    }
+  }
+  fetch('./gear-check.json').then(r=>r.ok?r.json():null).then(data=>{gearCheck=data;renderGearCheck();}).catch(()=>{});
+  let curve;
+  function renderCurve(){
+    const box=$('arenaCurve');
+    if(!curve||!report)return;
+    const filter=$('classFilter').value;
+    const bands=selected==='endless'?['14/24','34–37','38–49','boss']:['packs','boss'];
+    const labels={packs:'4、9、14',boss:selected==='endless'?'40、45 首领':'15 首领',
+      '14/24':'14、24','34–37':'34、36、37','38–49':'38、39、41、44、49'};
+    const rows=[];
+    for(const band of bands){
+      const keys=Object.keys(cls).filter(k=>filter==='all'||k===filter).map(k=>[profile.value,k,selected,band].join('/'));
+      const pair=[curve.before,curve.after].map(data=>keys.map(k=>data[k]).filter(Boolean));
+      if(!pair[0].length)continue;
+      const metric=(value,total)=>pair.map(records=>{
+        const sum=field=>records.reduce((n,r)=>n+r[field],0);
+        if(!sum(total))return '—';
+        return total==='runs'?sum(value)+'/'+sum(total):Math.round(sum(value)*100/sum(total))+'%';
+      }).map(esc).join(' → ');
+      rows.push('<tr><th scope="row">'+labels[band]+'</th>'+
+        [['clears','runs'],['unhurt','runs'],['standing','active'],['retreat','active'],['hits','arrows']]
+          .map(([v,t])=>'<td>'+metric(v,t)+'</td>').join('')+'</tr>');
+    }
+    box.hidden=!rows.length;
+    if(rows.length)table('curveMetrics','独立满血起步 · 调整前 → 调整后',['抽测波次','清波','无伤清波','站定输出机会','后撤','骷髅箭命中率'],rows);
+  }
+  fetch('./arena-curve.json').then(r=>r.ok?r.json():null).then(data=>{curve=data;renderCurve();}).catch(()=>{});
   function render(){
     if(!report)return;
     const filter=$('classFilter').value;
@@ -117,6 +165,8 @@ window.CampaignLab=(()=>{
     const stage=jobs.filter(j=>j.stage===selected),done=stage.filter(j=>j.result),count=settled(stage).length;
     const dungeon=stage[0]?.mode==='ruins';
     compare(filter);
+    renderGearCheck();
+    renderCurve();
     chart(done,dungeon);
     $('stageNote').textContent='每格显示通过局数 / 有效局数。绿色通过，橙色阵亡，紫色超时，灰色待测。超时不计入通过率。';
     $('stageTitle').textContent=titles[selected]+(dungeon?' · 眠月遗迹':' · 竞技场');
@@ -180,7 +230,7 @@ window.CampaignLab=(()=>{
     const status=data.status==='complete'?'已完成':data.status==='interrupted'?'已中断':stale?'进度未更新':'正在采样';
     const badge=status+' · '+n+' / '+total+' 局';
     $('arenaBadge').textContent=badge;
-    $('campaignStatus').innerHTML='<strong>'+badge+'</strong><span>'+esc(current?titles[current.stage]+' · '+cls[current.cls]+' · 种子 '+current.seed:'固定步长 · '+data.stepMs+' ms')+'</span>';
+    $('campaignStatus').innerHTML='<strong>'+badge+'</strong><span>'+esc(current?titles[current.stage]+' · '+cls[current.cls]+' · 种子 '+current.seed:'连续样本 '+data.updated.slice(0,10)+' · 固定步长 '+data.stepMs+' ms')+'</span>';
     $('runProgress').firstElementChild.style.width=n*100/total+'%';
     if(report?.updated===data.updated&&report.hash===data.hash)return;
     report=data;

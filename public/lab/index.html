@@ -34,6 +34,14 @@
     <p class="subtle" id="stageNote"></p>
     <div class="section-head"><h3 id="stageTitle"></h3><span id="stageResult"></span></div>
     <div id="gearCompare" aria-label="同阶段配装对照"></div>
+    <div id="gearCheck" hidden>
+      <div class="table-scroll" tabindex="0"><table id="gearMetrics"></table></div>
+      <p class="subtle small" id="gearNote"></p>
+    </div>
+    <div id="arenaCurve" hidden>
+      <div class="table-scroll" tabindex="0"><table id="curveMetrics"></table></div>
+      <p class="subtle small">固定配装，每波单独开始，按当前职业与配装筛选，未穿戴本波掉落。站定指射程内连续静止至少 1 秒，后撤指主动远离目标。两项均按战斗时间占比计算。单波结果与下方连续闯关分开统计。</p>
+    </div>
     <div id="routeChart" hidden>
       <div class="route-head"><strong id="routeTitle"></strong><span id="routeValue" aria-live="polite"></span></div>
       <div class="route-scroll"><div id="segments"></div></div>
@@ -69,4 +77,4 @@
 <details class="rule-details"><summary>50 波批次首领规则</summary><div class="table-scroll"><table><thead><tr><th>首领</th><th>自然狂暴</th><th>狂暴加成</th></tr></thead><tbody><tr><th>食人魔</th><td>90 游戏秒</td><td>伤害 ×1.2，追击移速 ×1.25，出招冷却 ×0.8</td></tr><tr><th>巫妖</th><td>90 游戏秒</td><td>伤害 ×1.2，出招冷却 ×0.7</td></tr><tr><th>黑暗骑士</th><td>90 游戏秒</td><td>伤害 ×1.2，出招冷却 ÷1.3</td></tr></tbody></table></div><p class="subtle small">第 15 波起启用，提前 10 秒预警；暂停与演出期间冻结。半血二阶段独立叠加，保留技能前摇和冲锋速度。冷却缩短不等于整套技能频率同比增加。</p></details>
 </section>
 <div class="downloads"><span class="eyebrow">OPEN DATA</span><a href="./report.json" download>50 波快照 JSON ↓</a><a href="./data.json" download>历史波次数据 ↓</a><a href="./boss-data.json" download>历史首领数据 ↓</a></div>
-</main><footer><span>EMBERCROWN ARENA / 实验记录</span><span>数据按批次隔离 · 时间统一标注 · 不自动改正式参数</span></footer></div><script src="/vendor/three.min.js"></script><script src="../models/model-motion.js"></script><script src="../models/model-upgrade.js"></script><script src="../models/equipment.js"></script><script src="./evidence.js"></script><script src="./campaign.js"></script><script src="./timeline.js"></script><script src="./game-animation.js"></script><script src="./arena.js"></script></body></html>
+</main><footer><span>EMBERCROWN ARENA / 实验记录</span><span>数据按批次隔离 · 时间统一标注 · 不自动改正式参数</span></footer></div><script src="/vendor/three.min.js"></script><script src="../models/model-motion.js"></script><script src="../models/model-upgrade.js"></script><script src="../models/equipment.js"></script><script src="./evidence.js"></script><script src="./campaign.js?v=gear1"></script><script src="./timeline.js"></script><script src="./game-animation.js"></script><script src="./arena.js"></script></body></html>

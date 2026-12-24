@@ -7,6 +7,9 @@ const {project,combine}=require('../src/telemetry/campaign');
 const {createTimelineReader}=require('../src/telemetry/timeline');
 const {options,sourceHash}=require('./tools/campaign-batch');
 const {instrument}=require('./tools/campaign-probe');
+const {curvePage,summarize}=require('./tools/arena-curve');
+const {compare}=require('../scripts/export-arena-curve');
+const {project:gearCheck}=require('../scripts/export-gear-check');
 
 (async()=>{
   const dir=await fs.mkdtemp(path.join(os.tmpdir(),'wow-lab-test-'));
@@ -22,6 +25,33 @@ const {instrument}=require('./tools/campaign-probe');
     assert.throws(()=>options(['--seeds','0']));
     assert.throws(()=>options(['--endless','1000']));
     assert.throws(()=>instrument('no hooks'));
+    assert.throws(()=>curvePage('no hooks'));
+    const html=curvePage(await fs.readFile(path.join(__dirname,'../public/index.html'),'utf8'));
+    assert(html.includes('window.curveFlight(p);')&&html.includes('window.curveContact(p);'));
+    const sample={cls:'mage',profile:'stage',stage:'endless',stop:'target',damage:0,active:100,retreat:55,
+      shots:{arrow:{fired:12,hit:0,displaced:7}}};
+    const summary=summarize([37,38,39,40].map(wave=>({...sample,wave})));
+    assert.equal(summary['stage/mage/endless/34–37'].runs,1);
+    assert.equal(summary['stage/mage/endless/38–49'].displaced,14);
+    assert.equal(summary['stage/mage/endless/boss'].unhurt,1);
+    const pair={kind:'independent-waves',stepMs:50,samples:[{...sample,wave:38,seed:1,boon:2,standing:10,token:'PRIVATE'}]};
+    assert(!JSON.stringify(compare(pair,pair)).includes('PRIVATE'));
+    assert.throws(()=>compare(pair,{...pair,samples:[{...pair.samples[0],wave:39}]}),/Different/);
+    assert.throws(()=>compare(pair,{...pair,samples:pair.samples.concat(pair.samples)}),/Duplicate/);
+    const fresh={cls:'mage',seed:2,stage:'day',stop:'death',end:15,token:'PRIVATE',
+      waves:Array.from({length:15},(_,i)=>({wave:i+1,entryHp:93,ranks:{weapon:4},fatal:i===14?'blackKnight:charge':null}))};
+    const protectedRun={...fresh,stop:'target',waves:fresh.waves.map(w=>({...w,ranks:{armor:5},fatal:null}))};
+    const late={kind:'independent-waves',samples:[{...sample,seed:2,profile:'bossLoot',wave:38,seconds:47,
+      loadout:[{rank:14,level:3,id:'PRIVATE'}]}]};
+    const audit=gearCheck([fresh],[protectedRun],late,[fresh]);
+    assert.deepEqual(audit.all.day[0],{runs:1,reached:1,chest:0,entry:93,clears:0,charge:1});
+    assert.equal(audit.mage.day[1].chest,1);
+    assert.deepEqual(audit.all.endless[1],{runs:1,clears:1,level:14,retreat:55,seconds:47});
+    assert.equal(audit.knight.endless[1].retreat,null);
+    assert.equal(audit.all.progress.w38,0);
+    assert(!JSON.stringify(audit).includes('PRIVATE'));
+    assert.throws(()=>gearCheck([fresh],[{...protectedRun,seed:3}],late,[fresh]),/Different/);
+    assert.throws(()=>gearCheck([fresh],[protectedRun],pair,[fresh]),/Invalid endless/);
     const raw={schema:1,hash:sourceHash(),stepMs:50,policy:'p2-v1',updated:new Date().toISOString(),jobs,status:'running',current:1,token:'PRIVATE'};
     jobs[0].result={stop:'death',end:15,ip:'PRIVATE',boons:['疾风之手','PRIVATE'],hp:0,
       events:{gaze:2,unknown:'PRIVATE'},points:[{wave:15,seconds:23,cleared:false,log:'PRIVATE'}],

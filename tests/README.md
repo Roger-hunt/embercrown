@@ -1,14 +1,14 @@
 # 回归测试
 
 ```bash
-bash tests/run.sh                 # 默认运行下表十二组
+bash tests/run.sh                 # 默认运行十三组
 bash tests/run.sh scope           # 只运行静态检查
 bash tests/run.sh pve party gear  # 副本流程、阵容和装备
 bash tests/run.sh p1 p2 blessings # 联动存档、仓库、三周目、套装与祝福
 bash tests/run.sh progress joystick clearance  # P0 补充专项，单独运行
 ```
 
-需要启动服务器的测试使用隔离实例、临时数据目录和固定测试口令。默认回归使用 3947、3958、3967、3976、3978、3986、3987 和 3993 端口。
+需要启动服务器的测试使用隔离实例、临时数据目录和固定测试口令。默认回归使用 3947、3952、3958、3967、3976、3978、3986、3987 和 3993 端口。
 浏览器测试里单人遥测上报被拦截，不会往任何服务器写数据。
 
 | 组 | 文件 | 项数 | 守什么 |
@@ -20,14 +20,15 @@ bash tests/run.sh progress joystick clearance  # P0 补充专项，单独运行
 | `feedback` | `combat-feedback.test.js` | 专项 | 单人和联机开场号角与旋风斩分离、弧光跟随、暴击反馈、群攻音量和静音 |
 | `cycles` | `cycles.test.js` | 专项 | 周目首领触发、位置和朝向判定、键鼠与摇杆输入、二连招、减伤、暂停与转场 |
 | `elite` | `elite.test.js` | 专项 | 精英生成、掉落与控制，首领预警和狂暴 |
-| `gear` | `run-gear.test.js` | 专项 | 装备归属与清理、掉落、拾取、战斗效果、开场祝福、换装、清理粉尘预览与结算、续关与触屏操作 |
+| `ranged` | `ranged.test.js` | 专项 | 锁定、拦截、打断、掩体、无敌、散射和无尽小怪成长 |
+| `gear` | `run-gear.test.js` | 专项 | 装备归属、换装、套装手动分解、无尽第 38 波重复装备与续关、触屏撤销和粉尘合成 |
 | `wardrobe` | `wardrobe.test.js` | 专项 | 端口 3975，收藏、试穿、清理、传说首通、续关与房间外观同步 |
 | `blessings` | `blessings.test.js` | 专项 | 端口 3974，开场三选一、旧档迁移、装备加算、顺劈与旋风斩、清波、游侠侧箭与回血 |
 | `boss` | `boss-enrage.test.js` | 18 场 | 开场祝福属性、计时、伤害与冷却倍率 |
 | `reports` | `wave-report.test.js` | 专项 | 清波血量、目标波次、长局和断点续跑 |
 | `pve` | `ruins.test.js` | 专项 | 英文配音解码、片尾时长与跳过、遗迹手册预览和返回、城门重复奖励与重复结算、入口跳转、暂停与重试、复生、索命影、支线、首领头衔与阶段、伊温行礼、披风黄字、结局回看与无尽存档隔离 |
 | `party` | `ruins-party.test.js` | 两种阵容 | 骑士随机输出队友、刷新与重试保留阵容、嘲讽、医者治疗、群盾和印记 |
-| `p2` | `campaign.test.js`、`sets.test.js`、`forge.test.js` | 专项 | 端口 3973，脚本清波与结算，三轮解锁、续关、套装、清理、碎片结算、粉尘合成与撤销、强化、写入中断恢复与无尽第 16 波 |
+| `p2` | `campaign.test.js`、`sets.test.js`、`forge.test.js` | 专项 | 端口 3973，脚本清波与结算，三轮解锁、续关、套装、清理、碎片结算、粉尘合成与撤销、强化、写入中断恢复、无尽等级成长和独立品质 |
 | `p1` | `progression.test.js` | 专项 | 跨模式仓库、奖励原子恢复、旧档迁移、职业配装、四档解锁、移动端横屏和 PvP 属性隔离 |
 
 ### P0 补充专项
@@ -70,7 +71,7 @@ python3 scripts/sync-timeline-animation.py --check
 
 覆盖单人无尽、眠月遗迹与 Node 联机等路径。eccf 的 `P2PHost` 与 Cloudflare Worker 不在覆盖范围内。
 
-`elite` 组验证第 14/15/20/25 波精英门槛、减伤、控制免疫、必掉药水、史莱姆分裂以及首领狂暴预警和暂停计时。
+`elite` 组验证第 14/15/20/25 波精英门槛、减伤、控制免疫、必掉药水、史莱姆分裂以及首领狂暴预警和暂停计时。无尽第 38、98 波各生成 1 万次真实出怪队列，分别检查装备、含趣味白装的宝箱与多件掉落频率。
 
 ## 眠月遗迹
 

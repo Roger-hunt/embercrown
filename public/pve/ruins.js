@@ -535,12 +535,12 @@ window.MoonRuins = function (h) {
     }[id];
     if(!item)return;
     const [slot,rank,style]=item;
-    const result=RunGear.receive(p.gear,{slot,rank:Math.min(9,rank+r.difficulty),style,special:'execution',source:'ruins:'+id},true);
+    const result=RunGear.receive(p.gear,{slot,rank:rank+r.difficulty,quality:RunGear.rollQuality(id==='court'||id==='tower',true),style,special:'execution',source:'ruins:'+id},true);
     if(!result)return;
     r.rewards=[result.item];
     if(result.stored){h.syncBagBadge();tone(988,.6,'sine');}
-    const label=result.stored?t('已收取 · ','Looted · '):t('已保留更强或同级装备 · ','Equal or better item kept · ');
-    const message=label+RunGear.name(r.cls,result.item,t);
+    const label=result.stored?t('已收取 · ','Looted · '):t('重复分解 · 粉尘 +','Duplicate · Dust +')+GearStash.dustValue([result.item])+' · ';
+    const message=label+RunGear.name(r.cls,result.item,t)+' · Lv '+result.item.rank+' · GS '+RunGear.score(result.item);
     cue(message);
     return message;
   }
@@ -748,7 +748,7 @@ window.MoonRuins = function (h) {
   }
   function collide(shot){
     if(dist(shot,{x:0,z:0})>r.radius)return true;
-    for(const n of living())if(dist(n,shot)<n.r+shot.r){hit(n,shot.dmg,shot);return true;}
+    for(const n of living())if((!shot.lock||shot.lock===n)&&dist(n,shot)<n.r+shot.r){hit(n,shot.dmg,shot);return true;}
     return false;
   }
   // Each room has at most two isolated pillars. Select a tangent on the nearer obstruction.
@@ -908,7 +908,7 @@ window.MoonRuins = function (h) {
       if((!e.solo||q===p)&&threatened(e,q,pad))cost+=e.warn.left<.5?3:2;
     }
     for(const shot of g.projectiles){
-      if(shot.team!==1||shot.life<=0)continue;
+      if(shot.team!==1||shot.life<=0||shot.lock)continue;
       const dx=q.x-shot.x,dz=q.z-shot.z;
       const t=(dx*shot.vx+dz*shot.vz)/(shot.speed*shot.speed);
       if(t>=0&&t<.45&&Math.hypot(dx-t*shot.vx,dz-t*shot.vz)<shot.r+.44+pad)cost+=3;
@@ -1177,7 +1177,7 @@ window.MoonRuins = function (h) {
       else if(e.waves&&age>=e.waveAt&&!e.warn){aimWave(e,q);e.waveAt=age+3;e.waves--;}
       else if(!e.warn&&age>=e.fireAt){
         e.fireAt=age+2.6;e.atkT=.28;
-        h.spawnProj({team:1,sourceKind:e.kind,kind:'orb',x:e.x,z:e.z,a:angle(e,q),speed:10,r:.36,dmg:Math.round(e.dmg*.6),life:3.2});
+        h.spawnProj({team:1,sourceKind:e.kind,kind:'orb',x:e.x,z:e.z,a:angle(e,q),speed:11,r:.36,lock:q,dmg:Math.round(e.dmg*.45),life:3.2});
       }
       return;
     }
@@ -1193,7 +1193,7 @@ window.MoonRuins = function (h) {
     if(e.phase===1&&age>=e.spikeAt){e.spikeAt+=9;warn(e,'spikes',q,1.3,28,.72);}
     if(!e.warn&&age>=e.fireAt){
       e.fireAt=age+2.6;e.atkT=.28;
-      h.spawnProj({team:1,sourceKind:e.kind,kind:'orb',x:e.x,z:e.z,a:angle(e,q),speed:9,r:.42,dmg:e.dmg,life:3.6});
+      h.spawnProj({team:1,sourceKind:e.kind,kind:'orb',x:e.x,z:e.z,a:angle(e,q),speed:11,r:.42,lock:q,dmg:Math.round(e.dmg*.7),life:3.6});
     }
   }
   function clearRoom(){
@@ -1330,11 +1330,12 @@ window.MoonRuins = function (h) {
         if(!standalone)button('ruinsStyle',t('试穿蚀月守誓','Try Eclipse Oath'),()=>{back();h.openStyles(cls,true);},loot);
       }
       const {stored}=report.reward;
-      const title=add(loot,'b',RunGear.name(cls,item,t)+'  ·  '+t(...RunGear.rarity[RunGear.tier(item)])+'  ·  GS '+RunGear.score(item));
+      const title=add(loot,'b',RunGear.name(cls,item,t)+'  ·  Lv '+item.rank+'  ·  '+t(...RunGear.rarity[RunGear.tier(item)])+'  ·  GS '+RunGear.score(item));
       title.style.color=RunGear.colors[RunGear.tier(item)];
       add(loot,'p',Object.entries(RunGear.attributes(item)).map(([k,v])=>RunGear.bonus(k,v,t)).join('   /   '));
       add(loot,'p',(replay?t('通关记录 · ','Past clear · '):'')+(stored?t('已存入','Banked for '):t('已保留同级或更强装备 · ','Equal or better kept · '))+label(cls)+t('仓库',''));
       add(loot,'em',RunGear.flavor(item,t)).className='gear-lore';
+      if(report.reward.dust)add(loot,'p',t('重复分解 · 余烬粉尘 +','Duplicate · Ember dust +')+report.reward.dust);
       if(report.embers)add(loot,'p',t('已领取 · 余烬碎片 ×','Claimed · Embers ×')+report.embers);
       if(report.legendaryKey)add(loot,'b',t('已领取 · 传说副本钥匙 ×1','Claimed · Legendary dungeon key ×1'));
       add(loot,'p',RunGear.setText(GearStash.fresh(cls),item,t)).className='gear-set';

@@ -25,42 +25,67 @@ function instrument(html) {
       }
     };
     window.labPolicy = ${policy.toString()};
-    window.labBegin = (cls,mode,tier,gear) => {
+    window.labBegin = (cls,mode,tier,gear,start) => {
       clearWorld(); clearInputs(); selCls=cls;
       game.state='menu'; game.time=0; game.cycle=0;
       if (mode==='ruins') {
         $('btnRuins').click();
         $('ruinsStart').click();
-      } else startGame({wave:1,cycle:tier,cls,gear,boons:[],res:RES[CLASSES[cls].res].start});
+      } else if(!gear){
+        if(ruins.path(cls).highest<tier)throw Error('Arena still locked');
+        startGame(null,tier);
+      } else startGame({wave:start,cycle:tier,cls,gear,boons:[],res:RES[CLASSES[cls].res].start});
     };
     ${anchor}`);
 }
 
-function probe({cls,mode,tier,seed,profile,until,boon}) {
+function probe({cls,mode,tier,seed,profile,until,boon,start=1}) {
   const a=__arena,g=a.game,ctl=__arenaCtl,keys=a.keys;
   const dungeon=mode==='ruins';
   const round=n=>Math.round(n*100)/100;
   const random=start=>()=>((start=(Math.imul(start,1664525)+1013904223)>>>0)/4294967296);
-  const ids=random(seed);
+  const ids=random(profile==='natural'?seed^Math.imul(1+tier+(dungeon?4:0),0x9e3779b1):seed);
   // Keep ID generation separate from combat rolls. Only this isolated page
   // sees the replacement, and only while the synchronous probe runs.
-  const rng=Math.random,cryptoRng=crypto.getRandomValues;
+  const rng=Math.random,cryptoRng=crypto.getRandomValues,originalRoll=RunGear.roll;
+  // THREE uses the global RNG for UUIDs. Keep loot independent of asset cache hits.
+  if(profile==='natural'){
+    const loot=random(seed^Math.imul(tier+1,0x85ebca6b));
+    RunGear.roll=(...args)=>{
+      const previous=Math.random;
+      Math.random=loot;
+      try{return originalRoll(...args);}finally{Math.random=previous;}
+    };
+  }
   Math.random=random(seed);
   crypto.getRandomValues=array=>{for(let i=0;i<array.length;i++)array[i]=Math.floor(ids()*4294967296);return array;};
   try {
-    localStorage.clear();
-    const rank=profile==='empty'?0:profile==='high'?9:(dungeon?[5,7,8,9]:[0,6,7,8])[tier];
+    const natural=profile==='natural';
+    if(!natural)localStorage.clear();
+    const rank=natural||profile==='empty'?0:profile==='high'?9:(dungeon?[5,7,8,9]:[0,6,7,8])[tier];
     const temper=profile==='high'?5:rank?tier:0;
     const gear=RunGear.create(cls);
-    if(rank){
+    if(profile==='bossLoot'){
+      // Independent late waves: only prior guaranteed boss drops, with the same
+      // family throughout one run. Each slot gets the observed +3 temper level.
+      if(tier!==3||dungeon||start<26)throw Error('Boss loot requires late endless waves');
+      const runId=RunGear.newId();
+      gear.temper={};
+      for(let wave=5;wave<start;wave+=5){
+        const item=RunGear.roll(cls,wave,100,{boss:true},gear,3,runId);
+        gear.worn[item.slot]=item;
+        gear.temper[item.slot]=3;
+      }
+    }else if(rank){
       gear.temper={};
       for(const slot of RunGear.slots(cls)){
         gear.worn[slot]={slot,rank,style:'frost',armorType:gear.armorType,id:RunGear.newId(),prefix:'keen',special:'execution'};
         gear.temper[slot]=temper;
       }
     }
-    localStorage.ec_gear_stash_v1=JSON.stringify({v:1,classes:{[cls]:gear},claims:{},imported:{},profiles:{[cls]:{journey:{legacyTier:tier,waves:[0,0,0],keys:[1,1,1,1],endless:{}}}}});
-    labBegin(cls,mode,tier,gear);
+    if(!natural)localStorage.ec_gear_stash_v1=JSON.stringify({v:1,classes:{[cls]:gear},claims:{},imported:{},profiles:{[cls]:{journey:{legacyTier:tier,waves:[0,0,0],keys:[1,1,1,1],endless:{}}}}});
+    window.labSeed=seed;
+    labBegin(cls,mode,tier,natural?null:gear,start);
     const p=a.player,r=g.ruins;
     if(p.def.id!==cls || (dungeon?r?.difficulty:g.cycle)!==tier)throw Error('Unexpected stage');
     const bot=labPolicy(true);
@@ -70,6 +95,7 @@ function probe({cls,mode,tier,seed,profile,until,boon}) {
       document.getElementById('boon-'+index).click();
     };
     if(!dungeon)choose(boon);
+    if(natural)window.labEquip();
     const loadout=Object.values(p.gear.worn).map(item=>({
       slot:item.slot,rank:item.rank,style:item.style,affix:item.special||item.prefix,
       level:RunGear.level(p.gear,item.slot),set:RunGear.setId(item)
@@ -99,9 +125,25 @@ function probe({cls,mode,tier,seed,profile,until,boon}) {
       if(!obj||observed.has(obj))return;
       observed.add(obj);result.events[id]=(result.events[id]||0)+1;
     }
-    let elapsed=0,since=0,boss,fight,wave=1,lessonHits=0;
-    const point=cleared=>result.points.push({wave,seconds:round(elapsed-since),hp:Math.ceil(p.hp),cleared});
-    for(let tick=0; tick<36000; tick++){
+    let elapsed=0,since=0,boss,fight,wave=start,lessonHits=0;
+    // Capture gear before combat. The wave clear collects loot before the next equipment window.
+    const snapshot=()=>natural&&!r?{
+      entryHp:Math.ceil(p.hp),maxHp:p.maxHp,
+      ranks:Object.fromEntries(Object.entries(p.gear.worn).map(([slot,item])=>[slot,item.rank])),
+      gs:Object.values(p.gear.worn).reduce((sum,item)=>sum+RunGear.score(item),0),
+      damage:window.curve.damage,active:window.curve.active,retreat:window.curve.retreat
+    }:null;
+    let entry=snapshot();
+    const point=cleared=>{
+      const row={wave,seconds:round(elapsed-since),hp:Math.ceil(p.hp),cleared};
+      if(entry){
+        Object.assign(row,entry);
+        for(const key of ['damage','active','retreat'])row[key]=window.curve[key]-entry[key];
+        if(p.dead)row.fatal=window.curve.fatal?.source;
+      }
+      result.points.push(row);
+    };
+    for(let tick=0; tick<(natural?72000:36000); tick++){
       if(g.state==='upgrade')choose(0);
       if(g.state==='ruinsChoice')document.getElementById('ruinsSkip').click();
       if(g.state!=='playing')throw Error('Unexpected state '+g.state);
@@ -133,8 +175,9 @@ function probe({cls,mode,tier,seed,profile,until,boon}) {
         if(g.phase==='cleared'){
           point(true);
           if(wave===until){result.stop='target';break;}
+          if(natural)window.labEquip();
           document.getElementById('btnSkipWait').click();
-          since=elapsed;wave=g.wave;
+          since=elapsed;wave=g.wave;entry=snapshot();
         }
       }
     }
@@ -153,7 +196,7 @@ function probe({cls,mode,tier,seed,profile,until,boon}) {
     if(!r&&result.boons.length!==1)throw Error('Opening boon missing');
     return {...result,seconds:round(elapsed),hp:Math.ceil(p.hp),end:r?r.room:wave};
   }finally{
-    Math.random=rng;crypto.getRandomValues=cryptoRng;
+    RunGear.roll=originalRoll;Math.random=rng;crypto.getRandomValues=cryptoRng;
     g.state='paused';
   }
 }

@@ -80,7 +80,12 @@ main(async()=>{
     await page.evaluate(()=>{padTest.axes[1]=-1;});await frames(page,2);
     await page.evaluate(()=>{padTest.axes[1]=0;});await frames(page,2);
     await focusOn('bagClean');
-    await press(14);await focusOn('lootFilter');await press(15);await focusOn('bagClean');
+    await press(14);await focusOn('lootFilter');
+    await press(14);await focusOn('bagSalvage');await press(0);await press(13);
+    await press(0);await press(0);await focusOn('bagUndo');
+    await press(0);await focusOn('bagSalvage');
+    await press(1);await focusOn('bagSalvage');
+    await press(15);await focusOn('lootFilter');await press(15);await focusOn('bagClean');
     await press(0);await focusOn('bagUndo');assert.equal(await page.locator('#bagList button').count(),1);
     await press(0);await focusOn('bagClean');assert.equal(await page.locator('#bagList button').count(),2);
     await press(12);await focusOn('bagForge');await press(13);await focusOn('lootFilter');

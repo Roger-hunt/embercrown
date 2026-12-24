@@ -351,11 +351,16 @@ window.GearStash = (() => {
       }
       if(consumed.length)payout+=addDust(account,dustValue(consumed));
     }
-    for(const item of rewards){
-      if(item.armorType!==RunGear.proficiency[cls])continue;
+    const known=new Set(items(stock).map(item=>item.id));
+    for(const raw of rewards){
+      if(!raw?.id||known.has(raw.id)||raw.armorType!==stock.armorType)continue;
+      const drop=RunGear.receive(stock,raw);
+      if(!drop)continue;
+      const {item,stored}=drop;
+      known.add(item.id);
       learn(db,cls,item);
-      if(RunGear.store(stock,item)&&gear.worn[item.slot]?.id===item.id)
-        RunGear.swap(stock,item.slot,stock.bag[0]);
+      if(!stored)payout+=addDust(account,dustValue([item]));
+      else if(gear.worn[item.slot]?.id===item.id)RunGear.swap(stock,item.slot,item);
     }
     commit(db,mode,data);
     return payout;
@@ -378,8 +383,12 @@ window.GearStash = (() => {
         report.legendaryKey=true;
       }
     }
-    report.reward=RunGear.receive(stock,{slot:'cape',style:'dawn',rank:Math.min(9,7+difficulty),
+    report.reward=RunGear.receive(stock,{slot:'cape',style:'dawn',rank:7+difficulty,quality:difficulty>=2?4:3,
       special:'stride',source:'ruins:well'},true);
+    if(award&&report.runId&&!report.reward.stored){
+      report.reward.dust=dustValue([report.reward.item]);
+      addDust(profile(db,cls),report.reward.dust);
+    }
     learn(db,cls,report.reward.item);
     if(award&&report.runId&&difficulty===3){
       const book=album(db,cls);

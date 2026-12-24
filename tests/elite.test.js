@@ -8,6 +8,39 @@ main(async () => {
     browser = await launch();
     const { ctx, page, errors } = await openGame(browser, srv.url);
     await page.click('#btnStart'); await page.click('#boon-0');
+    // Sample the actual spawn queue. Per-kill rates alone miss guaranteed elites.
+    const lootRates=await page.evaluate(()=>{
+      const {game,buildWave}=__arena,cycle=game.cycle,rng=Math.random;
+      let seed=20261224;
+      Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+      try{
+        game.cycle=3;
+        const runs=10000;
+        return [38,98].map(wave=>{
+          let enemies=0,elites=0,gear=0,any=0,multiple=0;
+          for(let i=0;i<runs;i++){
+            let items=0,curios=0;
+            for(const entry of buildWave(wave)){
+              const enemy=typeof entry==='string'?{type:entry}:entry;
+              enemies++;if(enemy.elite)elites++;
+              const drop=RunGear.roll('mage',wave,100,enemy,null,3);
+              if(drop?.curio)curios++;
+              else if(drop)items++;
+            }
+            if(items)gear++;
+            if(items+curios)any++;
+            if(items>1)multiple++;
+          }
+          return {wave,runs,enemies:enemies/runs,elites:elites/runs,gear,any,multiple};
+        });
+      }finally{Math.random=rng;game.cycle=cycle;}
+    });
+    for(const sample of lootRates){
+      assert.equal(sample.elites,3);
+      assert(sample.gear>sample.runs*.15&&sample.gear<sample.runs*.24);
+      assert(sample.any<sample.runs*.28&&sample.multiple<sample.runs*.03);
+      console.log('PASS endless wave loot',JSON.stringify(sample));
+    }
     const result = await page.evaluate(() => {
       const a = window.__arena, g = a.game;
       a.player.hp = a.player.maxHp = 1e8;

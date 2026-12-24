@@ -384,8 +384,11 @@
 #ui :is(.cp-gear-row.empty,.loot-row.vacant){background:#0b1d323d}
 #ui :is(.loot-row em,.cp-gear-row.empty b,.loot-empty>.ic,#styleSetGoal,#styleSlots button:not([aria-pressed=true])){color:var(--soft)}
 #ui :is(#bagChar,.cp-gear-row button,#lootFilter,#styleStage div){background:#11253b;border-color:#8daac067;color:var(--ivory)}
-#ui :is(#bagForge,#bagUndo){background:#0e2238;border:var(--panel-border);color:var(--brass)}
+#ui :is(#bagForge,#bagUndo,#bagSalvage){background:#0e2238;border:var(--panel-border);color:var(--brass)}
 #ui #bagForge[aria-pressed=true],#ui :is(.loot-row,.forge-row) button:not(:disabled){background:var(--action);border-color:#fff0b8;color:#2c2031;box-shadow:none}
+#ui #bagSalvage[aria-pressed=true],#ui .loot-row button[data-confirm]:not(:disabled){background:#923d31;border-color:#efac86;color:#fff3de}
+#ui .stash-head{flex-wrap:wrap}
+#ui #lootFilter{flex:1 1 80px}
 #ui .forge-row button:disabled,#ui .mini-btn:disabled{border-color:var(--edge);background:#172f46;color:#a4b5c5}
 #ui .forge-track i:not(.lit){background:#3a5771}
 #ui #dustLine i{background:#203851}

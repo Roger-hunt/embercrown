@@ -59,11 +59,23 @@ window.RunGear = (() => {
   const families=['base','frost','dawn','jade'];
   const styles=Object.keys(appearances);
   const slots=cls=>Object.keys(catalog).filter(k=>k!=='shield'||cls==='knight');
-  const tier=item=>Math.min(4,Math.floor((item.rank-1)/2));
+  // Pre-quality saves retain their original affixes, stats and salvage values.
+  const tier=item=>item.curio?0:item.quality??Math.min(4,Math.floor((item.rank-1)/2));
+  function rollQuality(boss,elite){
+    const n=Math.random();
+    const [green,blue,purple]=boss?[.08,.38,.83]:elite?[.24,.67,.95]:[.66,.93,.995];
+    return n<green?1:n<blue?2:n<purple?3:4;
+  }
+  // Keep high endless levels meaningful without allowing cooldown or damage taken to reach zero.
+  function growth(item){
+    const extra=item.rank-9;
+    return extra<=0?item.rank-1:8+30*extra/(30+extra);
+  }
+  const roundStat=n=>Math.round(n*100)/100;
   const stat=item=>catalog[item.slot].stats[['frost','dawn'].includes(item.style)?1:0];
   const value=item=>{
     const [, ,base,step]=stats[stat(item)];
-    return base+(item.rank-1)*step;
+    return roundStat(base+growth(item)*step);
   };
   const pick=list=>list[Math.floor(Math.random()*list.length)];
   const prefixPool=item=>Object.keys(prefixes).filter(k=>prefixes[k].stat!==stat(item));
@@ -111,21 +123,17 @@ window.RunGear = (() => {
   function attributes(item,upgrade=0) {
     const key=stat(item);
     const result={[key]:value(item)+upgrade*stats[key][3]};
-    if(item.slot==='armor'&&key!=='maxHp') add(result,'maxHp',8+(item.rank-1+upgrade)*4);
+    if(item.slot==='armor'&&key!=='maxHp') add(result,'maxHp',roundStat(8+(growth(item)+upgrade)*4));
     if(item.slot==='armor' && item.armorType) add(result,armorTypes[item.armorType].trait,1+tier(item));
     if(item.prefix && tier(item)<3) add(result,prefixes[item.prefix].stat,1+tier(item));
     if(item.special && specialties[item.special] && tier(item)>=3)
       add(result,specialties[item.special].stat,specialties[item.special].amount*(tier(item)===4?1.5:1));
+    for(const k in result)result[k]=k==='maxHp'?Math.round(result[k]):roundStat(result[k]);
     return result;
   }
-  // Rank dominates. Convert extra stats to equivalent growth steps so HP
-  // and percentages are comparable, even when a bonus adds to the main stat.
+  // GS only ranks items. Affixes, sets and slot upgrades determine actual bonuses.
   function score(item) {
-    const extras=attributes(item);
-    extras[stat(item)]-=value(item);
-    let points=0;
-    for(const [key,n] of Object.entries(extras)) points+=n/stats[key][3];
-    return item.rank*10+Math.round(points);
+    return item.rank*10+[0,1,3,6,9][tier(item)];
   }
   function cleanupCandidates(gear,visible) {
     // Keep the best representative of each set per slot, even at lower GS.
@@ -140,7 +148,7 @@ window.RunGear = (() => {
     }
     return new Set(usable.filter(item=>item.curio||score(item)<best[group(item)]));
   }
-  // One draw per ordinary kill: 0.01% windfall, 1% gear, 0.5% common curios, 98.49% empty.
+  // Ordinary kills have one shared draw for equipment and common curios.
   const curios={
     goblin:[['写着「绝密」的菜单','Top Secret Lunch Menu'],['欠条的复印件','Photocopied IOU'],['左脚穿的右靴','Right Boot for a Left Foot']],
     deepOne:[['一瓶受潮的海水','Damp Seawater'],['防水的鱼','Waterproof Fish'],['退潮申请表','Low Tide Request Form']],
@@ -153,37 +161,54 @@ window.RunGear = (() => {
     if(e.tier)return null;
     const first=kills===1&&cycle===0&&!e.boss&&!e.elite&&!gear?.worn.weapon&&!gear?.bag.some(i=>i.slot==='weapon');
     let windfall=false,curio;
+    // Up to three elites spawn each wave. Only bosses and the starter weapon are guaranteed.
+    if(e.elite&&!e.boss&&Math.random()>=.05)return null;
     if(!first&&!e.elite&&!e.boss){
-      const chance=Math.random();
-      if(chance>=.0151)return null;
-      if(chance>=.0101)curio=Object.hasOwn(curios,e.type)?e.type:'goblin';
+      // Keep regular drops scarce even as endless pack sizes keep growing.
+      const chance=Math.random()*(cycle===3?Math.max(1,wave/40):1);
+      if(chance>=.0025)return null;
+      if(chance>=.0015)curio=Object.hasOwn(curios,e.type)?e.type:'goblin';
       windfall=chance<.0001;
     }
     const step=Math.min(2,Math.floor((wave-1)/5));
     // Later cycles restart at wave one, but keep their own loot floor.
     let rank;
-    if(e.boss)rank=[4+step,step===2?8:7,step===2?9:8,9][cycle];
-    else if(e.elite)rank=cycle<2?[5,7][cycle]:Math.random()<(cycle===2?.17:.4)?9:8;
-    else if(first||curio)rank=1;
-    else if(windfall)rank=[4,6,7,8][cycle]+Number(step===2);
-    else rank=Math.min([3,5,6,7][cycle],[1,3,5,6][cycle]+step);
+    if(curio)rank=1;
+    else if(cycle===3)rank=7+Math.floor((wave-1)/5)+(e.boss||windfall?2:e.elite?1:0);
+    else if(e.boss)rank=[4+step,step===2?8:7,step===2?9:8][cycle];
+    else if(e.elite)rank=cycle<2?[5,7][cycle]:Math.random()<.17?9:8;
+    else if(first)rank=1;
+    else if(windfall)rank=[4,6,7][cycle]+Number(step===2);
+    else rank=Math.min([3,5,6][cycle],[1,3,5][cycle]+step);
     const setBoss=e.boss&&cycle>0;
-    const slot=first?'weapon':setBoss?['armor','weapon','headwear'][(wave/5-1)%3]||pick(slots(cls)):pick(slots(cls));
+    const rotation=cycle!==3?['armor','weapon','headwear']:
+      cls==='knight'?['armor','weapon','headwear','shield','cape']:['armor','weapon','headwear','cape'];
+    // Redirect the existing Lich drop only when the first cycle still lacks a usable chest.
+    let slot=first?'weapon':setBoss?rotation[(wave/5-1)%rotation.length]||pick(slots(cls)):pick(slots(cls));
+    if(e.boss&&cycle===0&&wave===10){
+      const chest=item=>item?.slot==='armor'&&!item.curio&&item.armorType===proficiency[cls];
+      if(!chest(gear?.worn?.armor)&&!gear?.bag?.some(chest))slot='armor';
+    }
     const creatureLooks={blackKnight:'blackKnight',lich:'lich',cultist:'cultist',goblin:'goblin',deepOne:'deepOne',skeleton:'skeleton',ogre:'blackKnight',orc:'goblin'};
     const style=first?'frost':setBoss?families[(parseInt(runId?.[0],16)||0)%4]:
       e.elite&&cycle>0?pick(families):creatureLooks[e.type]||pick(styles);
     const item={slot,style,rank,armorType:proficiency[cls],source:'solo:'+wave,id:newId()};
     if(curio){item.curio=curio;item.variant=Math.floor(Math.random()*curios[curio].length);}
+    else item.quality=rollQuality(e.boss||windfall,e.elite);
     if(tier(item)<3) item.prefix=pick(prefixPool(item));
     else item.special=pick(Object.keys(specialties));
     return item;
   }
   const newId=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
+  // Only legacy items lack quality. Keep their original validation and require safe GS arithmetic.
+  const validLevel=raw=>Number.isInteger(raw?.rank)&&raw.rank>=1&&(
+    raw.quality===undefined?raw.rank<=9:
+    Number.isInteger(raw.quality)&&raw.quality>=1&&raw.quality<=4&&Number.isSafeInteger(raw.rank*10+9));
   function parse(raw,fallback) {
     const armorType=raw?.armorType===undefined?fallback:raw.armorType;
     if(!raw || typeof raw.slot!=='string' || !Object.hasOwn(catalog,raw.slot) ||
       (raw.slot==='shield' && armorType!=='plate') || !styles.includes(raw.style) ||
-      !Number.isInteger(raw.rank) || raw.rank<1 || raw.rank>9 ||
+      !validLevel(raw) ||
       typeof armorType!=='string' || !Object.hasOwn(armorTypes,armorType)) return null;
     const id=typeof raw.id==='string' && /^[0-9a-f]{32}$/.test(raw.id)?raw.id:newId();
     const source=typeof raw.source==='string' && /^(solo:[1-9]\d{0,8}|ruins:[a-z]{1,16})$/.test(raw.source)?raw.source:'legacy';
@@ -191,6 +216,7 @@ window.RunGear = (() => {
     if(item.rank===1&&Object.hasOwn(curios,raw.curio)&&Number.isInteger(raw.variant)&&curios[raw.curio][raw.variant]){
       item.curio=raw.curio;item.variant=raw.variant;
     }
+    else if(raw.quality!==undefined)item.quality=raw.quality;
     if(tier(item)<3) {
       const pool=prefixPool(item);
       item.prefix=pool.includes(raw.prefix)?raw.prefix:pool[(styles.indexOf(item.style)+Object.keys(catalog).indexOf(item.slot))%pool.length];
@@ -210,7 +236,7 @@ window.RunGear = (() => {
       if(item.armorType===gear.armorType) gear.worn[slot]=item;
       else if(importLegacy)gear.bag.push(item);
     }
-    // Restore oldest first, retaining every distinct build and the highest rank of each variant.
+    // Restore oldest first. Different item levels and qualities can coexist for comparison and salvage.
     const limit=Object.keys(catalog).length*styles.length*(Object.keys(prefixes).length+Object.keys(specialties).length)*Object.keys(armorTypes).length;
     if(Array.isArray(saved?.bag)) for(const entry of saved.bag.slice(0,limit).reverse()) {
       receive(gear,entry,false,fallback,importLegacy);
@@ -222,7 +248,15 @@ window.RunGear = (() => {
     const item=parse(raw,fallback);
     if(!item||(!importLegacy&&item.armorType!==gear.armorType)) return null;
     // Curios are individual salvageable drops, never replacements for normal equipment.
-    const same=other=>item.curio?other?.id===item.id:!other?.curio&&other?.armorType===item.armorType && other.slot===item.slot && other.style===item.style && other.prefix===item.prefix && other.special===item.special && dawnCape(other)===dawnCape(item) && setId(other)===setId(item);
+    const same=other=>{
+      if(!other)return false;
+      if(item.id===other.id)return true;
+      if(item.curio||other.curio)return false;
+      // Never overwrite a banked item with a provisional upgrade. Old saves used one slot per variant.
+      if((item.quality||other.quality)&&score(item)!==score(other))return false;
+      return other.armorType===item.armorType && other.slot===item.slot && other.style===item.style &&
+        other.prefix===item.prefix && other.special===item.special && dawnCape(other)===dawnCape(item) && setId(other)===setId(item);
+    };
     const worn=gear.worn[item.slot],i=gear.bag.findIndex(same);
     if((same(worn)&&worn.rank>=item.rank)||(i>=0&&gear.bag[i].rank>=item.rank)) return {item,stored:false};
     if(notify && (i<0 || i>=gear.unread)) gear.unread++;
@@ -295,6 +329,6 @@ window.RunGear = (() => {
     for(const item of Object.values(p.gear.worn)) outfit[item.slot]=item.style;
     return outfit;
   }
-  return {newId,costs,level,sets,setId,setText,skillMultiplier,catalog,slots,colors,rarity,tier,stat,value,bonus,name,flavor,roll,create,receive,store,swap,totals,capture,apply,look,
+  return {newId,validLevel,rollQuality,costs,level,sets,setId,setText,skillMultiplier,catalog,slots,colors,rarity,tier,stat,value,bonus,name,flavor,roll,create,receive,store,swap,totals,capture,apply,look,
     armorTypes,proficiency,prefixes,appearances,specialties,attributes,score,cleanupCandidates};
 })();

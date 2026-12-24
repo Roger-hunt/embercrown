@@ -865,7 +865,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 .stash-head{padding:9px 0;position:sticky;top:0;z-index:1;background:#142941;display:flex;align-items:center;justify-content:space-between;gap:6px}
 #lootFilter{min-width:0;margin-left:auto;background:#261b3f;color:var(--cream);font:inherit;font-size:13px;border-radius:8px;border:1px solid #806a9b;padding:4px 7px;cursor:pointer}
 .stash-head h3{white-space:nowrap;font-variant-numeric:tabular-nums}
-#bagClean,#bagUndo{padding:5px 9px;min-height:30px;font:600 12px var(--f-body);border:1px solid #b99560;border-radius:8px;background:#352747;box-shadow:0 2px 0 #211731}
+#bagSalvage,#bagClean,#bagUndo{white-space:nowrap;padding:5px 9px;min-height:30px;font:600 12px var(--f-body);border:1px solid #b99560;border-radius:8px;background:#352747;box-shadow:0 2px 0 #211731}
 #bagClean:disabled{color:var(--muted);border-color:#75658a;box-shadow:none;cursor:default}
 #bagUndo{margin-left:10px}
 .gear-score{display:inline-block;margin-left:6px;font:bold 12px/1.45 var(--f-body);font-variant-numeric:tabular-nums;color:var(--gold);white-space:nowrap}
@@ -882,7 +882,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 .loot-row i,.loot-empty>.ic{color:var(--rarity);flex:none}
 .loot-row i{width:43px;height:43px;position:relative;display:grid;place-items:center;border:1.5px solid currentColor;background:linear-gradient(145deg,#314966,#0d2035);border-radius:9px;box-shadow:inset 0 0 0 2px #241931}
 .loot-row .ic{width:27px;height:27px}
-.loot-row i span{position:absolute;right:-3px;bottom:-3px;color:var(--ink);background:var(--rarity);font:12px/16px var(--f-num);text-align:center;width:16px;border-radius:5px}
+.loot-row i span{position:absolute;right:-3px;bottom:-3px;color:var(--ink);background:var(--rarity);font:12px/16px var(--f-num);text-align:center;min-width:16px;padding-inline:2px;border-radius:5px}
 .loot-row b{color:var(--rarity);font-size:15px}.loot-row small{color:var(--cream)}.loot-row em{font-style:normal;font-size:11px;color:#c4b3d8}
 .loot-row.vacant{background:#21183141;border-style:dashed}.vacant i{background:none;opacity:.56}.vacant small{color:var(--muted)}
 .loot-row button{margin-left:auto;flex:none;font-weight:bold;font-size:13px;background:var(--gold);color:var(--ink);border:1px solid #130b22;border-radius:8px;padding:8px 12px;box-shadow:0 2px 0 #190e26}
@@ -906,7 +906,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 @media(max-width:600px){.hud-right{gap:3px}#hud:has(#btnBag:not([hidden])) .ping{display:none}}
 </style>
 <link rel="stylesheet" href="pve/ruins.css?v=quest1">
-<link rel="stylesheet" href="interface.css?v=pad2">
+<link rel="stylesheet" href="interface.css?v=loot3">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -1281,7 +1281,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <header><h2 id="bagTitle"></h2><div class="bag-head-actions"><button type="button" class="mini-btn" id="bagForge" aria-controls="forgeBody" aria-pressed="false"></button><button type="button" class="mini-btn" id="bagChar" aria-controls="charPanel" aria-expanded="false"></button><button type="button" class="ibtn" id="bagClose" aria-label="关闭">×</button></div></header>
       <div class="bag-body">
         <div id="dustLine"><b id="dustCount"></b><i aria-hidden="true"></i><span id="dustHint"></span></div>
-        <section id="stashBody"><div class="stash-head"><h3 id="stashTitle"></h3><select id="lootFilter"></select><button type="button" class="mini-btn" id="bagClean"></button></div><div id="bagList"></div></section>
+        <section id="stashBody"><div class="stash-head"><h3 id="stashTitle"></h3><button type="button" class="mini-btn" id="bagSalvage"></button><select id="lootFilter"></select><button type="button" class="mini-btn" id="bagClean"></button></div><div id="bagList"></div></section>
         <section id="forgeBody" hidden>
           <p id="forgeHint"></p>
           <div id="forgeList"></div>
@@ -1414,14 +1414,14 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 <script src="vendor/three.min.js"></script>
 <script src="models/model-motion.js"></script>
 <script src="models/model-upgrade.js"></script><script src="models/equipment.js"></script>
-<script src="models/run-gear.js?v=class2"></script>
+<script src="models/run-gear.js?v=loot5"></script>
 <script src="models/arena-boss.js"></script>
-<script src="models/gear-stash.js?v=quest1"></script>
+<script src="models/gear-stash.js?v=loot3"></script>
 <script src="models/wardrobe.js"></script>
 <script src="pve/ruins-models.js?v=pins1"></script>
 <script src="pve/ruins-stage.js?v=quest1"></script>
 <script src="pve/ruins-story.js?v=quest1"></script>
-<script src="pve/ruins.js?v=quest1"></script>
+<script src="pve/ruins.js?v=loot3"></script>
 <script>
 (() => {
 'use strict';
@@ -3249,7 +3249,7 @@ const sfx = {
 
 /* ================= game state ================= */
 const game = {
-  state: 'login', time: 0, wave: 0, kills: 0, phase: '', phaseT: 0, waveHp: 1, waveDmg: 1, bossHp: 1,
+  state: 'login', time: 0, wave: 0, kills: 0, phase: '', phaseT: 0, waveHp: 1, waveDmg: 1, packDmg: 1, bossHp: 1,
   enemies: [], critters: [], critterTimers: [], corpses: [], projectiles: [], zones: [], pickups: [], loot: [], fx: [], spawnQ: [], spawnT: 0,
   shake: 0, hitstop: 0, excite: 0, boss: null,
 };
@@ -3556,10 +3556,10 @@ const ENEMY = {
   deepOne: { name: '深潜者斥候', hp: 34, speed: 5.4, r: 0.45, h: 1.45, dmg: 8, mass: 1, cost: 1, from: 1, build: buildDeepOne, ai: aiMelee, style: 'melee', reach: 1.4, wind: 0.3, rec: 0.64, blood: 0x3a544d },
   slime: { name: '史莱姆', hp: 48, speed: 4.6, r: 0.7, h: 1.1, dmg: 9, mass: 1.3, cost: 2, from: 2, build: buildSlime, ai: aiSlime, blood: 0x4fd6c0 },
   skeleton: { name: '骷髅弓手', hp: 30, speed: 3.6, r: 0.5, h: 1.75, dmg: 9, mass: 1, cost: 2, from: 3, build: buildSkeleton, ai: aiRanged, style: 'bow', near: 6, far: 12, wind: 0.55, cdMin: 1.8, cdMax: 2.8, blood: 0xeee6d0,
-    fire: (e, a) => { spawnProj({ team: 1, kind: 'earrow', x: e.x, z: e.z, a, speed: 15, dmg: e.dmg, life: 2.2, r: 0.3 }); sfx.shoot(); } },
+    fire: fireRanged },
   orc: { name: '兽人蛮兵', hp: 90, speed: 3.3, r: 0.85, h: 2.35, dmg: 20, mass: 3, cost: 4, from: 4, build: buildOrc, ai: aiMelee, style: 'smash', reach: 2.0, wind: 0.8, rec: 1.2, smash: 2.4, blood: 0x5d8a4a },
   cultist: { name: '暗影术士', hp: 52, speed: 3.2, r: 0.5, h: 1.8, dmg: 12, mass: 1, cost: 3, from: 6, build: buildCultist, ai: aiRanged, style: 'cast', near: 6, far: 11, wind: 0.7, cdMin: 2.6, cdMax: 3.6, blood: 0x8a4ac8,
-    fire: (e, a) => { spawnProj({ team: 1, kind: 'orb', x: e.x, z: e.z, a, speed: 7, dmg: e.dmg, life: 4, r: 0.4, homing: 1.3 }); sfx.cast(); } },
+    fire: fireRanged },
   ogre: { name: '碎岩食人魔', hp: 700, speed: 3.6, r: 1.7, h: 4.3, dmg: 24, mass: 14, boss: true, build: buildOgre, ai: aiOgre, style: 'smash', blood: 0xc7906a },
   lich: { name: '枯冠巫妖', hp: 820, speed: 3.2, r: 1.1, h: 3.5, dmg: 15, mass: 10, boss: true, build: buildLich, ai: aiLich, style: 'cast', floaty: true, blood: 0x5fe0a5 },
   blackKnight: { name: '「黑暗骑士」格雷塔', quote: '老鼠，你竟敢破坏我的大门。', voice: GRETA_VOICE, cine: true, hp: 760, speed: 4.5, r: 1.2, h: 3.6, dmg: 22, mass: 11, boss: true, build: buildBlackKnight, ai: aiBlackKnight, style: 'melee', blood: 0x8a1c2e },
@@ -3675,7 +3675,7 @@ function syncBagBadge() {
 function collectLoot(dt,all=false) {
   if(player.dead || !game.loot.length) return;
   const gear=player.gear;
-  let count=0, best, duplicate;
+  let count=0, best, dust=0;
   for(let i=game.loot.length-1;i>=0;i--) {
     const drop=game.loot[i], {g,item}=drop;
     const dx=player.x-drop.x,dz=player.z-drop.z,d=Math.hypot(dx,dz);
@@ -3687,21 +3687,25 @@ function collectLoot(dt,all=false) {
       continue;
     }
     scene.remove(g);game.loot.splice(i,1);
-    if(!RunGear.store(gear,item,true)) {duplicate=item;continue;}
+    const dropResult=RunGear.receive(gear,item,true);
+    if(!dropResult)continue;
+    if(!dropResult.stored){
+      game.pendingSalvage.push(dropResult.item);
+      dust+=GearStash.dustValue([dropResult.item]);
+      continue;
+    }
     game.pendingLoot.push(item.id);
     count++;
-    if(!best || best.rank<item.rank) best=item;
+    if(!best || RunGear.score(best)<RunGear.score(item)) best=item;
   }
+  if(!count&&!dust)return;
+  syncBagBadge();saveSoloState();
   const toast=$('lootToast');
-  if(!count) {
-    if(!duplicate || !toast.hidden) return;
-    toast.style.color='var(--muted)';
-    toast.textContent=RunGear.name(player.def.id,duplicate,t)+t(' · 已保留更强或同级装备',' · Equal or better item kept');
-  } else {
-    syncBagBadge();saveSoloState();
-    toast.style.color=RunGear.colors[RunGear.tier(best)];
-    toast.textContent=t('拾取 ','Looted ')+RunGear.name(player.def.id,best,t)+'  ·  '+gearBonus(best)+(count>1?'  +'+(count-1):'');
-  }
+  toast.style.color=count?RunGear.colors[RunGear.tier(best)]:'var(--muted)';
+  const lines=[];
+  if(count)lines.push(t('拾取 ','Looted ')+RunGear.name(player.def.id,best,t)+' · Lv '+best.rank+' · GS '+RunGear.score(best)+(count>1?'  +'+(count-1):''));
+  if(dust)lines.push(t('重复分解 · 余烬粉尘 +'+dust+'（清波到账）','Duplicate · Ember dust +'+dust+' on clear'));
+  toast.textContent=lines.join(' · ');
   toast.hidden=false;clearTimeout(lootTimer);lootTimer=setTimeout(()=>toast.hidden=true,2800);
   if(count) sfx.pickup();
 }
@@ -3730,10 +3734,11 @@ function gearScoreLabel(item,low=false) {
   const label=document.createElement('span');
   label.className='gear-score'+(low?' low':'');
   const level=item.armorType===player.gear.armorType?RunGear.level(player.gear,item.slot):0;
+  label.title=t('装备等级 × 10 + 品质分，强化另计','Item level × 10 + quality bonus. Tempering is separate.');
   label.textContent='GS '+RunGear.score(item)+(level?'  ◆ +'+level:'')+(low?' ↓':'');
   return label;
 }
-let bagFrom='',bagFocus=null,charOpenedByBag=false,bagBeforeClean=null;
+let bagFrom='',bagFocus=null,charOpenedByBag=false,bagBeforeClean=null,manualSalvage=false;
 function bagPadGuide(forge=false) {
   const hints=forge?[[18,t('选择','Select')],[0,t('强化','Forge')],[1,t('返回','Back')]]:
     [[8,t('背包','Bag')],[18,t('选择','Select')],[19,t('切换','Switch')],[[4,5],t('筛选','Filter')],[0,t('确认','Confirm')],[1,t('返回','Back')]];
@@ -3753,7 +3758,7 @@ function changeGear(slot,item) {
 let forgeOpen=false;
 $('bagForge').onclick=()=>{
   if(!bagFrom)return;
-  forgeOpen=!forgeOpen;
+  manualSalvage=false;forgeOpen=!forgeOpen;
   $('forgeNote').textContent='';
   renderBag();
   $('bagPanel').querySelector('.bag-body').scrollTop=0;
@@ -3820,15 +3825,20 @@ function renderBag() {
   $('bagPadGuide').innerHTML=bagPadGuide(forgeOpen);
   const visible=gear.bag.filter(item=>!filter.value || (filter.value==='relics'?RunGear.tier(item)>=3:item.slot===filter.value));
   $('stashTitle').textContent=t('战利品','Loot')+'  '+(filter.value?visible.length+' / ':'')+gear.bag.length;
+  const manual=$('bagSalvage');
+  manual.textContent=manualSalvage?t('完成','Done'):t('手动分解','Salvage');
+  manual.setAttribute('aria-pressed',manualSalvage);
+  manual.onclick=()=>{
+    manualSalvage=!manualSalvage;
+    renderBag();sfx.ui();manual.focus({preventScroll:true});
+  };
   const bankIds=new Set(bank.bag.map(x=>x.id));
   const pendingIds=new Set(game.ruins?[]:game.pendingLoot);
   const discard=RunGear.cleanupCandidates(gear,visible),clean=$('bagClean');
-  const banked=[],pending=[];
-  for(const item of discard){
-    if(pendingIds.has(item.id))pending.push(item);
-    else if(bankIds.has(item.id))banked.push(item);
-    else discard.delete(item);
-  }
+  const canDiscard=item=>item.armorType===gear.armorType&&(bankIds.has(item.id)||pendingIds.has(item.id));
+  for(const item of discard)if(!canDiscard(item))discard.delete(item);
+  const isPending=item=>pendingIds.has(item.id);
+  const pending=[...discard].filter(isPending),banked=[...discard].filter(item=>!isPending(item));
   const amount=GearStash.dustValue(banked),later=GearStash.dustValue(pending);
   const queued=game.ruins?0:GearStash.dustValue(game.pendingSalvage);
   const made=Math.floor((dust+amount)/rate);
@@ -3836,26 +3846,28 @@ function renderBag() {
   $('dustCount').textContent=t('余烬粉尘 ','Ember dust ')+dust+'/'+rate;
   $('dustLine').style.setProperty('--dust',100*dust/rate+'%');
   const hints=[];
-  if(!forgeOpen&&amount)hints.push(t('清理 +','Salvage +')+amount+(made?' → ◆ +'+made:''));
-  if(!forgeOpen&&later)hints.push(t('清理 +'+later+'（清波到账）','Salvage +'+later+' on clear'));
+  if(manualSalvage)hints.push(t('选择单件再确认，可分解套装','Select and confirm one item, including set pieces'));
+  if(!manualSalvage&&!forgeOpen&&amount)hints.push(t('清理 +','Salvage +')+amount+(made?' → ◆ +'+made:''));
+  if(!manualSalvage&&!forgeOpen&&later)hints.push(t('清理 +'+later+'（清波到账）','Salvage +'+later+' on clear'));
   if(!hints.length)hints.push(rule);
   if(queued)hints.push(t('待清波 +','Pending +')+queued);
   $('dustHint').textContent=hints.join(' · ');
   $('dustLine').title=rule;
-  clean.disabled=!discard.size;
+  clean.disabled=manualSalvage||!discard.size;
   clean.textContent=t('一键清理','Clean up')+' ('+discard.size+')';
   clean.title=t('清理列表内的趣味白装和标 ↓ 的装备。其他装备按套装与部位保留最高 GS、并列和穿戴中的装备。',
     'Salvage common curios and marked (↓) items in this list. Keep the best GS per set and slot, ties and worn gear.');
-  clean.onclick=()=>{
-    if(!bagFrom || !discard.size) return;
+  function salvage(selected,banked,pending){
+    if(!bagFrom || !selected.size) return;
     let receipt;
     try{receipt=GearStash.clean(cls,banked);}catch{stashError();return;}
     if(!receipt){renderBag();showErr(t('仓库已变化，请重新选择','Stash changed. Review the selection.'));return;}
     bagBeforeClean={bag:gear.bag,receipt,pending:pending.length};
     if(pending.length)game.pendingSalvage.push(...pending);
-    gear.bag=gear.bag.filter(item=>!discard.has(item));
+    gear.bag=gear.bag.filter(item=>!selected.has(item));
     saveSoloState();sfx.ui();renderBag();$('bagUndo').focus({preventScroll:true});
-  };
+  }
+  clean.onclick=()=>salvage(discard,banked,pending);
   const totals=gearStats(RunGear.totals(gear));
   $('bagTotals').textContent=totals?t('装备加成 · ','Gear · ')+totals:t('穿戴装备即可获得加成','Equip loot to gain bonuses');
   $('bagUndo').hidden=forgeOpen||!bagBeforeClean;
@@ -3877,13 +3889,35 @@ function renderBag() {
     append(info,'b',name);
     info.append(gearScoreLabel(item,discard.has(item)));
     const line=append(info,'small','');
-    append(line,'span',t(...RunGear.rarity[tier])+(item.curio?t(' · 趣味白装',' · Curio'):'')+(item.special?' · '+t(...RunGear.specialties[item.special].title):'')).className='gear-quality';
+    append(line,'span','Lv '+item.rank+' · '+t(...RunGear.rarity[tier])+(item.curio?t(' · 趣味白装',' · Curio'):'')+(item.special?' · '+t(...RunGear.specialties[item.special].title):'')).className='gear-quality';
     line.append(' · '+gearBonus(item));
     if(item.source.startsWith('ruins:'))line.append(t(' · 眠月遗迹',' · Moonfall Ruins'));
     appendGearLore(info,item);
     if(!game.ruins&&game.pendingLoot.includes(item.id))line.append(t(' · 清波后入库',' · Banked on clear'));
     if(current) append(info,'em',t('当前 GS ','Worn GS ')+RunGear.score(current)+' · '+gearBonus(current));
     const usable=item.armorType===gear.armorType;
+    if(manualSalvage){
+      const value=GearStash.dustValue([item]);
+      const action=t('分解 +','Dust +')+value;
+      const btn=append(row,'button',action);
+      btn.type='button';btn.disabled=!canDiscard(item);
+      btn.setAttribute('aria-label',action+' '+name);
+      btn.onclick=()=>{
+        if(btn.dataset.confirm){
+          salvage(new Set([item]),isPending(item)?[]:[item],isPending(item)?[item]:[]);
+          return;
+        }
+        btn.dataset.confirm='true';
+        btn.textContent=t('确认分解','Confirm');
+        btn.setAttribute('aria-label',btn.textContent+' '+name);
+        btn.focus({preventScroll:true});
+      };
+      btn.onblur=()=>{
+        delete btn.dataset.confirm;btn.textContent=action;
+        btn.setAttribute('aria-label',action+' '+name);
+      };
+      continue;
+    }
     const label=usable?(current?t('替换','Swap'):t('穿戴','Equip')):t(...RunGear.armorTypes[item.armorType].title);
     const btn=append(row,'button',label);btn.type='button';btn.setAttribute('aria-label',label+' '+name);
     btn.disabled=!usable;
@@ -3907,10 +3941,10 @@ $('bagUndo').onclick=()=>{
   if(bagBeforeClean.pending)game.pendingSalvage.splice(-bagBeforeClean.pending);
   player.gear.bag=bagBeforeClean.bag;bagBeforeClean=null;
   saveSoloState();sfx.ui();renderBag();
-  ($('bagClean').disabled?$('lootFilter'):$('bagClean')).focus();
+  (manualSalvage?$('bagSalvage'):$('bagClean').disabled?$('lootFilter'):$('bagClean')).focus();
 };
 function closeBagView() {
-  forgeOpen=false;bagBeforeClean=null;
+  forgeOpen=false;manualSalvage=false;bagBeforeClean=null;
   clearGpFocus();
   show('bagPanel',false);$('hud').inert=false;
   $('respawn').before($('charPanel'));
@@ -4072,7 +4106,7 @@ function poseChicken(c, moving) {
   c.root.position.set(c.x, Math.abs(stride) * .08 + peck * .012, c.z);
   c.rig.adjustPose({ moving, peck }, c.hop / 9.9);
 }
-function heroAttack(p, fa) {
+function heroAttack(p, fa, lock=null) {
   const d = p.def; p.cds.atk = d.atkCd / p.atkMul; p.atkT = p.atkDur; p.castRelease = false; p.aimA = fa; p.aimT = 0.45;
   if (d.id === 'knight') {
     const range = 3.3, half = 0.95;
@@ -4093,7 +4127,7 @@ function heroAttack(p, fa) {
     hitCrittersInArc(p.x, p.z, fa, range, half);
   } else if (d.id === 'ranger') {
     // Keep the main arrow on the reticle, including at one stack.
-    const shoot=(offset,scale)=>spawnProj({ team: 0, kind: 'arrow', x: p.x + Math.sin(fa) * 0.6, z: p.z + Math.cos(fa) * 0.6, a: fa + offset, speed: 30, dmg: 16*scale, pierce: 1, life: 1.1, r: 0.4 });
+    const shoot=(offset,scale)=>spawnProj({ team: 0, kind: 'arrow', lock:offset===0?lock:null, x: p.x + Math.sin(fa) * 0.6, z: p.z + Math.cos(fa) * 0.6, a: fa + offset, speed: 30, dmg: 16*scale, pierce: 1, life: 1.1, r: 0.4 });
     shoot(0,1);
     if(p.mastery===1){
       p.arrowSide=-(p.arrowSide||1);
@@ -4103,7 +4137,7 @@ function heroAttack(p, fa) {
     }
     sfx.shoot();
   } else {
-    spawnProj({ team: 0, kind: 'fire', x: p.x + Math.sin(fa) * 0.7, z: p.z + Math.cos(fa) * 0.7, a: fa, speed: 24.5, dmg: Math.round(24 * (1 + 0.09 * p.mastery)), splash: 2.35 * (1 + 0.12 * p.mastery), life: 1.35, r: 0.5 });
+    spawnProj({ team: 0, kind: 'fire', lock, x: p.x + Math.sin(fa) * 0.7, z: p.z + Math.cos(fa) * 0.7, a: fa, speed: 24.5, dmg: Math.round(24 * (1 + 0.09 * p.mastery)), splash: 2.35 * (1 + 0.12 * p.mastery), life: 1.35, r: 0.5 });
     sfx.fire();
   }
 }
@@ -4501,7 +4535,10 @@ function updatePlayer(dt) {
       if (game.ruins && autoHit && !game.ruins.manual) autoHit = ruins.priority(p) || autoHit;
       if (p.spinUltT <= 0 && (held('atk') || autoHit) && p.cds.atk <= 0) {
         const atkAng = !held('atk') && autoHit ? Math.atan2(autoHit.x - p.x, autoHit.z - p.z) : fa;
-        heroAttack(p, atkAng);
+        const target=held('atk')?ctl.target:autoHit;
+        const lock=p.def.style!=='melee'&&validTarget(target)&&!target.isCritter&&
+          Math.hypot(target.x-p.x,target.z-p.z)<=22?target:null;
+        heroAttack(p, atkAng, lock);
       }
       if (p.spinUltT <= 0 && held('q')) useSkill(p, 0, fa);
       if (held('e')) useSkill(p, 1, fa);
@@ -4549,7 +4586,7 @@ function prepareEnemy(type, o = {}) {
   const hp = Math.round(d.hp * (d.boss ? game.bossHp : game.waveHp) * (tier ? 0.4 : 1) * (elite ? BAL.elite.hp : 1));
   const e = {
     type, d, rig, root: rig.root, x: 0, z: 0, y: 0, face: 0, r: d.r * sz, h: d.h * sz, hp, maxHp: hp,
-    speed: d.speed * rand(0.9, 1.1) * (elite ? BAL.elite.speed : 1), dmg: d.dmg * game.waveDmg * (tier ? 0.6 : 1) * (elite ? BAL.elite.dmg : 1), mass: d.mass * (tier ? 0.6 : 1), kx: 0, kz: 0,
+    speed: d.speed * rand(0.9, 1.1) * (elite ? BAL.elite.speed : 1), dmg: d.dmg * (d.boss?game.waveDmg:game.packDmg) * (tier ? 0.6 : 1) * (elite ? BAL.elite.dmg : 1), mass: d.mass * (tier ? 0.6 : 1), kx: 0, kz: 0,
     flash: 0, stun: 0, freeze: 0, slow: 0, state: 'chase', t: rand(0.2, 0.6), cd: rand(0.8, 2), autoCd: rand(0.6, 1.1), walk: rand(TAU), moving: false,
     windK: 0, atkT: 0, atkDur: 0.25, style: d.style, floaty: d.floaty, seed: rand(10), dead: false, boss: !!d.boss, tier, elite, enraged: false, enrageWarned: false, enrageLeft: d.boss && game.wave >= BAL.enrage.from ? BAL.enrage[type] : null,
     barT: 0, spawnT: 0.4, strafe: Math.random() < 0.5 ? 1 : -1, baseS: rig.root.scale.x,
@@ -4723,6 +4760,10 @@ function hurtEnemy(e, base, o = {}) {
   if (o.slow) e.slow = Math.max(e.slow, o.slow);
   const cc = o.stun || o.freeze;
   if (cc) {
+    // An elite can resist the stun and still lose its cast.
+    if(!game.ruins&&e.state==='aim'&&e.d.ai===aiRanged){
+      e.state='chase';e.windK=0;e.cd=Math.max(e.cd,1.2);
+    }
     if (e.boss) e.slow = Math.max(e.slow, cc);
     else if (!e.elite) { if (o.freeze) e.freeze = Math.max(e.freeze, o.freeze); else e.stun = Math.max(e.stun, o.stun); if (e.state !== 'hop') { e.state = 'chase'; e.windK = 0; } }
   }
@@ -4801,6 +4842,21 @@ function aiMelee(e, dt, P_) {
     if (e.t <= 0) e.state = 'chase';
   }
 }
+// A pack shares one aimed shot at a time. Other archers still fire along a line.
+function reserveLock(p){
+  if(game.time<(p.nextLockAt||0))return false;
+  // In late boss fights, leave room to dodge the telegraphed attack.
+  const lateBoss=game.cycle===3&&game.boss&&game.wave>20;
+  if(lateBoss&&['cwind','charge','cleave'].includes(game.boss.state))return false;
+  p.nextLockAt=game.time+2.2+(lateBoss?Math.min(1,(game.wave-20)*.05):0);
+  return true;
+}
+function fireRanged(e,a){
+  const bolt=e.type==='cultist',lock=e.lockedShot?player:null;
+  spawnProj({team:1,kind:bolt?'orb':'earrow',sourceKind:e.type,x:e.x,z:e.z,a,
+    speed:bolt?11:15,dmg:e.dmg*(lock ? .48 : .78),life:3,r:bolt ? .38 : .3,lock});
+  if(bolt)sfx.cast();else sfx.shoot();
+}
 function aiRanged(e, dt, P_) {
   const D = e.d, dx = P_.x - e.x, dz = P_.z - e.z, d = Math.hypot(dx, dz) || 1, a = Math.atan2(dx, dz);
   turn(e, a, 6, dt);
@@ -4816,10 +4872,13 @@ function aiRanged(e, dt, P_) {
   if (e.elite && tickAuto(e, dt) && e.cd > 0.5 && d < D.far + 6) {
     e.autoCd = 1.45; e.atkT = e.atkDur = 0.22;
     const isOrb = e.type === 'cultist';
-    spawnProj({ team: 1, kind: isOrb ? 'orb' : 'earrow', x: e.x, z: e.z, a, speed: isOrb ? 8.5 : 15, dmg: e.dmg * 0.55, life: isOrb ? 3.5 : 2.2, r: isOrb ? 0.34 : 0.28 });
+    spawnProj({ team: 1, kind: isOrb ? 'orb' : 'earrow', sourceKind:e.type, x: e.x, z: e.z, a, speed: isOrb ? 8.5 : 15, dmg: e.dmg * 0.42, life: isOrb ? 3.5 : 2.2, r: isOrb ? 0.34 : 0.28 });
     isOrb ? sfx.cast() : sfx.shoot();
   }
-  if (e.cd <= 0 && d < D.far + 6) { e.state = 'aim'; e.t = D.wind; }
+  if (e.cd <= 0 && d < D.far + 6) {
+    e.state='aim';e.t=D.wind;
+    e.lockedShot=reserveLock(P_);
+  }
 }
 function aiSlime(e, dt, P_) {
   const dx = P_.x - e.x, dz = P_.z - e.z, d = Math.hypot(dx, dz) || 1, a = Math.atan2(dx, dz), b = e.rig.blob;
@@ -4841,6 +4900,10 @@ function aiSlime(e, dt, P_) {
     if (e.t <= 0) { e.state = 'hop'; e.t = 0.5; e.hopA = e.face; }
   }
 }
+// The stripe marks danger for the player's centre, including both collision radii.
+function chargeRadius(e,p){
+  return e.r+p.r+(e.type==='blackKnight' ? .55 : .5);
+}
 function aiOgre(e, dt, P_) {
   const dx = P_.x - e.x, dz = P_.z - e.z, d = Math.hypot(dx, dz) || 1, a = Math.atan2(dx, dz), enr = e.hp < e.maxHp * 0.5;
   switch (e.state) {
@@ -4859,7 +4922,7 @@ function aiOgre(e, dt, P_) {
         else if (enr && r < 0.55) {
           e.state = 'smash'; e.t = e.t0 = 0.9; e.noSlam = true;
           for (let i = 0; i < 6; i++) { const o = { x: P_.x + (i ? rand(-7, 7) : 0), z: P_.z + (i ? rand(-7, 7) : 0), r: 0.1 }; confine(o); addZone({ x: o.x, z: o.z, r: 2.6, delay: 1.05 + i * 0.2, dmg: e.dmg * 0.85, team: 1, kind: 'rock' }); }
-        } else { e.state = 'cwind'; e.t = 0.85; e.ca = a; lineFx(e.x, e.z, a, 17, 3.8, 0.85); }
+        } else { e.state = 'cwind'; e.t = 0.85; e.ca = a; lineFx(e.x, e.z, a, 17, 2*chargeRadius(e,P_), 0.85); }
       }
       break;
     case 'smash':
@@ -4874,7 +4937,7 @@ function aiOgre(e, dt, P_) {
       e.t -= dt; e.windK = 0.35; e.face = e.ca;
       steer(e, Math.sin(e.ca), Math.cos(e.ca), 25, dt);
       spark(e.x + rand(-1, 1), 0.2, e.z + rand(-1, 1), 0, rand(2, 4), 0, 0xf3dcae, 0.3, 0.4, 5);
-      if (!e.hitP && d < e.r + P_.r + 0.5) { e.hitP = true; hurtPlayer(e.dmg * 1.3, e.x, e.z, 15); }
+      if (!e.hitP && d < chargeRadius(e,P_)) { e.hitP = true; hurtPlayer(e.dmg * 1.3, e.x, e.z, 15); }
       const wall = Math.hypot(e.x, e.z) > R_ARENA - e.r - 0.3;
       if (e.t <= 0 || wall) { if (wall) { game.shake = Math.max(game.shake, 0.5); sfx.thud(); } e.windK = 0; e.state = 'rec'; e.t = wall ? 1.1 : 0.65; }
       break;
@@ -4897,7 +4960,7 @@ function aiLich(e, dt, P_) {
   else { steer(e, dz / d * e.strafe, -dx / d * e.strafe, e.speed * 0.7, dt); if (Math.random() < dt * 0.3) e.strafe *= -1; }
   if (tickAuto(e, dt, e.enraged ? BAL.enrage.lichCd : 1) && e.cd > 0.25 && d < 20) {
     e.autoCd = enr ? 1.25 : 1.65; e.atkT = e.atkDur = 0.22;
-    spawnProj({ team: 1, kind: 'orb', green: true, x: e.x, z: e.z, a, speed: 11, dmg: e.dmg * 0.5, life: 3, r: 0.34 });
+    spawnProj({ team: 1, kind: 'orb', green: true, x: e.x, z: e.z, a, speed: 12, lock:reserveLock(P_)?P_:null, dmg: e.dmg * 0.24, life: 3, r: 0.34 });
     sfx.cast();
   }
   e.cd -= dt / (e.enraged ? BAL.enrage.lichCd : 1);
@@ -4922,6 +4985,7 @@ function castLich(e, P_, a, enr) {
   }
 }
 function aiBlackKnight(e, dt, P_) {
+  const late=game.cycle===3&&game.wave>20;
   const dx = P_.x - e.x, dz = P_.z - e.z, d = Math.hypot(dx, dz) || 1, a = Math.atan2(dx, dz), enr = e.hp < e.maxHp * 0.5;
   switch (e.state) {
     case 'chase':
@@ -4937,8 +5001,10 @@ function aiBlackKnight(e, dt, P_) {
         const r = Math.random();
         if (d < 4.5 && r < 0.6) {
           e.state = 'cleave'; e.t = e.t0 = 0.62; e.ca = a;
-        } else if (d > 5 && r < 0.55) {
-          e.state = 'cwind'; e.t = 0.72; e.ca = a; lineFx(e.x, e.z, a, 16, 2.8, 0.72);
+        } else if (d > 5 && r < 0.55 && !(game.time<e.nextChargeAt)) {
+          e.state='cwind';e.t=late ? .95 : .72;e.ca=a;
+          if(late)e.nextChargeAt=game.time+8;
+          lineFx(e.x,e.z,a,16,2*chargeRadius(e,P_),e.t);
         } else {
           e.state = 'wave'; e.t = e.t0 = 0.75; e.ca = a; sfx.cast();
         }
@@ -4970,17 +5036,22 @@ function aiBlackKnight(e, dt, P_) {
       e.t -= dt; e.windK = 0.4; e.face = e.ca;
       steer(e, Math.sin(e.ca), Math.cos(e.ca), 27, dt);
       spark(e.x + rand(-0.6, 0.6), 0.3, e.z + rand(-0.6, 0.6), 0, rand(2, 4), 0, 0xff3b4e, 0.22, 0.4, 2);
-      if (!e.hitP && d < e.r + P_.r + 0.55) { e.hitP = true; hurtPlayer(e.dmg * 1.35, e.x, e.z, 15); }
+      if (!e.hitP && d < chargeRadius(e,P_)) { e.hitP = true; hurtPlayer(e.dmg * 1.35, e.x, e.z, 15); }
       const wall = Math.hypot(e.x, e.z) > R_ARENA - e.r - 0.3;
       if (e.t <= 0 || wall) {
         if (wall) { game.shake = Math.max(game.shake, 0.45); sfx.thud(); }
-        if (enr) addZone({ x: e.x, z: e.z, r: 3.4, delay: 0.8, dmg: e.dmg, team: 1, kind: 'hex' });
+        if (enr&&(!late||e.hitP)) addZone({ x: e.x, z: e.z, r: 3.4, delay: 0.8, dmg: e.dmg, team: 1, kind: 'hex' });
         e.windK = 0; e.state = 'rec'; e.t = wall ? 0.95 : 0.55;
+        if(game.cycle===3&&!e.hitP)e.t+=wall ? .85 : .45;
       }
       break;
     }
     default:
-      e.t -= dt; if (e.t <= 0) { e.state = 'chase'; e.cd = enr ? rand(0.55, 1.0) : rand(1.0, 1.7); }
+      e.t -= dt;
+      if(e.t<=0){
+        e.state='chase';e.cd=enr?rand(.55,1):rand(1,1.7);
+        if(late)e.autoCd=Math.max(e.autoCd||0,.6);
+      }
   }
 }
 function updateBossEnrage(e, dt) {
@@ -5179,9 +5250,13 @@ function projMesh(kind, green) {
   return m;
 }
 function spawnProj(o) {
-  const p = Object.assign({ pierce: 0, life: 2, r: 0.35, hit: null, homing: 0 }, o);
+  const p = Object.assign({ pierce: 0, life: 2, r: 0.35, hit: null }, o);
   p.vx = Math.sin(o.a) * o.speed; p.vz = Math.cos(o.a) * o.speed;
   const m = projMesh(o.kind, o.green);
+  if(p.team===1&&p.lock){
+    const mark=new T.Mesh(geo('oct',.18),M.fireCore);
+    mark.position.y=.52;m.add(mark);
+  }
   m.position.set(o.x, 1.1, o.z); m.rotation.y = o.a; scene.add(m); p.mesh = m;
   game.projectiles.push(p); return p;
 }
@@ -5201,11 +5276,19 @@ function updateProjectiles(dt) {
   const ps = game.projectiles, pl = player;
   for (let i = ps.length - 1; i >= 0; i--) {
     const p = ps[i];
-    if (p.homing && !pl.dead) {
-      const cur = Math.atan2(p.vx, p.vz), want = Math.atan2(pl.x - p.x, pl.z - p.z), na = cur + clamp(angDiff(want, cur), -p.homing * dt, p.homing * dt);
-      p.vx = Math.sin(na) * p.speed; p.vz = Math.cos(na) * p.speed;
+    let travel=dt;
+    if(p.lock){
+      const q=p.lock;
+      if(q.dead||q.immune||q.cine){killProj(p,i);continue;}
+      const dx=q.x-p.x,dz=q.z-p.z,dist=Math.hypot(dx,dz);
+      if(dist>0){
+        p.vx=p.speed*dx/dist;p.vz=p.speed*dz/dist;
+        if(p.kind==='arrow'||p.kind==='earrow')p.mesh.rotation.y=Math.atan2(dx,dz);
+      }
+      // Stop at the target even if a low frame rate would carry the missile past it.
+      travel=Math.min(dt,dist/p.speed);
     }
-    p.x += p.vx * dt; p.z += p.vz * dt; p.life -= dt;
+    p.x += p.vx * travel; p.z += p.vz * travel; p.life -= dt;
     p.mesh.position.set(p.x, 1.1, p.z);
     if (p.kind === 'fire') { p.mesh.rotation.x += dt * 9; spark(p.x, 1.1, p.z, rand(-1, 1), rand(0, 2), rand(-1, 1), pick([0xff8a2f, 0xffc23d]), 0.2, 0.3, -2); }
     else if (p.kind === 'orb') { p.mesh.rotation.y += dt * 5; if (Math.random() < 0.5) spark(p.x, 1.1, p.z, 0, 0.5, 0, p.green ? 0x7dffb0 : 0xff5ad0, 0.13, 0.3, 0); }
@@ -5214,8 +5297,9 @@ function updateProjectiles(dt) {
     if (gone) { if (p.kind === 'blastarrow') armBlastArrow(p, null); else if (p.splash) explode(p, null); else burst(p.x, 1, p.z, 0xf3dcae, 3, 3, 0.12, 0.25); killProj(p, i); continue; }
     if (p.team === 0) {
       for (const e of game.enemies) {
-        if (e.dead || e.immune || (p.hit && p.hit.has(e))) continue;
+        if ((p.lock&&p.lock!==e)||e.dead || e.immune || (p.hit && p.hit.has(e))) continue;
         if (Math.hypot(e.x - p.x, e.z - p.z) < p.r + e.r) {
+          p.lock=null; // The remaining penetration follows the impact direction.
           if (p.kind === 'blastarrow') armBlastArrow(p, e);
           hurtEnemy(e, p.dmg, { kb: 3.5, fx: p.x - p.vx, fz: p.z - p.vz, slow: p.slow, sk: p.sk });
           if (p.splash) { explode(p, e); gone = true; }
@@ -5224,7 +5308,7 @@ function updateProjectiles(dt) {
           break;
         }
       }
-      if (!gone) for (const c of game.critters.slice()) {
+      if (!gone&&!p.lock) for (const c of game.critters.slice()) {
         if (Math.hypot(c.x - p.x, c.z - p.z) < p.r + c.r) {
           if (p.kind === 'blastarrow') armBlastArrow(p, null);
           killCritter(c);
@@ -5237,7 +5321,8 @@ function updateProjectiles(dt) {
     } else if (game.ruins) {
       if (game.ruins.collide(p)) killProj(p,i);
     } else if (!pl.dead && Math.hypot(pl.x - p.x, pl.z - p.z) < p.r + pl.r) {
-      if (pl.inv <= 0) { hurtPlayer(p.dmg, p.x - p.vx, p.z - p.vz, 4); killProj(p, i); }
+      if (pl.inv <= 0) hurtPlayer(p.dmg, p.x - p.vx, p.z - p.vz, p.lock?0:4);
+      killProj(p,i);
     }
   }
 }
@@ -5447,7 +5532,10 @@ const BAL = {
   spawn:  n => Math.max(0.32, 0.62 - 0.015 * n),
   elite: { from: 15, step: 5, max: 3, hp: 1.6, dmg: 1.25, speed: 0.92, scale: 1.18, resist: 0.15 },
   enrage: { from: 15, warn: 10, ogre: 90, lich: 90, blackKnight: 90, damage: 1.2, ogreSpeed: 1.25, ogreCd: 0.8, lichCd: 0.7, knightCd: 1 / 1.3 },
-  cap:    n => Math.min(26, 10 + n),                                    // 同屏上限
+  cap:    n => Math.min(26, 10 + n),
+  // Endless keeps adding monsters. Ease the simultaneous load and pack HP slope.
+  packWave: n => n<=20?n:20+(n-20)*.65,
+  packGap: n => Math.min(1.25,Math.max(0,n-14)*.055),
 };
 function buildWave(n) {
   const q = []; const bossWave = n % 5 === 0;
@@ -5479,10 +5567,15 @@ function startWave(n) {
   if (devStartWave > 1 && n < devStartWave) n = devStartWave;   // 仅当服务器设置了 DEV_START_WAVE
   const cycle=game.cycle??0;
   game.waveEmbers=0;
-  game.wave = n; game.waveHp = BAL.hp(n)*[1,1.12,1.24,1.30][cycle];
-  game.waveDmg = BAL.dmg(n)*[1,1.07,1.14,1.20][cycle];
+  player.nextLockAt=0;
+  game.wave=n;
+  const packWave=cycle===3?BAL.packWave(n):n;
+  game.waveHp=BAL.hp(packWave)*[1,1.12,1.24,1.30][cycle];
+  const damageScale=[1,1.07,1.14,1.20][cycle];
+  game.packDmg=BAL.dmg(packWave)*damageScale;
+  game.waveDmg=BAL.dmg(n)*damageScale;
   game.bossHp = BAL.bossHp(n)*[1,1.20,1.36,1.48][cycle];
-  game.spawnQ = buildWave(n); game.spawnT = 0; game.packLeft = 0; game.phase = 'intro'; game.phaseT = 1.5;
+  game.spawnQ = buildWave(n); game.spawnT = 0; game.packLeft = 0; game.packCount=0; game.phase = 'intro'; game.phaseT = 1.5;
   $('skipWaitWrap').hidden = true;
   saveSoloState();
   const boss = n % 5 === 0 ? ENEMY[game.spawnQ[0]] : null;
@@ -5497,7 +5590,7 @@ function updateWave(dt) {
   else if (game.phase === 'bossIntro') { if (!game.cine) game.phase = 'fight'; }
   else if (game.phase === 'fight') {
     game.spawnT -= dt;
-    const cap = BAL.cap(game.wave);
+    const cap = game.cycle===3?Math.min(game.boss?14:20,BAL.cap(game.wave)):BAL.cap(game.wave);
     if (game.spawnQ.length && game.spawnT <= 0 && game.enemies.length < cap) {
       const entry = game.spawnQ.shift(), type = typeof entry === 'string' ? entry : entry.type, boss = ENEMY[type].boss;
       // Stagger three enemies through one gate so a single cleave can catch them.
@@ -5509,6 +5602,8 @@ function updateWave(dt) {
       spawnEnemy(type, Math.sin(a) * r, Math.cos(a) * r, typeof entry === 'string' ? {} : entry);
       if (boss) { game.shake = 0.5; sfx.thud(); }
       game.spawnT = boss ? 1.2 : --game.packLeft > 0 ? 0.14 : BAL.spawn(game.wave);
+      if(!boss&&!game.packLeft&&game.cycle===3&&++game.packCount%3===0)
+        game.spawnT+=BAL.packGap(game.wave);
       if (!game.spawnQ.length) setTimeout(() => { if (game.state === 'playing' && !game.spawnQ.length) setGates(false); }, 1500);
     }
     if (!player.dead && !game.spawnQ.length && !game.enemies.length) {
@@ -5893,7 +5988,7 @@ function renderCharEquipment() {
       name.style.color=RunGear.colors[RunGear.tier(item)];
       info.append(gearScoreLabel(item));
       const detail=document.createElement('small');
-      detail.textContent=(item.special?t(...RunGear.specialties[item.special].title)+' · ':'')+gearBonus(item);info.append(detail);
+      detail.textContent='Lv '+item.rank+' · '+t(...RunGear.rarity[RunGear.tier(item)])+' · '+(item.special?t(...RunGear.specialties[item.special].title)+' · ':'')+gearBonus(item);info.append(detail);
       appendGearLore(info,item);
       if(bagFrom) {
         const remove=document.createElement('button');remove.type='button';remove.textContent=t('卸下','Remove');
@@ -6143,7 +6238,7 @@ function startGame(resumeData = null,retryCycle = null) {
   game.soloId=useResume&&resumeData.runId||RunGear.newId();
   game.pendingLoot=useResume&&Array.isArray(resumeData.pendingLoot)?resumeData.pendingLoot:[];
   game.pendingSalvage=useResume&&!resumeData.cleared&&Array.isArray(resumeData.pendingSalvage)
-    ?resumeData.pendingSalvage.filter(item=>item?.id&&Number.isInteger(item.rank)&&item.rank>=1&&item.rank<=9):[];
+    ?resumeData.pendingSalvage.filter(item=>item?.id&&RunGear.validLevel(item)):[];
   if (useResume) {
     const chosen=resumeData.opening===true && BOONS[resumeData.boons?.[0]?.i];
     if(OPENING_BOONS.includes(chosen))grantBoon(player,chosen);
@@ -6369,6 +6464,7 @@ function gpBagNav(dir,filterStep,confirm,back,setFocus) {
   const forge=$('bagForge'),filter=$('lootFilter');
   if(back) {
     if(forgeOpen){forge.click();setFocus(forge);}
+    else if(manualSalvage){$('bagSalvage').click();setFocus($('bagSalvage'));}
     else toggleBag();
     return;
   }
@@ -6381,7 +6477,7 @@ function gpBagNav(dir,filterStep,confirm,back,setFocus) {
     }
   }
   const header=[forge,$('bagChar'),$('bagClose')];
-  const tools=[filter,$('bagClean')].filter(el=>!el.disabled);
+  const tools=[$('bagSalvage'),filter,$('bagClean')].filter(el=>!el.disabled);
   const worn=charOpen&&!forgeOpen?[...$('cpEquipment').querySelectorAll('button:enabled')]:[];
   const items=[...$(forgeOpen?'forgeList':'bagList').querySelectorAll('button:enabled')];
   // Navigate the two horizontal toolbars separately from the two equipment columns.
@@ -6407,9 +6503,12 @@ function gpBagNav(dir,filterStep,confirm,back,setFocus) {
     }
   }else if(dir){
     const next=rows[(i+(dir==='D'?1:-1)+rows.length)%rows.length];
-    target=next===tools&&dir==='U'?tools[tools.length-1]:next[0];
+    target=next===tools?(dir==='U'?tools[tools.length-1]:filter):next[0];
   }
-  if(dir&&target!==gpFocusEl)sfx.ui();
+  if(dir&&target!==gpFocusEl){
+    if(gpFocusEl?.dataset.confirm)gpFocusEl.blur();
+    sfx.ui();
+  }
   setFocus(target);
   if(confirm&&!filterStep&&target!==filter){
     target.click();

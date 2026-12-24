@@ -74,7 +74,7 @@ main(async () => {
       const {game,player}=__arena;
       const random=Math.random;
       try{
-        Math.random=()=>.012;
+        Math.random=()=>.002;
         lootTest.dropGear({type:'goblin',x:player.x,z:player.z});
         const drop=game.loot[0];
         lootTest.collectLoot(0,true);
@@ -112,7 +112,7 @@ main(async () => {
         return {dealt,items,potions,left:g.loot.length,phase:g.phase,bag:a.player.gear.bag.length};
       } finally { Math.random=random; }
     });
-    assert.deepEqual(drops,{dealt:Math.round(100*equipped.dmgMul),items:[9,8],potions:4,left:0,phase:'cleared',bag:4});
+    assert.deepEqual(drops,{dealt:Math.round(100*equipped.dmgMul),items:[11],potions:4,left:0,phase:'cleared',bag:3});
     assert.equal(await page.evaluate(()=>__arena.game.state),'playing');
     await page.click('#btnBag');
     await page.keyboard.press('1');
@@ -176,7 +176,7 @@ main(async () => {
       // Isolate the score/cleanup fixtures from the previous run's banked drops.
       const gear=a.player.gear=RunGear.create('knight');RunGear.apply(a.player);
       for(const [slot,style,rank,special] of [
-        ['weapon','base',9,'storm'],['weapon','skeleton',9,'storm'],['weapon','jade',9,'stride'],
+        ['weapon','base',9,'storm'],['weapon','skeleton',8,'storm'],['weapon','jade',9,'stride'],
         ['weapon','dawn',9,'stride'],['cape','base',6],['cape','jade',3],['shield','lich',1]
       ]) RunGear.store(gear,{slot,style,rank,special});
       a.game.pendingLoot=gear.bag.map(item=>item.id);
@@ -184,21 +184,32 @@ main(async () => {
     await page.keyboard.press('b');
     await page.click('#bagList [data-slot=weapon]:last-child button');
     const beforeClean=await read();
-    assert.equal(await page.locator('#cpEquipment [data-slot=weapon] b + .gear-score').textContent(),'GS 93');
+    assert.equal(await page.locator('#cpEquipment [data-slot=weapon] b + .gear-score').textContent(),'GS 99');
     await page.selectOption('#lootFilter','relics');
     assert.equal(await page.textContent('#bagClean'),'一键清理 (1)');
-    assert.equal(await page.textContent('#bagList .gear-score.low'),'GS 93 ↓');
+    assert.equal(await page.textContent('#bagList .gear-score.low'),'GS 86 ↓');
     const materials=()=>page.evaluate(()=>GearStash.materials(__arena.player.def.id));
     const initialMaterials=await materials();
     await page.click('#bagClean');
-    assert.match(await page.textContent('#dustHint'),/待清波 \+5/);
+    assert.match(await page.textContent('#dustHint'),/待清波 \+4/);
     assert.deepEqual(await materials(),initialMaterials);
     assert(await page.isDisabled('#bagClean'));
     assert.deepEqual((await read()).gear.bag.map(i=>i.style),['lich','jade','base','dawn','jade']);
-    assert.deepEqual(await page.locator('#bagList .gear-score').allTextContents(),['GS 98','GS 98']);
+    assert.deepEqual(await page.locator('#bagList .gear-score').allTextContents(),['GS 99','GS 99']);
     await page.click('#bagUndo');
     assert.equal(await page.evaluate(()=>__arena.game.pendingSalvage.length),0);
     assert.deepEqual(await read(),beforeClean,'undo restores original order and leaves worn gear untouched');
+    // A protected set piece can be individually salvaged and undone.
+    await page.click('#bagSalvage');
+    const protectedPiece=page.locator('#bagList .loot-row').filter({has:page.locator('.gear-set')}).first().locator('button');
+    await protectedPiece.click();
+    assert.equal(await protectedPiece.textContent(),'确认分解');
+    assert.deepEqual(await read(),beforeClean);
+    await protectedPiece.click();
+    assert.match(await page.textContent('#dustHint'),/待清波 \+5/);
+    await page.click('#bagUndo');
+    assert.deepEqual(await read(),beforeClean);
+    await page.click('#bagSalvage');
     await page.selectOption('#lootFilter','');
     assert.equal(await page.locator('#bagList .gear-score.low').count(),2);
     await page.click('#bagClean');
@@ -211,13 +222,13 @@ main(async () => {
     assert.deepEqual(await read(),afterClean,'resume keeps the cleaned bag');
     await page.keyboard.press('b');
     assert(await page.isHidden('#bagUndo') && await page.isDisabled('#bagClean'));
-    assert.match(await page.textContent('#dustHint'),/待清波 \+7/);
+    assert.match(await page.textContent('#dustHint'),/待清波 \+6/);
     await page.click('#bagClose');
     await page.evaluate(()=>{
       const a=__arena,g=a.game;
       g.phase='fight';g.spawnQ.length=0;lootTest.updateWave(0);
     });
-    assert.deepEqual(await materials(),{dust:initialMaterials.dust+7,embers:initialMaterials.embers});
+    assert.deepEqual(await materials(),{dust:initialMaterials.dust+6,embers:initialMaterials.embers});
     assert.ok(await page.evaluate(()=>GearStash.wardrobe('knight').unlocked.weapon.includes('skeleton')));
     const catalog=await page.evaluate(()=>{
       const ranks=Array.from({length:9},(_,i)=>RunGear.tier({rank:i+1}));
@@ -226,7 +237,7 @@ main(async () => {
       const boss=RunGear.roll('knight',25,20,{type:'ogre',boss:true},RunGear.create('knight'),3);
       return {ranks,armor:Object.values(RunGear.proficiency),prefix:!!old.bag[0].prefix,
         epic:RunGear.tier(epic)===3&&!!epic.special&&!epic.prefix,
-        power:RunGear.attributes(epic).atkMul===20,boss:boss.rank===9&&!!boss.special,
+        power:RunGear.attributes(epic).atkMul===20,boss:boss.rank===13&&!!(boss.special||boss.prefix),
         sets:Object.keys(RunGear.sets).length,loose:RunGear.setId(epic)===null};
     });
     assert.deepEqual(catalog,{ranks:[0,0,1,1,2,2,3,3,4],armor:['plate','leather','cloth'],prefix:true,epic:true,power:true,boss:true,sets:7,loose:true});
@@ -259,6 +270,33 @@ main(async () => {
     assert.equal(ownership.foreign,false);assert.equal(ownership.old,0);
     assert.equal(ownership.swap,false);assert.deepEqual(ownership.totals,{});
     assert.deepEqual(ownership.discard,['cloth']);
+    const pickup=await page.evaluate(()=>{
+      const a=__arena,g=a.game;
+      g.cycle=3;a.startWave(38);g.phaseT=500;
+      const random=Math.random;
+      try{
+        for(let i=0;i<2;i++){
+          let first=true;
+          Math.random=()=>first?(first=false,.01):.5;
+          lootTest.dropGear({type:'orc',elite:true,x:0,z:0});
+        }
+        lootTest.collectLoot(0,true);
+      }finally{Math.random=random;}
+      return [g.pendingLoot.length,g.pendingSalvage.length,g.pendingSalvage[0].rank,
+        g.pendingSalvage[0].quality,document.querySelector('#lootToast').textContent];
+    });
+    assert.deepEqual(pickup.slice(0,4),[1,1,15,2]);
+    assert.match(pickup[4],/余烬粉尘 \+3/);
+    const wallet=await materials();
+    await page.keyboard.press('Escape');await page.click('#btnQuit');await page.click('#btnContinue');
+    assert.deepEqual(await page.evaluate(()=>[__arena.game.wave,__arena.game.pendingSalvage[0].rank]),[38,15]);
+    assert.deepEqual(await materials(),wallet);
+    await page.evaluate(()=>{
+      const g=__arena.game;
+      g.phase='fight';g.spawnQ.length=0;lootTest.updateWave(0);
+    });
+    assert.deepEqual(await materials(),{dust:(wallet.dust+3)%10,embers:wallet.embers+Math.floor((wallet.dust+3)/10)});
+    assert.equal(await page.evaluate(()=>GearStash.fresh('knight').bag.filter(x=>x.rank===15&&x.quality===2).length),1);
     assert.deepEqual(errors,[]);
     await ctx.close();
     const touch=await openGame(browser,server.url,{context:{hasTouch:true,viewport:{width:812,height:375},locale:'en-US'}});
@@ -290,6 +328,12 @@ main(async () => {
     await mobile.tap('#bagUndo');
     assert.deepEqual(await mobile.evaluate(()=>GearStash.materials(__arena.player.def.id)),{embers:0,dust:9});
     assert.equal(await mobile.locator('#bagList .loot-row').count(),2);
+    await mobile.tap('#bagSalvage');
+    const banked=mobile.locator('#bagList button').last();
+    await banked.tap();await banked.tap();
+    assert.deepEqual(await mobile.evaluate(()=>GearStash.materials('mage')),{embers:1,dust:2});
+    await mobile.tap('#bagUndo');await mobile.tap('#bagSalvage');
+    assert.deepEqual(await mobile.evaluate(()=>GearStash.materials('mage')),{embers:0,dust:9});
     await mobile.tap('#cpEquipment [data-slot=weapon] button');
     assert(await mobile.isHidden('#bagUndo'));
     await mobile.tap('#bagList button[aria-label*="Froststar"]');await mobile.tap('#bagClose');

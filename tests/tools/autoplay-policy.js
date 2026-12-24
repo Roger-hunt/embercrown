@@ -133,6 +133,9 @@ module.exports = (manual = false) => {
           }
           if (!best || score < best.score) best = { vx, vz, score };
         }
+        // The curve probe also considers holding position, unlike the always-moving baseline.
+        if(window.__curveHold&&stationaryRisk<10&&distance<(melee?3.3+target.r:18)&&
+            (melee||distance>6)&&(!mage||p.hp>.55*p.maxHp))best={vx:0,vz:0};
         const forward = best.vx * ux + best.vz * uz, right = -best.vx * uz + best.vz * ux;
         a.keys.KeyW = forward > 0.35; a.keys.KeyS = forward < -0.35;
         a.keys.KeyD = right > 0.35; a.keys.KeyA = right < -0.35;

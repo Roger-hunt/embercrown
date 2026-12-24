@@ -280,3 +280,37 @@ assert.equal(s.beginRuins({cls,runId:'legendary',difficulty:3}),true);
 assert.equal(s.beginRuins({cls,runId:'legendary-again',difficulty:3}),false);
 assert.equal(s.journey(cls).keys[3],0);
 console.log('PASS keeper rewards, interrupted turn-in and independent Legendary key');
+
+storage.clear();
+const grades=g.create(cls);
+const template={slot:'weapon',style:'frost',rank:15,quality:2,prefix:'swift'};
+const uncommon=g.receive(grades,{...template,quality:1}).item;
+const rare=g.receive(grades,template).item;
+assert.equal(grades.bag.length,2);
+g.swap(grades,rare.slot,rare);
+assert.equal(g.receive(grades,template).stored,false);
+const freshDuplicate=g.receive(g.create(cls),template).item;
+const endWave={cls,runId:'endless',cycle:3,wave:38,gear:grades};
+s.save('solo',endWave,[uncommon,rare],[freshDuplicate,freshDuplicate,rare]);
+s.save('solo',endWave,[uncommon,rare],[freshDuplicate]);
+assert.deepEqual(wallet(cls),[3,0]);
+const bank=s.fresh(cls);
+assert.equal(bank.worn.weapon.rank,15);
+assert.equal(bank.bag[0].quality,1);
+const paid=s.clean(cls,[bank.bag[0]]);
+assert.deepEqual(wallet(cls),[5,0]);
+assert.ok(s.undo(cls,paid));
+assert.deepEqual(wallet(cls),[3,0]);
+const chamber={cls,runId:'tower',room:'east',gear:grades};
+const copy=g.receive(g.create(cls),{...template,source:'ruins:east'}).item;
+s.save('ruins',chamber,[copy,copy,rare]);
+s.save('ruins',chamber,[copy]);
+assert.deepEqual(wallet(cls),[6,0]);
+for(const runId of ['a','b']){
+  const report={last:{cls,runId,difficulty:3}};
+  s.finishRuins(report,true);
+  s.finishRuins(report,true);
+  assert.equal(report.last.reward.dust,runId==='b'?5:undefined);
+}
+assert.deepEqual(wallet(cls),[1,41]);
+console.log('PASS distinct grades, banked manual salvage, duplicate wave, room and cape payouts exactly once');

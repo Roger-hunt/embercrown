@@ -92,7 +92,7 @@ const {project:gearCheck}=require('../scripts/export-gear-check');
       }else{
         assert(z.share>=0&&z.share<=1);
         assert(z.boons.length<=2);
-        if(z.stop==='target')assert.equal(z.end,'well');
+        if(z.stop==='target')assert.equal(z.end,'gate');
       }
       if(j.profile==='empty')assert.deepEqual(z.loadout,[]);
       if(j.profile==='high')assert(z.loadout.every(item=>item.rank===9&&item.level===5));

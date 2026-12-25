@@ -468,6 +468,7 @@ function sanitizeMp(j) {
     cls: soloStr(p && p.cls, 16), bot: p && p.bot ? 1 : 0, input: pickInput(p && p.input),
     kills: soloNum(p && p.kills, 0, 999, 0), deaths: soloNum(p && p.deaths, 0, 999, 0),
     dmg: soloNum(p && p.dmg, 0, 100000000, 0),
+    h: /^[0-9a-f]{4,8}$/.test((p && p.h) || '') ? p.h : null,
   })) : [];
   const humans = players.filter(p => !p.bot);
   return {

@@ -31,8 +31,21 @@ def bal_boss_hp(n: int) -> float:
 def bal_spawn_iv(n: int) -> float:
     return max(0.32, 0.62 - 0.015 * n)  # 同门三只，组内间隔 0.14 秒
 
-def bal_cap(n: int) -> int:
-    return min(26, 10 + n)
+def bal_pack_wave(n: int) -> float:
+    return n if n <= 20 else 20.0 + (n - 20) * 0.65
+
+def bal_pack_gap(n: int) -> float:
+    return min(1.25, max(0.0, n - 14) * 0.055)
+
+def bal_cap(n: int, cycle: int = 0) -> int:
+    base = min(26, 10 + n)
+    if cycle == 3:
+        return min(14 if n % 5 == 0 else 20, base)
+    return base
+
+CYCLE_HP_MUL = (1.0, 1.12, 1.24, 1.30)
+CYCLE_DMG_MUL = (1.0, 1.07, 1.14, 1.20)
+CYCLE_BOSS_HP_MUL = (1.0, 1.20, 1.36, 1.48)
 
 ENEMIES = {
     "goblin":   {"hp": 34,  "dmg": 8,  "cost": 1, "from": 1},
@@ -45,9 +58,10 @@ ENEMIES = {
 BOSSES = {5: ("ogre", 700), 10: ("lich", 820), 15: ("blackKnight", 760)}
 
 
-def wave_stats(n: int) -> Dict[str, float]:
+def wave_stats(n: int, cycle: int = 0) -> Dict[str, float]:
     """计算第 n 波的期望怪物数量、小怪总血池、首领血量、单次平均怪伤。"""
-    pool = [v for v in ENEMIES.values() if v["from"] <= n]
+    pack_wave = bal_pack_wave(n) if cycle == 3 else n
+    pool = [v for v in ENEMIES.values() if v["from"] <= n + cycle * 3]
     weights = [v["cost"] ** 1.3 for v in pool]
     wsum = sum(weights)
     avg_cost = sum(v["cost"] * w for v, w in zip(pool, weights)) / wsum
@@ -58,14 +72,14 @@ def wave_stats(n: int) -> Dict[str, float]:
     grunts = min(18, math.floor(budget / 3))
     others = (budget - grunts) / avg_cost
     mob_count = grunts + others
-    whp = bal_hp(n)
-    wdmg = bal_dmg(n)
+    whp = bal_hp(pack_wave) * CYCLE_HP_MUL[cycle]
+    wdmg = bal_dmg(pack_wave) * CYCLE_DMG_MUL[cycle]
     base_pool = grunts * 34 + others * avg_hp0
     avg_dmg0 = (grunts * 8 + others * avg_dmg0) / mob_count
     mob_hp_pool = base_pool * whp
 
     # Elite upgrades replace existing cost>=2 mobs; slime children stay normal.
-    elite_count = min(3, 1 + (n - 15) // 5) if n >= 15 else 0
+    elite_count = min(3, min(2, cycle) + (0 if n < 15 else 1 + (n - 15) // 5))
     elite_pool = [v for v in pool if v["cost"] >= 2]
     elite_weights = [v["cost"] ** 1.3 for v in elite_pool]
     if elite_count and elite_pool:
@@ -78,7 +92,7 @@ def wave_stats(n: int) -> Dict[str, float]:
     if n % 5 == 0:
         b_idx = ((n // 5 - 1) % 3 + 1) * 5
         _, b_base = BOSSES[b_idx]
-        boss_hp = round(b_base * bal_boss_hp(n))
+        boss_hp = round(b_base * bal_boss_hp(n) * CYCLE_BOSS_HP_MUL[cycle])
 
     return {
         "wave": n,

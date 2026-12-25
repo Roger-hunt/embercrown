@@ -17,7 +17,7 @@ VER="${VER#v}"
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="${SOLO_SRC:-$REPO/public}"
-CF_ORIGIN="${SOLO_CF_ORIGIN:-https://game.needcoffee.icu}"
+CF_ORIGIN="${SOLO_CF_ORIGIN:-https://embercrown.rogergong.cv}"
 OUT_DIR="$REPO/dist"
 NAME="embercrown-solo-v$VER"
 STAGE="$(mktemp -d)"
@@ -114,7 +114,7 @@ cat > "$DEST/README.txt" <<EOF
 - 完整署名与许可证见包内 CREDITS.md 与 licenses/ 目录。
 
 GitHub: https://github.com/Roger-hunt/embercrown
-在线版: https://game.needcoffee.icu
+在线版: https://embercrown.rogergong.cv
 EOF
 
 mkdir -p "$OUT_DIR"

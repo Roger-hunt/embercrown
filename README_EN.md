@@ -1,6 +1,6 @@
 [中文](README.md) | **English**
 
-# Embercrown Arena (v2.1.0patch2)
+# Embercrown Arena (v2.2.0)
 
 A low-poly stylized 3D Western-fantasy arena ARPG built with **Three.js + Node.js (WebSocket)**, co-developed with **Claude Fable 5.2 + Gemini Argon**.
 
@@ -41,8 +41,8 @@ Open `http://localhost:3000` (LAN players can connect via the LAN address printe
 | `ADMIN_PORT` | `3001` | Admin telemetry/stats port (`0` to disable) |
 | `ADMIN_TOKEN` | Empty (disabled) | Dedicated auth token for admin endpoints (`x-admin-token`, `Bearer`, or `?token=`) |
 | `BOT_FILL` | `4` | Target player count filled by AI bots (`0` to disable) |
-| `KILL_TARGET` | `15` | Kills required to win an online match |
-| `ROUND_TIME` | `240` | Match duration in seconds |
+| `KILL_TARGET` | `10` | Kills required to win an online match |
+| `ROUND_TIME` | `150` | Match duration in seconds |
 
 Open `/lab/` to compare automated runs by class and gear across the three campaign cycles, four dungeon difficulties and the first 30 Endless waves. The November 50-wave model and samples remain available as a separate archive.
 
@@ -103,15 +103,32 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 | --- | --- |
 | [DEVNOTE.md](DEVNOTE.md) | Engineering notes: the four deployment flavors, code-level pitfalls, balancing & telemetry methodology, idea pool, known issues, environment cheat sheet |
 | [ROADMAP.md](ROADMAP.md) | Development priorities and current boss mechanics |
-| [Gear progress](todo.md) | P0 regression results, device checks and remaining gear work |
-| [Moonfall Ruins](docs/PVE-ELVEN-RUINS.md) · [Handover](handover.md) | Design, implementation status and playtest samples |
+| [Moonfall Ruins](docs/PVE-ELVEN-RUINS.md) | Design, implementation status and playtest notes |
 | [Progression proposal](docs/PVE-SOLO-PROGRESSION.md) | Shared stash, difficulties, class sets and specializations |
 | [BALANCE-SOLO.md](BALANCE-SOLO.md) | Solo difficulty curve: design, diagnosis, tuning guide, measured data loop |
-| [SYNC.md](SYNC.md) | eccf ↔ upstream sync boundary, deploy-surface inventory, solo packaging and VPS rollout |
 | [tests/README.md](tests/README.md) | Regression tests (`bash tests/run.sh`): what each group guards, how to point at the tools, how to add a test |
 | [handover/](handover/) | Daily working notes, one file per day |
 
 ## Recent Updates
+
+### v2.2.0
+
+- **Keeper quests & Legendary key**: Added the Broken Clapper and Last Watch questlines in Moonfall Ruins with gate/tower/well return portals; completing the Epic Last Watch awards a standalone Legendary key.
+- **Endless gear levels, quality & GS rework**: Endless raises drop level every 5 waves with independent green/blue/purple/orange rolls (GS = level × 10 + 1/3/6/9); exact duplicates auto-salvage into dust, manual salvage is available, and drop rates are tuned to 5% elite / 0.15% ordinary (incl. 0.01% higher-tier) / 0.10% curios (tapering after wave 40).
+- **Ranged tracking, Endless pacing & `/lab` curve**: Refined ranged tracking, interrupts, and cover checks, eased Endless pack scaling and wave gaps, and synced `scripts/balance_model.py` plus the `/lab` arena curve view.
+- **Gamepad glyphs & controls**: Switched standard gamepad prompts to vector button glyphs, added L3 + right-stick camera zoom, and enabled stick scrolling inside the character panel.
+- **Sync, telemetry & license**: Added cycle/endless/GS/Moonfall Ruins telemetry across server and Worker; fixed Cloudflare `look` sync, `M.flashSkin`, `noFlash`, `syncQualityUI`, English changelog, and asset mirroring; removed the expired legacy official server and switched the license to MITNC-1.0. See [release notes](dist/RELEASE-v2.2.0.md).
+
+### v2.1.0patch4
+
+- **Boss & elite basic attacks**: Added between-skill basic attacks and trimmed recovery for arena bosses, elites, and all three dungeon bosses; Seraya attacks across all 3 phases and the Cantor fires orbs between waves/elegies.
+- **Endless balance & armor HP**: Chestpieces without Max HP as their main stat now grant base HP (+60 HP at R9+5), fixing the 0-HP gap for Ranger/Mage in Froststar/Suncrest sets; smoothed late-wave damage and boss HP scaling, removed the Endless wave 15/30 sawtooth spike, and refreshed the `/lab` snapshot.
+- **Multiplayer Explosive Volley fix**: Ported Ranger’s `blastarrow` ultimate into the Cloudflare P2P host, sanitized zone delays, and cleared active zones on round reset/leave. See [release notes](dist/RELEASE-v2.1.0patch4.md).
+
+### v2.1.0patch3
+
+- **Fully isolated class progression**: Dungeon keys, cycle unlocks, embers, dust, clear records, and ending replays are stored independently per class (legacy shared saves split once safely).
+- **Script & voice v2, death pauses & drop tuning**: Revised bilingual Moonfall Ruins dialogue/journal with 15 re-recorded English lines, added boss death pauses & 12.5s ending sync, switched common curios to salvageable white chests, and tuned ordinary drop rates to 1% / 0.5% / 0.01%. See [release notes](dist/RELEASE-v2.1.0patch3.md).
 
 ### v2.1.0patch2
 

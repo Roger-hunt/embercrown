@@ -52,6 +52,16 @@ def main():
     if n != expected:
         die("调用点删除了 %d 处，期望 %d 处" % (n, expected))
 
+    # 2b) 剥离 Moonfall Ruins 的遥测转发钩子（ruins.js 使用可选链 h.reportRuins?.(...)）
+    s, nr = re.subn(
+        r"(enter\(\)\{if\(touchMode\) enterMobileFs\(false\);}),\n[ \t]*reportRuins\(run, reason, extra\)\{if\(typeof tpRuinsEnd === 'function'\) tpRuinsEnd\(run, reason, extra\);\}",
+        r"\1",
+        s,
+        count=1,
+    )
+    if nr != 1:
+        die("找不到 reportRuins 遥测钩子（命中 %d 次）" % nr)
+
     # 3) 关于弹窗的 tab 栏 + 信息面板开标签
     a = s.find('      <div class="about-tabs"')
     if a < 0:
@@ -97,6 +107,7 @@ def main():
     # 8) 残留检查：任何遥测痕迹都算失败
     leftovers = [
         "tpHurt", "tpKill", "tpWaveStart", "tpWaveEnd", "tpStartRun", "tpEndRun",
+        "tpRuinsEnd", "tpGearScore", "reportRuins",
         "tpBoons", "tpUploadAllowed", "tpUrl", "TP_URL", "TP_KEY", "TP_BUILD", "TP_OPT_KEY",
         "telemetry/solo", "telemetry/visit", "ec_visit_v1", "单人难度遥测",
         "aboutTabPriv", "aboutPanePriv", "aboutPaneInfo", "about-tabs", "about-tab ",

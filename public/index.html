@@ -1016,7 +1016,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <button type="button" class="login-enter" id="btnEnterGame" disabled>进入游戏</button>
     </div>
     <div class="login-foot">
-      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.1.0patch4（最近更新）</button>
+      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.2.0（最近更新）</button>
       <div class="login-links">
         <button type="button" class="mini-btn" id="btnAbout">关于</button>
       </div>
@@ -1025,12 +1025,15 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 
   <div id="verModal" class="screen center login-modal" hidden>
     <div class="plate card login-card">
-      <h2 id="verTitle">版本 v2.1.0patch4 · 最近更新</h2>
+      <h2 id="verTitle">版本 v2.2.0 · 最近更新</h2>
       <p id="verStale" class="ver-stale" hidden><span id="verStaleText"></span></p>
       <ul id="verList">
-        <li>首领与精英普攻补全：竞技场三大首领、近战/远程/史莱姆精英及副本三位首领补充技能间隙普通攻击并缩短后摇；瑟芮娅三阶段全程攻击，无声咏者空窗期补发普通法球。</li>
-        <li>无尽成长与难度平衡：非主属性为生命的胸甲补充基础生命（R9+5 +60 HP），解决游侠/法师穿星霜/曜阳套 0 生命加成问题；平滑后期伤害二次曲线与首领血量，移除无尽 15/30 波锯齿倍率，同步刷新 /lab 实测快照。</li>
-        <li>联机爆裂箭残留修复：补齐 Cloudflare P2P 主机端游侠大招「爆裂齐射」逻辑，并对区域延迟引爆与换局清理增加兜底，彻底修复悬空爆裂箭不消失问题。</li>
+        <li>守旗人委托与独立传说钥匙：《眠月遗迹》新增「破碎的钟舌」「最后一班岗」任务线及城门/钟楼/月井往返传送门；完成史诗难度「最后一班岗」独立获取传说钥匙。</li>
+        <li>无尽装备等级、独立品质与 GS 重构：无尽每 5 波提升一档掉落等级，各级独立抽取绿/蓝/紫/橙品质（GS = 等级 × 10 + 1/3/6/9）；同款重复装备结算自动分解成粉尘，新增背包手动分解；掉率调整为精英 5%、普通怪 0.15%（含 0.01% 越阶）与 0.10% 趣味白装（40 波后递减）。</li>
+        <li>远程判定、无尽折缓与 /lab 曲线：优化远程弹道追踪、打断与掩体判定，引入无尽小怪波次折缓并同步更新 balance_model.py 与 /lab 竞技场曲线视图。</li>
+        <li>手柄图标与镜头/面板操作：标准手柄提示改用矢量图标，新增 L3 + 右摇杆缩放镜头及人物面板摇杆滚动。</li>
+        <li>多端同步、遥测与许可更新：补齐周目/无尽/GS/《眠月遗迹》遥测并对齐 Worker；修复 Cloudflare 端幻化外观 look、蒙皮受击 flashSkin、特效 noFlash、英文更新说明与资源镜像；清理已到期旧官服配置，代码切换为 MITNC-1.0 许可。</li>
+        <li>上一版 v2.1.0patch4：首领与精英技能间隙普攻补全；非生命主属性胸甲补充基础生命并平滑无尽曲线；修复 Cloudflare P2P 游侠爆裂箭残留。</li>
         <li>上一版 v2.1.0patch3：三职业进度完全隔离；《眠月遗迹》文案与英文配音 v2、去掉首领战重复解说；首领倒下缓冲与 12.5s 片尾同步；趣味白装改为普通白色宝箱可一键清理，掉率调整为 1% / 0.5% / 0.01%。</li>
         <li>上一版 v2.1.0patch2：倒悬月井首帧预热与几何缓冲分批上传；修复语音解码竞态与重播问题，改用 ResizeObserver 异步定位喊话气泡，修复离线版「关于」弹窗滚动。</li>
         <li>竞技场每次清完 15 波获得 1 把钥匙，开新副本消耗 1 把，整趟可重试 3 次。普通怪偶尔掉好装备或白字杂物，只有首领波直接奖励余烬碎片。</li>
@@ -1056,8 +1059,8 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       </div>
       <div class="about-pane" id="aboutPaneInfo" role="tabpanel" aria-labelledby="aboutTabInfo">
       <p id="aboutDesc">低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。</p>
-      <p id="aboutServerNote" style="color:var(--gold)">正在读取官服到期时间…</p>
-      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch4/embercrown-solo-v2.1.0patch4.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch4 单机离线版 (ZIP)</a></p>
+      <p id="aboutServerNote" style="color:var(--gold)" hidden></p>
+      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.2.0/embercrown-solo-v2.2.0.zip" target="_blank" rel="noopener noreferrer">v2.2.0 单机离线版 (ZIP)</a></p>
       <p>GitHub：<a href="https://github.com/Roger-hunt/embercrown" target="_blank" rel="noopener noreferrer">https://github.com/Roger-hunt/embercrown</a></p>
       <p id="aboutThanks">致谢：<a href="https://linux.do/" target="_blank" rel="noopener noreferrer">linux.do</a> 社区</p>
       </div>
@@ -3255,7 +3258,7 @@ const game = {
 };
 /* 页面自认为的版本。与 wrangler.jsonc 的 vars.APP_VERSION、package.json 的 version 三处保持一致。
    加载后若服务器上的版本比它新，左下角版本按钮变成「待更新」——只改文案，不弹窗、不打断。 */
-const APP_VER = 'v2.1.0patch4';
+const APP_VER = 'v2.2.0';
 let verStale = false, verNew = '', verProbedAt = 0;
 /* 非侵入式版本检查：只拉一个字符串，版本不同才把左下角文案换成「待更新」。
    不弹窗、不打断、不写遥测；失败静默（离线版 file:// 与没有 /version 的官服会自动忽略）。
@@ -3296,7 +3299,7 @@ function inpMode() {
 /* ================= 单人难度遥测（每局一包，POST /telemetry/solo） =================
    目的：给 BALANCE-SOLO.md 的难度曲线提供真实数据（每波耗时/受伤/残血、小怪击杀构成、
    首领 TTK、死亡波次、祝福组合）。单机离线版（file://）只写本地 localStorage 不上报。   */
-const TP_BUILD = 'v2.1.0patch4', TP_KEY = 'ec_solo_log_v1';
+const TP_BUILD = 'v2.2.0', TP_KEY = 'ec_solo_log_v1';
 // 上报一律走「页面自己的源」：CF 版由 Workers 收下写进 D1，官服版由 server.js 写进本地 sqlite。
 // 2026-11-23 官服到期后只剩 CF 这条链路，所以这里不能写死绝对地址。
 function tpUrl() { return '/telemetry/solo'; }
@@ -7442,9 +7445,12 @@ function applyI18n() {
   if ($('verStale')) $('verStale').hidden = !verStale;
   if ($('btnVerReload')) $('btnVerReload').hidden = !verStale;
   setH('#verList',
-    '<li>首领与精英普攻补全：竞技场三大首领、近战/远程/史莱姆精英及副本三位首领补充技能间隙普通攻击并缩短后摇；瑟芮娅三阶段全程攻击，无声咏者空窗期补发普通法球。</li>' +
-    '<li>无尽成长与难度平衡：非主属性为生命的胸甲补充基础生命（R9+5 +60 HP），解决游侠/法师穿星霜/曜阳套 0 生命加成问题；平滑后期伤害二次曲线与首领血量，移除无尽 15/30 波锯齿倍率，同步刷新 /lab 实测快照。</li>' +
-    '<li>联机爆裂箭残留修复：补齐 Cloudflare P2P 主机端游侠大招「爆裂齐射」逻辑，并对区域延迟引爆与换局清理增加兜底，彻底修复悬空爆裂箭不消失问题。</li>' +
+    '<li>守旗人委托与独立传说钥匙：《眠月遗迹》新增「破碎的钟舌」「最后一班岗」任务线及城门/钟楼/月井往返传送门；完成史诗难度「最后一班岗」独立获取传说钥匙。</li>' +
+    '<li>无尽装备等级、独立品质与 GS 重构：无尽每 5 波提升一档掉落等级，各级独立抽取绿/蓝/紫/橙品质（GS = 等级 × 10 + 1/3/6/9）；同款重复装备结算自动分解成粉尘，新增背包手动分解；掉率调整为精英 5%、普通怪 0.15%（含 0.01% 越阶）与 0.10% 趣味白装（40 波后递减）。</li>' +
+    '<li>远程判定、无尽折缓与 /lab 曲线：优化远程弹道追踪、打断与掩体判定，引入无尽小怪波次折缓并同步更新 balance_model.py 与 /lab 竞技场曲线视图。</li>' +
+    '<li>手柄图标与镜头/面板操作：标准手柄提示改用矢量图标，新增 L3 + 右摇杆缩放镜头及人物面板摇杆滚动。</li>' +
+    '<li>多端同步、遥测与许可更新：补齐周目/无尽/GS/《眠月遗迹》遥测并对齐 Worker；修复 Cloudflare 端幻化外观 look、蒙皮受击 flashSkin、特效 noFlash、英文更新说明与资源镜像；清理已到期旧官服配置，代码切换为 MITNC-1.0 许可。</li>' +
+    '<li>上一版 v2.1.0patch4：首领与精英技能间隙普攻补全；非生命主属性胸甲补充基础生命并平滑无尽曲线；修复 Cloudflare P2P 游侠爆裂箭残留。</li>' +
     '<li>上一版 v2.1.0patch3：三职业进度完全隔离；《眠月遗迹》文案与英文配音 v2、去掉首领战重复解说；首领倒下缓冲与 12.5s 片尾同步；趣味白装改为普通白色宝箱可一键清理，掉率调整为 1% / 0.5% / 0.01%。</li>' +
     '<li>上一版 v2.1.0patch2：倒悬月井首帧预热与几何缓冲分批上传；修复语音解码竞态与重播问题，改用 ResizeObserver 异步定位喊话气泡，修复离线版「关于」弹窗滚动。</li>' +
     '<li>竞技场每次清完 15 波获得 1 把钥匙，开新副本消耗 1 把，整趟可重试 3 次。普通怪偶尔掉好装备或白字杂物，只有首领波直接奖励余烬碎片。</li>' +
@@ -7455,9 +7461,12 @@ function applyI18n() {
     '<li>衣橱幻化与四档轮回难度：支持外观幻化与「初晓披风」收藏切换；开放普通/英雄/史诗/传说四档难度解锁与轮回进阶。</li>' +
     '<li>触屏摇杆与稳定性修复：修复升级或开关背包后左侧虚拟摇杆偶发消失的问题，并新增副本与成长系统回归测试。</li>' +
     '<li>上一版 v2.0.0：单人装备与 GS 评分系统、第 15 波起精英与首领软狂暴、游侠大招「爆裂箭雨」重做及独立设置菜单。</li>',
-    '<li>Boss & elite basic attacks: added between-skill basic attacks and trimmed recovery for arena bosses, elites and all three dungeon bosses; Seraya now attacks across all 3 phases and the Cantor fires orbs between waves/elegies.</li>' +
-    '<li>Endless balance & armor HP: chestpieces without Max HP as their main stat now grant base HP (+60 HP at R9+5), fixing the 0-HP gap for Ranger/Mage in Froststar/Suncrest sets; smoothed late-wave damage and boss HP scaling, removed the Endless wave 15/30 sawtooth spike, and refreshed the /lab snapshot.</li>' +
-    '<li>Multiplayer Explosive Volley fix: ported Ranger’s blastarrow ultimate into the Cloudflare P2P host, sanitized zone delays, and cleared active zones on round reset/leave so arrows never remain stuck mid-air.</li>' +
+    '<li>Keeper quests & Legendary key: added the Broken Clapper and Last Watch questlines in Moonfall Ruins with gate/tower/well return portals; completing the Epic Last Watch awards a standalone Legendary key.</li>' +
+    '<li>Endless gear levels, quality & GS rework: Endless raises drop level every 5 waves with independent green/blue/purple/orange rolls (GS = level × 10 + 1/3/6/9); exact duplicates auto-salvage into dust, manual salvage is now available, and drop rates are tuned to 5% elite / 0.15% ordinary (incl. 0.01% higher-tier) / 0.10% curios (tapering after wave 40).</li>' +
+    '<li>Ranged tracking, Endless pacing & /lab curve: refined ranged tracking, interrupts and cover checks, eased Endless pack scaling and wave gaps, and synced balance_model.py plus the /lab arena curve view.</li>' +
+    '<li>Gamepad glyphs & controls: replaced text labels with vector button glyphs, added L3 + right-stick camera zoom, and enabled stick scrolling inside the character panel.</li>' +
+    '<li>Cross-platform sync, telemetry & license: added cycle/endless/GS/Moonfall Ruins telemetry across server and Worker; fixed Cloudflare look sync, flashSkin, noFlash, English changelog and asset mirroring; removed the expired legacy official server and switched the license to MITNC-1.0.</li>' +
+    '<li>Previous v2.1.0patch4: boss/elite between-skill basic attacks, base HP floor on non-HP chestpieces with smoother Endless scaling, and Cloudflare P2P blastarrow fix.</li>' +
     '<li>Previous v2.1.0patch3: full per-class progression isolation, Moonfall Ruins script & voice v2 without repeated boss cues, boss death pauses & 12.5s ending sync, salvageable white curio chests, and 1% / 0.5% / 0.01% ordinary drop rates.</li>' +
     '<li>Previous v2.1.0patch2: Inverted Well prewarming & bounded uploads, voice decoding race fix, ResizeObserver speech bubble layout, and offline About modal scroll fix.</li>' +
     '<li>Each cycle clear awards one key for a dungeon with three retries. Ordinary enemies occasionally drop rare gear or joke items. Only boss waves award embers directly.</li>' +
@@ -7471,10 +7480,10 @@ function applyI18n() {
   );
   setQ('#aboutTitle', '关于烬冠竞技场', 'About Embercrown Arena');
   setQ('#aboutDesc', '低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。', 'A low-poly dark fantasy arena featuring endless solo waves and 8-player online FFA.');
-  setQ('#aboutServerNote', '联机服务器还有6天到期。', 'Notice: The multiplayer server expires in 6 days.');
+  const aboutSn = $('aboutServerNote'); if (aboutSn) { aboutSn.textContent = ''; aboutSn.hidden = true; }
   setH('#aboutDownload',
-    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch4/embercrown-solo-v2.1.0patch4.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch4 单机离线版 (ZIP)</a>',
-    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.1.0patch4/embercrown-solo-v2.1.0patch4.zip" target="_blank" rel="noopener noreferrer">v2.1.0patch4 Offline Solo (ZIP)</a>'
+    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.2.0/embercrown-solo-v2.2.0.zip" target="_blank" rel="noopener noreferrer">v2.2.0 单机离线版 (ZIP)</a>',
+    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.2.0/embercrown-solo-v2.2.0.zip" target="_blank" rel="noopener noreferrer">v2.2.0 Offline Solo (ZIP)</a>'
   );
   setQ('#btnVerClose', '确定', 'Close');
   setQ('#btnAboutClose', '确定', 'Close');

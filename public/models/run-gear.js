@@ -20,7 +20,8 @@ window.RunGear = (() => {
     speed:['移速','Speed',3,1], cdr:['冷却','Cooldown',2,1]
   };
   // Tempering belongs to a class slot. Item rank, GS and set membership stay intrinsic.
-  const costs=[6,12,20,30,42];
+  const costs=[4,8,12,18,26];
+  const cost=(slot,n)=>costs[n]?Math.max(1,Math.round(costs[n]*(slot==='shield'?.5:1))):undefined;
   function level(gear,slot){
     const n=gear?.temper?.[slot];
     return Number.isInteger(n)&&n>0&&n<=costs.length?n:0;
@@ -329,6 +330,6 @@ window.RunGear = (() => {
     for(const item of Object.values(p.gear.worn)) outfit[item.slot]=item.style;
     return outfit;
   }
-  return {newId,validLevel,rollQuality,costs,level,sets,setId,setText,skillMultiplier,catalog,slots,colors,rarity,tier,stat,value,bonus,name,flavor,roll,create,receive,store,swap,totals,capture,apply,look,
+  return {newId,validLevel,rollQuality,costs,cost,level,sets,setId,setText,skillMultiplier,catalog,slots,colors,rarity,tier,stat,value,bonus,name,flavor,roll,create,receive,store,swap,totals,capture,apply,look,
     armorTypes,proficiency,prefixes,appearances,specialties,attributes,score,cleanupCandidates};
 })();

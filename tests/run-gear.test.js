@@ -191,7 +191,7 @@ main(async () => {
     const materials=()=>page.evaluate(()=>GearStash.materials(__arena.player.def.id));
     const initialMaterials=await materials();
     await page.click('#bagClean');
-    assert.match(await page.textContent('#dustHint'),/待清波 \+4/);
+    assert.match(await page.textContent('#dustHint'),/待清波 \+10/);
     assert.deepEqual(await materials(),initialMaterials);
     assert(await page.isDisabled('#bagClean'));
     assert.deepEqual((await read()).gear.bag.map(i=>i.style),['lich','jade','base','dawn','jade']);
@@ -206,7 +206,7 @@ main(async () => {
     assert.equal(await protectedPiece.textContent(),'确认分解');
     assert.deepEqual(await read(),beforeClean);
     await protectedPiece.click();
-    assert.match(await page.textContent('#dustHint'),/待清波 \+5/);
+    assert.match(await page.textContent('#dustHint'),/待清波 \+16/);
     await page.click('#bagUndo');
     assert.deepEqual(await read(),beforeClean);
     await page.click('#bagSalvage');
@@ -222,13 +222,13 @@ main(async () => {
     assert.deepEqual(await read(),afterClean,'resume keeps the cleaned bag');
     await page.keyboard.press('b');
     assert(await page.isHidden('#bagUndo') && await page.isDisabled('#bagClean'));
-    assert.match(await page.textContent('#dustHint'),/待清波 \+6/);
+    assert.match(await page.textContent('#dustHint'),/待清波 \+13/);
     await page.click('#bagClose');
     await page.evaluate(()=>{
       const a=__arena,g=a.game;
       g.phase='fight';g.spawnQ.length=0;lootTest.updateWave(0);
     });
-    assert.deepEqual(await materials(),{dust:initialMaterials.dust+6,embers:initialMaterials.embers});
+    assert.deepEqual(await materials(),{dust:(initialMaterials.dust+13)%10,embers:initialMaterials.embers+Math.floor((initialMaterials.dust+13)/10)});
     assert.ok(await page.evaluate(()=>GearStash.wardrobe('knight').unlocked.weapon.includes('skeleton')));
     const catalog=await page.evaluate(()=>{
       const ranks=Array.from({length:9},(_,i)=>RunGear.tier({rank:i+1}));
@@ -286,7 +286,7 @@ main(async () => {
         g.pendingSalvage[0].quality,document.querySelector('#lootToast').textContent];
     });
     assert.deepEqual(pickup.slice(0,4),[1,1,15,2]);
-    assert.match(pickup[4],/余烬粉尘 \+3/);
+    assert.match(pickup[4],/余烬粉尘 \+6/);
     const wallet=await materials();
     await page.keyboard.press('Escape');await page.click('#btnQuit');await page.click('#btnContinue');
     assert.deepEqual(await page.evaluate(()=>[__arena.game.wave,__arena.game.pendingSalvage[0].rank]),[38,15]);
@@ -295,7 +295,7 @@ main(async () => {
       const g=__arena.game;
       g.phase='fight';g.spawnQ.length=0;lootTest.updateWave(0);
     });
-    assert.deepEqual(await materials(),{dust:(wallet.dust+3)%10,embers:wallet.embers+Math.floor((wallet.dust+3)/10)});
+    assert.deepEqual(await materials(),{dust:(wallet.dust+6)%10,embers:wallet.embers+Math.floor((wallet.dust+6)/10)});
     assert.equal(await page.evaluate(()=>GearStash.fresh('knight').bag.filter(x=>x.rank===15&&x.quality===2).length),1);
     assert.deepEqual(errors,[]);
     await ctx.close();
@@ -320,10 +320,10 @@ main(async () => {
       GearStash.save('solo',{gear:g,cls:'mage',runId:'fixture',cycle:0,wave:1},g.bag);
     });
     await mobile.tap('#btnBag');await mobile.tap('#bagList [data-slot=weapon]:last-child button');
-    assert.match(await mobile.textContent('#dustHint'),/Salvage \+3 → ◆ \+1/);
+    assert.match(await mobile.textContent('#dustHint'),/Salvage \+6 → ◆ \+1/);
     await mobile.tap('#bagClean');
     assert.match(await mobile.textContent('#bagTotals'),/Crafted ◆ \+1/);
-    assert.deepEqual(await mobile.evaluate(()=>GearStash.materials(__arena.player.def.id)),{embers:1,dust:2});
+    assert.deepEqual(await mobile.evaluate(()=>GearStash.materials(__arena.player.def.id)),{embers:1,dust:5});
     assert.equal(await mobile.locator('#bagList .loot-row').count(),0,'highest worn score clears lower spares');
     await mobile.tap('#bagUndo');
     assert.deepEqual(await mobile.evaluate(()=>GearStash.materials(__arena.player.def.id)),{embers:0,dust:9});
@@ -331,7 +331,7 @@ main(async () => {
     await mobile.tap('#bagSalvage');
     const banked=mobile.locator('#bagList button').last();
     await banked.tap();await banked.tap();
-    assert.deepEqual(await mobile.evaluate(()=>GearStash.materials('mage')),{embers:1,dust:2});
+    assert.deepEqual(await mobile.evaluate(()=>GearStash.materials('mage')),{embers:1,dust:5});
     await mobile.tap('#bagUndo');await mobile.tap('#bagSalvage');
     assert.deepEqual(await mobile.evaluate(()=>GearStash.materials('mage')),{embers:0,dust:9});
     await mobile.tap('#cpEquipment [data-slot=weapon] button');

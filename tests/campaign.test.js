@@ -150,7 +150,7 @@ main(async()=>{
         await click('btnBag');await click('bagForge');
         const forge=page.locator('#forgeList [data-slot=weapon] button');
         await forge.click();
-        assert.deepEqual(await status(),[4,1,dmg+2]);
+        assert.deepEqual(await status(),[6,1,dmg+2]);
         assert.ok(await forge.isDisabled());
         assert.equal(await page.locator('#forgeList .lit').count(),1);
         await click('bagForge');await click('bagClose');
@@ -159,7 +159,7 @@ main(async()=>{
       await clear(14);await click('btnSkipWait');
       await reloadToMenu(page);await click('btnContinue');
       assert.deepEqual(await page.evaluate(()=>[__arena.game.cycle,__arena.game.wave]),[i,15]);
-      if(i===1)assert.deepEqual(await page.evaluate(()=>[GearStash.embers('knight'),RunGear.level(__arena.player.gear,'weapon')]),[4,1]);
+      if(i===1)assert.deepEqual(await page.evaluate(()=>[GearStash.embers('knight'),RunGear.level(__arena.player.gear,'weapon')]),[6,1]);
       assert.equal((await route())[i+1],false);
       if(i===0)await page.evaluate(()=>{
         const set=Storage.prototype.setItem;

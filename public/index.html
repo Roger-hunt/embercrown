@@ -3770,12 +3770,12 @@ $('bagForge').onclick=()=>{
 function renderForge(bank,balance){
   const {gear,def}=player,cls=def.id;
   const owned=new Set([...bank.bag,...Object.values(bank.worn)].map(x=>x.id));
-  $('forgeHint').textContent=t('清理装备按品质返还 1～5 份粉尘。竞技场和副本的首领战也会奖励碎片。材料按职业独立，部位强化换装保留。',
-    'Salvage grants 1–5 dust by rarity. Arena and dungeon bosses also grant embers. Materials belong to this class. Upgrades stay on the class slot.');
+  $('forgeHint').textContent=t('清理装备按品质返还 1/3/6/10/16 份粉尘。竞技场和副本的首领战也会奖励碎片。材料按职业独立，部位强化换装保留（盾牌费用减半）。',
+    'Salvage grants 1/3/6/10/16 dust by rarity. Arena and dungeon bosses also grant embers. Materials belong to this class. Upgrades stay on the class slot (shields cost half).');
   if(bagBeforeClean)$('forgeHint').textContent+=t(' 强化后无法撤销清理。',' Forging finalizes cleanup.');
   const list=$('forgeList');list.replaceChildren();
   for(const slot of RunGear.slots(cls)){
-    const item=gear.worn[slot],level=RunGear.level(gear,slot),cost=RunGear.costs[level];
+    const item=gear.worn[slot],level=RunGear.level(gear,slot),cost=RunGear.cost(slot,level);
     const row=document.createElement('div'),body=document.createElement('div');
     row.className='forge-row';row.dataset.slot=slot;row.append(body);list.append(row);
     const title=document.createElement('b'),track=document.createElement('div'),preview=document.createElement('small');

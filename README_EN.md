@@ -52,7 +52,7 @@ Select a class in the main menu and open **Wardrobe**. Drag to rotate the hero a
 
 Each class unlocks the full **Eclipse Oath** outfit on its first Legendary Moonfall clear. Existing clears count. Saved looks appear in solo waves, the dungeon and multiplayer without changing combat stats.
 
-**Clean up** previews the dust earned for marked items. Each piece yields 1–5 Ember Dust by rarity. Every 10 dust automatically become one ember for forging. Each class keeps its own dust and embers. Banked items pay immediately, and new arena drops pay on wave clear. Undo restores the last batch and reverses its rewards until you close the bag, change gear or forge an upgrade.
+**Clean up** previews the dust earned for marked items. Each piece yields 1 / 3 / 6 / 10 / 16 Ember Dust by rarity. Every 10 dust automatically become one ember for forging. Each class keeps its own dust and embers. Banked items pay immediately, and new arena drops pay on wave clear. Undo restores the last batch and reverses its rewards until you close the bag, change gear or forge an upgrade.
 
 ## Arena bosses in cycles 2 and 3
 
@@ -72,7 +72,7 @@ Arena defeat restarts the cycle at wave 1. Keep banked gear and upgrades and cho
 
 Choose attack speed, shorter cooldowns or health once per arena run. Kills restore resources and recharge offensive skills. Wave clears restore 6% max HP. Press Space, gamepad A or tap Next Wave to skip the two-second break. Boss waves allow two extra seconds for the boss to fall. Moonfall plays the closing lines before offering blessings.
 
-Open the bag with `B` and select **Forge** to preview and upgrade the main stat of an equipped, banked item. Arena boss waves and dungeon bosses award embers to the active class. Each class keeps up to five upgrades per slot, even when swapping gear.
+Open the bag with `B` and select **Forge** to preview and upgrade the main stat of an equipped, banked item. Arena boss waves and dungeon bosses award embers to the active class. Each class keeps up to five upgrades per slot, even when swapping gear; shield upgrades cost half.
 
 Endless loot gains one item level every five waves. Each level can roll green, blue, purple or orange. GS is ten times item level plus 1, 3, 6 or 9 for quality. Compare actual bonuses separately. Exact duplicates turn into dust on settlement. Ten dust automatically craft one ember. Choose **Salvage** to break down a spare set piece, confirm and use **Undo** to reverse the last action while the bag is open.
 
@@ -101,13 +101,11 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 
 | Document | Contents |
 | --- | --- |
-| [DEVNOTE.md](DEVNOTE.md) | Engineering notes: the four deployment flavors, code-level pitfalls, balancing & telemetry methodology, idea pool, known issues, environment cheat sheet |
 | [ROADMAP.md](ROADMAP.md) | Development priorities and current boss mechanics |
 | [Moonfall Ruins](docs/PVE-ELVEN-RUINS.md) | Design, implementation status and playtest notes |
 | [Progression proposal](docs/PVE-SOLO-PROGRESSION.md) | Shared stash, difficulties, class sets and specializations |
 | [BALANCE-SOLO.md](BALANCE-SOLO.md) | Solo difficulty curve: design, diagnosis, tuning guide, measured data loop |
 | [tests/README.md](tests/README.md) | Regression tests (`bash tests/run.sh`): what each group guards, how to point at the tools, how to add a test |
-| [handover/](handover/) | Daily working notes, one file per day |
 
 ## Recent Updates
 

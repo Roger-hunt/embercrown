@@ -225,8 +225,9 @@ window.GearStash = (() => {
     try{const db=profile(load(),cls);return {embers:balance(db),dust:dust(db)};}
     catch{return {embers:0,dust:0};}
   }
+  const dustValues=[1,3,6,10,16];
   function dustValue(list){
-    return list.reduce((n,item)=>n+1+RunGear.tier(item),0);
+    return list.reduce((n,item)=>n+dustValues[RunGear.tier(item)],0);
   }
   function addDust(db,amount){
     const total=dust(db)+amount;
@@ -296,7 +297,7 @@ window.GearStash = (() => {
   function temper(cls,item,expected){
     const db=load(),stock=db.classes[cls],account=profile(db,cls);
     if(!stock||!item||!RunGear.slots(cls).includes(item.slot)||!items(stock).some(x=>x.id===item.id&&x.slot===item.slot))return false;
-    const level=RunGear.level(stock,item.slot),price=RunGear.costs[level];
+    const level=RunGear.level(stock,item.slot),price=RunGear.cost(item.slot,level);
     if(!price||level!==expected||balance(account)<price)return false;
     (stock.temper??={})[item.slot]=level+1;
     account.embers=balance(account)-price;

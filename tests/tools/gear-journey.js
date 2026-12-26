@@ -1,6 +1,6 @@
 'use strict';
 // Play a fresh class through the campaign using its own drops and earned keys.
-// Between waves, wear the best score per slot, salvage and buy cheapest upgrades.
+// Between waves, wear the best score per slot, salvage and upgrade the lowest affordable slot.
 const {startServer,launch,openGame,main}=require('../lib');
 const {probe}=require('./campaign-probe');
 const {curvePage}=require('./arena-curve');

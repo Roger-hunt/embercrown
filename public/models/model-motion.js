@@ -51,7 +51,7 @@ window.animateModel = (() => {
     const c=state.casting && state.cast;
     let cast=state.casting?1:0;
     if(c) {
-      cast=smooth(c.t,0,g.drawBow ? .38 : .2);
+      cast=smooth(c.t,0,g.drawBow ? Math.min(.38,c.dur*.92) : .2);
       if(c.chan) cast*=smooth(c.dur-c.t,0,.18);
     }
     const heavy=state.style==='smash', end=heavy?.69:.6;

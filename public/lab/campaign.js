@@ -105,18 +105,26 @@ window.CampaignLab=(()=>{
     box.hidden=!group||!['day','endless'].includes(selected);
     if(box.hidden)return;
     const note=$('gearNote');
+    const row=(label,...values)=>'<tr><th scope="row">'+esc(label)+'</th>'+
+      values.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>';
     if(selected==='day'){
-      const rows=group.day.map((s,i)=>'<tr><th scope="row">'+(i?'缺胸甲时补齐':'随机部位')+'</th>'+
-        '<td>'+s.chest+' / '+s.reached+'</td><td>'+(s.entry??'—')+'</td><td>'+s.charge+'</td><td>'+s.clears+' / '+s.runs+'</td></tr>');
+      const rows=group.day.map((s,i)=>row(i?'缺胸甲时补齐':'随机部位',
+        s.chest+' / '+s.reached,s.entry??'—',s.charge,s.clears+' / '+s.runs));
       table('gearMetrics','新档连续挑战 · '+label,['第 10 波奖励','穿胸甲进入第 15 波','平均入场生命','死于冲锋','通关'],rows);
-      note.textContent='按实际掉落换装，比较同批种子。第 10 波只调整已有奖励的部位。此表按职业筛选，独立于固定配装。';
+      note.textContent='P2.5 游侠改动前的新档按实际掉落换装，跳过可选场地词条。两组使用同批种子，战斗过程仍有随机差异。第 10 波只调整已有奖励的部位。此表按职业筛选，独立于固定配装。';
     }else{
       const labels=['34、36、37','38、39、41、44、49','40 首领','45 首领'];
-      const rows=group.endless.map((s,i)=>'<tr><th scope="row">'+labels[i]+'</th><td>'+(s.level??'—')+'</td><td>'+
-        s.clears+' / '+s.runs+'</td><td>'+seconds(s.seconds)+'</td><td>'+(s.retreat==null?'—':s.retreat+'%')+'</td></tr>');
+      const cells=(name,s)=>row(name,s.level??'—',s.clears+' / '+s.runs,
+        seconds(s.seconds),s.retreat==null?'—':s.retreat+'%');
+      const rows=group.endless.flatMap((s,i)=>{
+        const next=group.volley?.[i-2];
+        return next?[cells(labels[i]+' · 站定',s),cells(labels[i]+' · 移动',next)]:[cells(labels[i],s)];
+      });
       table('gearMetrics','无尽首领掉落配装 · '+label,['独立抽测波次','平均装备等级','清波','清波平均耗时','后撤时间占比'],rows);
       const p=group.progress;
-      note.textContent='每波满血起步，穿戴此前无尽首领的掉落，每部位强化 +3。此表只按职业筛选。调整首领战前另有 '+p.attempts+' 局新档连续挑战，其中 '+p.endless+' 局进入无尽，'+p.w38+' 局打到第 38 波，'+p.w45+' 局打到第 45 波。';
+      note.textContent='P2.5 每波满血起步，不选场地词条，穿戴此前无尽首领的掉落，每部位强化 +3。此表只按职业筛选。另有 '+p.attempts+' 局新档连续挑战，其中 '+p.endless+' 局进入无尽，'+p.w38+' 局打到第 38 波，'+p.w45+' 局打到第 45 波。';
+      if(group.volley)note.textContent+=' 首领战按相同种子和装备复测，站定蓄力 0.45 秒，移动蓄力 0.32 秒。其余样本均在改动前采集。';
+      else if(filter==='all'&&gearCheck.ranger?.volley)note.textContent+=' 本表为游侠调整前数据。选择游侠可对比移动蓄力复测。';
     }
   }
   fetch('./gear-check.json').then(r=>r.ok?r.json():null).then(data=>{gearCheck=data;renderGearCheck();}).catch(()=>{});

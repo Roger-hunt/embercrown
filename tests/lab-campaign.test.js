@@ -52,6 +52,14 @@ const {project:gearCheck}=require('../scripts/export-gear-check');
     assert(!JSON.stringify(audit).includes('PRIVATE'));
     assert.throws(()=>gearCheck([fresh],[{...protectedRun,seed:3}],late,[fresh]),/Different/);
     assert.throws(()=>gearCheck([fresh],[protectedRun],pair,[fresh]),/Invalid endless/);
+    assert.throws(()=>gearCheck([fresh],[protectedRun],late,[protectedRun,{stage:'endless',cls:'mage',seed:3}]),/Invalid continuous/);
+    assert.throws(()=>gearCheck([fresh],[protectedRun],{...late,samples:[{...late.samples[0],wave:35}]},[fresh]),/Invalid endless/);
+    const rangerBoss={...late.samples[0],cls:'ranger',wave:45};
+    const rangerBatch={...late,samples:[rangerBoss]};
+    const compareVolley=rows=>gearCheck([fresh],[protectedRun],rangerBatch,[fresh],{...late,samples:rows});
+    assert.equal(compareVolley([rangerBoss]).ranger.volley[1].clears,1);
+    assert.throws(()=>compareVolley([{...rangerBoss,seed:9}]),/Different Ranger/);
+    assert.throws(()=>compareVolley([rangerBoss,rangerBoss]),/Different Ranger/);
     const raw={schema:1,hash:sourceHash(),stepMs:50,policy:'p2-v1',updated:new Date().toISOString(),jobs,status:'running',current:1,token:'PRIVATE'};
     jobs[0].result={stop:'death',end:15,ip:'PRIVATE',boons:['疾风之手','PRIVATE'],hp:0,
       events:{gaze:2,unknown:'PRIVATE'},points:[{wave:15,seconds:23,cleared:false,log:'PRIVATE'}],

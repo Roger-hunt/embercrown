@@ -132,4 +132,33 @@ node tests/model-color.test.js
 
 运行 `node scripts/export-arena-curve.js 调整前.json 调整后.json`，核对两份样本的职业、配装、种子、阶段、波次与祝福一致后，写出 `public/lab/arena-curve.json`。网页按职业与配装汇总。首领抽测可用 `--bosses`，单波原始记录中保留伤害来源与致命一击。
 
-运行 `node tests/tools/gear-journey.js --classes knight`，从新档依次挑战三个周目、对应副本和无尽至 45 波。省略职业可跑三职业。只使用角色实际所得的钥匙、装备与材料，在开局和普通清波间隙优先穿戴高 GS 装备、一键清理并强化消耗最低的部位。每段结束输出一行 JSON，gear 中每个部位依次记录物品等级与强化等级。此项独立运行，不写入固定配装统计。
+运行 `node tests/tools/gear-journey.js --classes knight`，从新档依次挑战三个周目、对应副本和无尽至 45 波。省略职业可跑三职业。只使用角色实际所得的钥匙、装备与材料，在开局和普通清波间隙优先穿戴高 GS 装备、一键清理并优先强化可负担且强化等级最低的部位。每段结束输出一行 JSON，gear 中每个部位依次记录物品等级与强化等级。此项独立运行，不写入固定配装统计。
+
+### P2.5 新档与无尽复测
+
+在仓库根目录运行下列命令。第一条只在临时目录生成关闭第 10 波胸甲补位的对照脚本。两组都使用新版掉率、材料与战斗规则。
+
+```bash
+out=$(mktemp -d)
+sed 's/if(e.boss&&cycle===0&&wave===10){/if(false){/' public/models/run-gear.js > "$out/random.js"
+EC_BASE_GEAR="$out/random.js" node tests/tools/gear-journey.js --stages day --seeds 1,2,3,4,5,6,7,8 > "$out/before.jsonl"
+node tests/tools/gear-journey.js --stages day --seeds 1,2,3,4,5,6,7,8 > "$out/after.jsonl"
+node tests/tools/gear-journey.js --endless 49 --seeds 1,2 > "$out/runs.jsonl"
+node tests/tools/arena-curve.js --boss-loot --seeds 1,42,256,512 --out "$out/endless.json"
+node tests/tools/arena-curve.js --boss-loot --bosses --seeds 1,42,256,512,2,77,92,150,203,301,400,600 --out "$out/bosses.json"
+node scripts/export-gear-check.js "$out/before.jsonl" "$out/after.jsonl" "$out/endless.json" "$out/runs.jsonl" "$out/bosses.json"
+```
+
+导出器校验职业与种子，写入 `public/lab/gear-check.json`。只发布分组统计，保留原来的固定配装数据。观测台的一周目和无尽页按职业显示新增表格。使用 `--boss-loot --bosses` 可单测第 40、45 波，若把其结果作为导出器的第 5 个参数，会替换整组首领样本。单职业补测需分开报告，避免改变三职业权重。
+
+- 新档每波记录入场血量、部位装等、GS、受伤量和后撤帧数。战败记录最后一击。掉落独立抽样，相同种子仍可能产生不同战斗过程。
+- 连续挑战使用各自获得的钥匙进入副本，每档止于战败或完成目标。按进入该波统计到达数。
+- 无尽独立抽测只用此前五波一轮的首领掉落，每部位强化 +3，每波满血开局。后撤占比按战斗帧统计，耗时只算通过的样本。两种模式都跳过场地词条。
+
+
+游侠移动蓄力对照使用改动前的四份输入和首领复测文件。切换到新版后，按相同种子、配装和祝福运行下列命令。当前版本单独运行只能取得现版本结果。
+
+```bash
+node tests/tools/arena-curve.js --boss-loot --bosses --classes ranger --seeds 1,42,256,512,2,77,92,150,203,301,400,600 --out "$out/volley.json"
+node scripts/export-gear-check.js "$out/before.jsonl" "$out/after.jsonl" "$out/endless.json" "$out/runs.jsonl" "$out/bosses.json" --volley "$out/volley.json"
+```

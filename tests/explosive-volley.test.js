@@ -49,7 +49,7 @@ main(async () => {
     browser = await launch();
     const { page, errors } = await openGame(browser, server.url, {
       documentTransform: s => s.replace('window.__arenaCtl = ctl;',
-        'window.__volley={castDone,ultCast,castStop,updateProjectiles,updateZones,blastZone,armBlastArrow,mpEvent,makeUltMark};window.__arenaCtl = ctl;')
+        'window.__volley={updatePlayer,ultPress,castDone,ultCast,castStop,updateProjectiles,updateZones,blastZone,armBlastArrow,mpEvent,makeUltMark};window.__arenaCtl = ctl;')
     });
     await pickClass(page, 'ranger'); await page.click('#btnStart'); await page.click('#boon-0');
     const result = await page.evaluate(() => {
@@ -90,13 +90,34 @@ main(async () => {
       Math.random = random;
       return {cast,canceled,count,resource,cooldown,direct,before,after,followed,deathFreeze,missed,capped,crowdDamage,mpFollow,visualOnly};
     });
-    assert.equal(result.cast, 0.45);
+    assert.equal(result.cast, 0.32);
     assert.deepEqual(result.canceled, {projectiles:0,res:100});
     assert.equal(result.count, 5); assert.equal(result.resource, 55); assert.equal(result.cooldown, 21);
     assert(result.direct > 0 && result.direct === result.before && result.after > result.before, 'fuse delays damage');
     assert(result.followed && result.deathFreeze && result.missed >= 5);
     assert.equal(result.capped, 105);assert.equal(result.crowdDamage, 560);
     assert(result.mpFollow && result.visualOnly);assert.deepEqual(errors, []);
+    const moving=await page.evaluate(()=>{
+      const {player:p,game:g,keys}=__arena,v=__volley;
+      g.state='playing';g.phase='fight';g.enemies.length=0;g.projectiles.length=0;
+      p.x=p.z=p.kx=p.kz=p.dashT=p.cds.u=p.cds.dodge=0;p.air=false;p.res=100;
+      __arenaCtl.yaw=0;keys.KeyD=true;
+      v.ultPress();v.updatePlayer(.02);
+      const aims=__arenaCtl.aiming;
+      v.ultCast(p.x,12);
+      const mark=p.cast.mark;
+      for(let i=0;i<7;i++)v.updatePlayer(.04);
+      const draws=p.x<-1&&p.cast&&Math.abs(mark.position.x-p.x)<.001&&mark.userData.sweep.visible;
+      v.updatePlayer(.041);
+      const arrows=g.projectiles.filter(q=>q.kind==='blastarrow');
+      const fires=arrows.length===5&&arrows[2].vx===0&&!mark.parent&&!p.cast;
+      p.res=100;p.cds.u=0;
+      v.ultCast(p.x,12);v.updatePlayer(.05);keys.ShiftLeft=true;v.updatePlayer(.05);
+      keys.ShiftLeft=keys.KeyD=false;
+      const cancels=p.rolling&&p.dashT>0&&!p.cast&&p.res===100&&p.cds.u<=1&&g.projectiles.filter(q=>q.kind==='blastarrow').length===5;
+      return {aims,draws,fires,cancels};
+    });
+    assert.deepEqual(moving,{aims:true,draws:true,fires:true,cancels:true});
     const online = await openGame(browser, server.url);
     const mp = online.page;
     await pickClass(mp, 'ranger');

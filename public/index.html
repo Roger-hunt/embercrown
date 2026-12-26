@@ -132,6 +132,8 @@ body.rot90 #ui{
 @keyframes afkPulse{50%{opacity:.5}}
 #castBar{position:relative;width:min(300px,70vw);height:24px;background:var(--ink);border:3px solid var(--ink);border-radius:8px;box-shadow:0 0 0 2px #7d6a3a,0 4px 0 var(--ink);overflow:hidden}
 #castBar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(#ffe07a,var(--gold) 45%,#d98a1e)}
+#castBar.volley{border-color:#19343b;box-shadow:0 0 0 2px #f6bf61,0 3px 0 var(--ink);background:#11323b}
+#castBar.volley i{background:linear-gradient(90deg,#157b73,#35c5a8 72%,#ffda74);border-right:3px solid #fff5c7}
 #castBar.chan i{background:linear-gradient(#9be8ff,#2d8fd5)}
 #castBar span{position:absolute;inset:0;display:grid;place-items:center;font-size:12.5px;font-weight:700;color:#fff;text-shadow:0 1px 0 var(--ink),0 0 4px var(--ink)}
 #castBar b{position:absolute;right:7px;top:0;line-height:18px;font-family:var(--f-num);font-weight:400;font-size:12px;color:#fff;text-shadow:0 1px 0 var(--ink)}
@@ -186,6 +188,7 @@ body.touch.aiming #skills .slot[data-k="u"]{pointer-events:auto;border-color:var
 #arenaModBar[hidden]{display:none}
 .amod-btn{padding:6px 12px;font-family:var(--f-body);font-size:12px;color:#fff4dc;background:rgba(28,22,18,.92);border:2px solid #d4a64a;border-radius:10px;box-shadow:0 3px 0 rgba(0,0,0,.6);cursor:pointer;max-width:190px;text-align:left}
 .amod-btn b{display:block;color:#ffd266;font-size:13px;margin-bottom:2px}
+.amod-btn kbd{margin-left:5px;vertical-align:middle}
 .amod-btn:hover{background:#3a2b1f;border-color:#ffe08a}
 #btnSkipWait{padding:6px 16px;font-family:var(--f-display);font-size:14px;color:var(--ink);background:var(--gold);border:2.5px solid var(--ink);border-radius:999px;box-shadow:0 3px 0 var(--ink)}
 #btnSkipWait:hover{background:#ffd266}
@@ -204,12 +207,12 @@ body.look #c{cursor:grabbing}
 .er{font-size:15px;font-weight:700;color:#ff6b6b;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;animation:erf 1.7s forwards}
 @keyframes erf{0%,70%{opacity:1}100%{opacity:0}}
 
-#stick{--stick-s:max(.85,var(--touch-s,1));position:absolute;grid-area:auto;left:calc(max(18px,env(safe-area-inset-left,0px)) + 80px * var(--stick-s));top:calc(100% - max(14px,env(safe-area-inset-bottom,0px)) - 80px * var(--stick-s));width:124px;height:124px;margin:-62px 0 0 -62px;transform:scale(var(--stick-s));touch-action:none;border-radius:50%;border:2.5px solid rgba(255,241,210,.45);background:radial-gradient(circle,rgba(51,38,77,.42) 0,rgba(35,26,51,.68) 100%);box-shadow:0 0 0 2px rgba(35,26,51,.65),inset 0 0 18px rgba(255,194,61,.14);pointer-events:auto}
+:is(#stick,#volleyStick){--stick-s:max(.85,var(--touch-s,1));position:absolute;grid-area:auto;left:calc(max(18px,env(safe-area-inset-left,0px)) + 80px * var(--stick-s));top:calc(100% - max(14px,env(safe-area-inset-bottom,0px)) - 80px * var(--stick-s));width:124px;height:124px;margin:-62px 0 0 -62px;transform:scale(var(--stick-s));touch-action:none;border-radius:50%;border:2.5px solid rgba(255,241,210,.45);background:radial-gradient(circle,rgba(51,38,77,.42) 0,rgba(35,26,51,.68) 100%);box-shadow:0 0 0 2px rgba(35,26,51,.65),inset 0 0 18px rgba(255,194,61,.14);pointer-events:auto}
 body.rot90 #stick{left:calc(max(16px,env(safe-area-inset-top,0px)) + 80px * var(--stick-s));top:calc(100% - max(12px,env(safe-area-inset-right,0px)) - 80px * var(--stick-s))}
 #stick{opacity:.32;transition:opacity .24s ease-out}
 #stick.held,body.aiming #stick{opacity:1;transition:none}
-#stick::before{content:"";position:absolute;inset:9px;border-radius:50%;border:1.5px dashed rgba(255,194,61,.26)}
-#stick i{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#ffe596,var(--gold) 65%,#c97a16);border:3px solid var(--ink);box-shadow:0 3px 8px rgba(0,0,0,.55)}
+:is(#stick,#volleyStick)::before{content:"";position:absolute;inset:9px;border-radius:50%;border:1.5px dashed rgba(255,194,61,.26)}
+:is(#stick,#volleyStick) i{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#ffe596,var(--gold) 65%,#c97a16);border:3px solid var(--ink);box-shadow:0 3px 8px rgba(0,0,0,.55)}
 
 /* ---------- floating text ---------- */
 #nums{position:absolute;inset:0;overflow:hidden}
@@ -764,13 +767,15 @@ body.touch:not(.pad) #btnHideJump,body.touch:not(.pad) #btnHideAttack{display:in
 body.touch.hide-attack #skills .slot[data-k="atk"]{display:none}
 body.touch.hide-jump .slot.touch-only{display:none}
 body.pad #stick{display:none!important}
-body.touch.aiming #stick{left:calc(100% - max(18px,env(safe-area-inset-right,0px)) - 80px * var(--stick-s));right:auto;top:calc(100% - max(14px,env(safe-area-inset-bottom,0px)) - 80px * var(--stick-s));z-index:30;pointer-events:auto;touch-action:none;border-color:rgba(255,194,61,.8);background:radial-gradient(circle,rgba(255,194,61,.16),rgba(35,26,51,.82));box-shadow:0 0 0 3px rgba(255,194,61,.2),inset 0 0 24px rgba(255,194,61,.24)}
-body.rot90.touch.aiming #stick{left:calc(100% - max(16px,env(safe-area-inset-bottom,0px)) - 80px * var(--stick-s));top:calc(100% - max(12px,env(safe-area-inset-right,0px)) - 80px * var(--stick-s))}
+#volleyStick{display:none;pointer-events:none}
+body.aiming.volley-aim.u-dragging #volleyStick{display:block;z-index:30;border-color:var(--gold)}
+body.touch.aiming:not(.volley-aim) #stick{left:calc(100% - max(18px,env(safe-area-inset-right,0px)) - 80px * var(--stick-s));right:auto;top:calc(100% - max(14px,env(safe-area-inset-bottom,0px)) - 80px * var(--stick-s));z-index:30;pointer-events:auto;touch-action:none;border-color:rgba(255,194,61,.8);background:radial-gradient(circle,rgba(255,194,61,.16),rgba(35,26,51,.82));box-shadow:0 0 0 3px rgba(255,194,61,.2),inset 0 0 24px rgba(255,194,61,.24)}
+body.rot90.touch.aiming:not(.volley-aim) #stick{left:calc(100% - max(16px,env(safe-area-inset-bottom,0px)) - 80px * var(--stick-s));top:calc(100% - max(12px,env(safe-area-inset-right,0px)) - 80px * var(--stick-s))}
 /* Keep the captured ultimate element mounted while its joystick replaces the buttons. */
 body.touch.aiming:not(.pad) #skills .slot{opacity:0;pointer-events:none}
 body.touch.aiming:not(.pad) #skills::before{opacity:0}
-body.touch.aim-cancel #stick{border-color:#dc6955;box-shadow:0 0 0 3px #dc695533,inset 0 0 24px #dc695533}
-body.touch.aim-cancel #stick i{filter:saturate(.25)}
+body.touch.aim-cancel #volleyStick,body.touch.aim-cancel:not(.volley-aim) #stick{border-color:#dc6955;box-shadow:0 0 0 3px #dc695533,inset 0 0 24px #dc695533}
+body.touch.aim-cancel:not(.volley-aim) #stick i{filter:saturate(.25)}
 body.pad.touch .hud-bottom{position:static;height:auto;pointer-events:none}
 body.pad.touch #castBar{position:relative;left:auto;bottom:auto;transform:none;width:min(300px,70vw)}
 body.pad.touch .skills{position:static;display:flex;gap:5px;width:auto;height:auto;padding:5px;background:rgba(35,26,51,.82);border:3px solid var(--ink);border-radius:12px;box-shadow:0 0 0 2px #7d6a3a,0 4px 0 var(--ink);transform:none}
@@ -1418,19 +1423,20 @@ body.touch:not(.pad) #btnKeybinds{display:none}
   <div id="aimHint" role="status" hidden></div>
   <div id="errs"></div>
   <div id="stick" hidden><i></i></div>
+  <div id="volleyStick" aria-hidden="true"><i></i></div>
 </div>
 
 <script src="vendor/three.min.js"></script>
-<script src="models/model-motion.js"></script>
-<script src="models/model-upgrade.js"></script><script src="models/equipment.js"></script>
-<script src="models/run-gear.js?v=loot5"></script>
+<script src="models/model-motion.js?v=p25a"></script>
+<script src="models/model-upgrade.js?v=p25a"></script><script src="models/equipment.js"></script>
+<script src="models/run-gear.js?v=p25a"></script>
 <script src="models/arena-boss.js"></script>
-<script src="models/gear-stash.js?v=loot3"></script>
+<script src="models/gear-stash.js?v=p25a"></script>
 <script src="models/wardrobe.js"></script>
 <script src="pve/ruins-models.js?v=pins1"></script>
-<script src="pve/ruins-stage.js?v=quest1"></script>
+<script src="pve/ruins-stage.js?v=p25a"></script>
 <script src="pve/ruins-story.js?v=quest1"></script>
-<script src="pve/ruins.js?v=loot3"></script>
+<script src="pve/ruins.js?v=p25a"></script>
 <script>
 (() => {
 'use strict';
@@ -1474,7 +1480,7 @@ const EN_DATA = {
         { name: 'Volley', desc: 'Fires a fan of piercing arrows that slow enemies' },
         { name: 'Arrow Rain', desc: 'Rains arrows on target area, dealing damage over time' },
       ],
-      ult: { name: 'Explosive Volley', desc: 'Draw for 0.45s (1.05s in multiplayer), then fire 5 explosive arrows. Detonate 0.8s after impact; overlapping blasts deal reduced damage' },
+      ult: { name: 'Explosive Volley', desc: 'Aim on the move and draw for 0.32s. Roll to cancel. Five arrows explode 0.8s after impact. Multiplayer requires a stationary 1.05s draw' },
     },
     mage: {
       name: 'Ember Mage', tag: 'Mage', rune: 'M', role: 'Caster · Burst',
@@ -1486,7 +1492,7 @@ const EN_DATA = {
         { name: 'Frost Nova', desc: 'Freezes all enemies around you' },
         { name: 'Meteor', desc: 'Calls down a meteor for massive area damage' },
       ],
-      ult: { name: 'Inferno', desc: 'Unleash a burning zone that scorches and slows foes while you keep moving; damage escalates over time' },
+      ult: { name: 'Inferno', desc: 'Burn and slow foes with escalating damage. Move freely in PvE. Multiplayer requires a 1.8s channel' },
     },
   },
   enemy: {
@@ -2364,24 +2370,6 @@ function buildSkeleton() {
     for (let i = -1; i <= 1; i++) P(q, 'box', [0.02, 0.16, 0.02], 0xdfe6ee, i * 0.04, 0.26, 0).castShadow = false;
   }
   addBow(g, 0x574f68, true);
-  return g;
-}
-function buildSapper() {
-  const g = buildGoblin();
-  const keg = Gp(g.torso, 0, 0.36, -0.32);
-  P(keg, 'cyl', [0.22, 0.22, 0.44, 8], 0x8b4a26, 0, 0, 0);
-  P(keg, 'torus', [0.225, 0.025, 5, 10], 0x3b3340, 0, 0.14, 0, Math.PI / 2);
-  P(keg, 'torus', [0.225, 0.025, 5, 10], 0x3b3340, 0, -0.14, 0, Math.PI / 2);
-  P(keg, 'oct', [0.11], glow(0xff6a24), 0, 0.3, 0).userData.noFlash = true;
-  P(g.head, 'box', [0.5, 0.24, 0.5], 0x2c2433, 0, 0.32, -0.02);
-  return g;
-}
-function buildBannerOrc() {
-  const g = buildOrc();
-  const pole = Gp(g.torso, 0.28, 0.65, -0.36);
-  P(pole, 'cyl', [0.045, 0.055, 2.2, 6], 0x4a3426, 0, 0.55, 0);
-  P(pole, 'box', [0.68, 0.92, 0.05], glow(0xd93838), 0.36, 1.15, 0).userData.noFlash = true;
-  P(pole, 'oct', [0.16], 0xffd266, 0, 1.72, 0).userData.noFlash = true;
   return g;
 }
 function buildOrc() {
@@ -3569,26 +3557,26 @@ const CLASSES = {
     hp: 140, armor: 0.90, speed: 7.1, atkCd: 0.36, atkDur: 0.30, style: 'bow', build: buildRanger, atkName: '射击', atkIco: 'shoot', atkDesc: '射出可穿透一个敌人的利箭',
     mastery: '普攻多射 1 支侧箭，造成 50% 伤害', move: { name: '翻滚', ico: 'roll', desc: '朝移动方向翻滚闪避，期间短暂无敌并解除减速', cd: 2.8, kind: 'roll' }, res: 'energy', cost: [0, 25, 30, 45],
     skills: [{ name: '扇形齐射', ico: 'fan', desc: '一次射出一排穿透箭，命中敌人造成减速', cd: 6.5 }, { name: '箭雨', ico: 'rain', desc: '在目标处降下箭雨，持续造成范围伤害', cd: 8.5 }],
-    ult: { name: '爆裂齐射', ico: 'fan', desc: '蓄力 0.45 秒（联机 1.05 秒），向目标方向射出 5 支爆裂箭，命中后延迟 0.8 秒爆炸；同一目标仅承受首枚全额、第二枚半额爆炸', cd: 21, cast: 0.45, range: 19, kind: 'blastarrow', arrows: 5, impact: 10, blast: 70, fuse: 0.8, zone: { r: 2.6 } },
+    ult: { name: '爆裂齐射', ico: 'fan', desc: '可移动瞄准。确认方向后拉弓 0.32 秒，自动射出 5 支爆裂箭，翻滚可取消。命中 0.8 秒后爆炸，重叠最多造成 1.5 倍爆炸伤害。联机需站定 1.05 秒', cd: 21, cast: 0.32, range: 19, kind: 'blastarrow', arrows: 5, impact: 10, blast: 70, fuse: 0.8, zone: { r: 2.6 } },
   },
   mage: {
     id: 'mage', name: '余烬法师', tag: '法师', rune: '焰', role: '法术 · 爆发', blurb: '火能解决的事，不必多说。', pips: [3, 3, 5],
     hp: 136, armor: 0.90, speed: 6.6, atkCd: 0.46, atkDur: 0.2, style: 'cast', build: buildMage, atkName: '火球', atkIco: 'fire', atkDesc: '命中后爆炸，波及周围敌人',
     mastery: '火球爆炸半径 +12%，法术伤害 +9%', move: { name: '闪现', ico: 'blink', desc: '朝移动方向瞬间传送并解除控制与减速', cd: 6.5, kind: 'blink', dist: 7.2 }, res: 'mana', cost: [0, 20, 30, 45],
     skills: [{ name: '冰霜新星', ico: 'nova', desc: '冻结身边一圈敌人', cd: 7.5, radius: 6.2 }, { name: '陨石术', ico: 'meteor', desc: '片刻后陨石砸在目标处，范围巨额伤害', cd: 9.2 }],
-    ult: { name: '炼狱火海', ico: 'inferno', desc: '在目标处降下烈焰持续灼烧并减速（可自由移动），停留越久伤害越高', cd: 24, cast: 0, chan: 0, range: 19, kind: 'inferno', zone: { r: 6.2, delay: 0.15, dmg: 60, ticks: 4, interval: 0.55, kb: 1.5, slow: 0.9, ramp: [0.55, 0.85, 1.15, 1.45] } },
+    ult: { name: '炼狱火海', ico: 'inferno', desc: '在目标处持续灼烧并减速，停留越久伤害越高。单人和副本可自由移动，联机需引导 1.8 秒', cd: 24, cast: 0, chan: 0, range: 19, kind: 'inferno', zone: { r: 6.2, delay: 0.15, dmg: 60, ticks: 4, interval: 0.55, kb: 1.5, slow: 0.9, ramp: [0.55, 0.85, 1.15, 1.45] } },
   },
 };
 
 const ENEMY = {
   goblin: { name: '哥布林', hp: 34, speed: 5.3, r: 0.45, h: 1.3, dmg: 8, mass: 1, cost: 1, from: 1, build: buildGoblin, ai: aiMelee, style: 'melee', reach: 1.4, wind: 0.32, rec: 0.7, blood: 0x86c24e },
-  sapper: { name: '抱桶刺客', hp: 28, speed: 6.0, r: 0.46, h: 1.35, dmg: 10, mass: 1, cost: 2, from: 3, arenaOnly: true, build: buildSapper, ai: aiMelee, style: 'melee', reach: 1.35, wind: 0.25, rec: 0.6, blood: 0xff8a2f },
+  sapper: { name: '抱桶刺客', hp: 28, speed: 6.0, r: 0.46, h: 1.35, dmg: 10, mass: 1, cost: 2, from: 3, arenaOnly: true, ai: aiMelee, style: 'melee', reach: 1.35, wind: 0.25, rec: 0.6, blood: 0xff8a2f },
   deepOne: { name: '深潜者斥候', hp: 34, speed: 5.4, r: 0.45, h: 1.45, dmg: 8, mass: 1, cost: 1, from: 1, build: buildDeepOne, ai: aiMelee, style: 'melee', reach: 1.4, wind: 0.3, rec: 0.64, blood: 0x3a544d },
   slime: { name: '史莱姆', hp: 48, speed: 4.6, r: 0.7, h: 1.1, dmg: 9, mass: 1.3, cost: 2, from: 2, build: buildSlime, ai: aiSlime, blood: 0x4fd6c0 },
   skeleton: { name: '骷髅弓手', hp: 30, speed: 3.6, r: 0.5, h: 1.75, dmg: 9, mass: 1, cost: 2, from: 3, build: buildSkeleton, ai: aiRanged, style: 'bow', near: 6, far: 12, wind: 0.55, cdMin: 1.8, cdMax: 2.8, blood: 0xeee6d0,
     fire: fireRanged },
   orc: { name: '兽人蛮兵', hp: 90, speed: 3.3, r: 0.85, h: 2.35, dmg: 20, mass: 3, cost: 4, from: 4, build: buildOrc, ai: aiMelee, style: 'smash', reach: 2.0, wind: 0.8, rec: 1.2, smash: 2.4, blood: 0x5d8a4a },
-  bannerOrc: { name: '战旗狂战', hp: 105, speed: 3.4, r: 0.88, h: 2.45, dmg: 18, mass: 3.2, cost: 4, from: 5, arenaOnly: true, build: buildBannerOrc, ai: aiMelee, style: 'smash', reach: 2.0, wind: 0.75, rec: 1.15, smash: 2.3, blood: 0xc94a5a },
+  bannerOrc: { name: '战旗狂战', hp: 105, speed: 3.4, r: 0.88, h: 2.45, dmg: 18, mass: 3.2, cost: 4, from: 5, arenaOnly: true, ai: aiMelee, style: 'smash', reach: 2.0, wind: 0.75, rec: 1.15, smash: 2.3, blood: 0xc94a5a },
   cultist: { name: '暗影术士', hp: 52, speed: 3.2, r: 0.5, h: 1.8, dmg: 12, mass: 1, cost: 3, from: 6, build: buildCultist, ai: aiRanged, style: 'cast', near: 6, far: 11, wind: 0.7, cdMin: 2.6, cdMax: 3.6, blood: 0x8a4ac8,
     fire: fireRanged },
   ogre: { name: '碎岩食人魔', hp: 700, speed: 3.6, r: 1.7, h: 4.3, dmg: 24, mass: 14, boss: true, build: buildOgre, ai: aiOgre, style: 'smash', blood: 0xc7906a },
@@ -3648,6 +3636,10 @@ const ARENA_MODS = [
   { id: 'spiritHaste', name: ['战魂狂潮', 'War Spirit Frenzy'], desc: ['圈内攻速 +25%，触发击杀减至 4', '+25% attack speed inside; kill goal 4'] },
   { id: 'chainWave', name: ['连杀震波', 'Killstreak Nova'], desc: ['1 秒内连杀 3 只触发清场震波', '3 kills within 1s trigger a shockwave'] },
 ];
+const arenaModButtons = [2, 3, 1]; // Same order as the opening blessing.
+function arenaModOpen() {
+  return game.state === 'playing' && game.phase === 'cleared' && !$('arenaModBar').hidden;
+}
 function openArenaModBar() {
   const el = $('arenaModBar'); if (!el || game.ruins) return;
   const avail = ARENA_MODS.filter(m => !game.arenaMods.includes(m.id));
@@ -3657,7 +3649,9 @@ function openArenaModBar() {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'amod-btn';
     b.innerHTML = '<b></b><span></span>';
     b.children[0].textContent = t(...m.name); b.children[1].textContent = t(...m.desc);
+    inputHint(b.firstChild.appendChild(document.createElement('kbd')),String(el.childElementCount+1),arenaModButtons[el.childElementCount]);
     b.addEventListener('click', () => {
+      if (!arenaModOpen() || b.parentNode !== el) return;
       if (!game.arenaMods.includes(m.id)) game.arenaMods.push(m.id);
       el.hidden = true; sfx.bless(); burst(player.x, 1, player.z, 0xffd266, 18, 6, 0.2, 0.65);
       floatText(player.x, 2.5, player.z, t(...m.name), 'crit');
@@ -3668,9 +3662,14 @@ function openArenaModBar() {
   el.hidden = false;
   game.phaseT = Math.max(game.phaseT, 6);
 }
+function detachProp(k) {
+  scene.remove(k.g);
+  // Only these materials belong to the prop. Geometry and toon palettes are shared.
+  for (const material of k.materials) material.dispose();
+}
 function clearArenaProps() {
   if (!game.props) return;
-  for (const k of game.props) scene.remove(k.g);
+  for (const k of game.props) detachProp(k);
   game.props.length = 0;
 }
 function findPropSpot(minR, maxR, pad = 2.2) {
@@ -3693,10 +3692,10 @@ function spawnArenaProps(wave) {
     P(g, 'cyl', [0.46, 0.5, 1.05, 10], 0x8b4a26, 0, 0.52, 0);
     P(g, 'torus', [0.48, 0.045, 5, 12], 0x362f3b, 0, 0.25, 0, Math.PI / 2);
     P(g, 'torus', [0.48, 0.045, 5, 12], 0x362f3b, 0, 0.82, 0, Math.PI / 2);
-    P(g, 'oct', [0.16], glow(0xff6b24), 0, 1.24, 0).userData.noFlash = true;
-    P(g, 'ring', [0.85, 0.96, 20], fxMat(0xff7d3b, 0.55), 0, 0.05, 0, -Math.PI / 2).userData.noFlash = true;
+    const fuseLight = P(g, 'oct', [0.16], glow(0xff6b24), 0, 1.24, 0);
+    const baseRing = P(g, 'ring', [0.85, 0.96, 20], fxMat(0xff7d3b, 0.55), 0, 0.05, 0, -Math.PI / 2);
     scene.add(g);
-    game.props.push({ kind: 'keg', g, x: pt.x, z: pt.z, r: 0.72, fuse: 0, dead: false });
+    game.props.push({ kind: 'keg', g, fuseLight, materials:[fuseLight.material,baseRing.material], x: pt.x, z: pt.z, r: 0.72, fuse: 0, dead: false });
   }
   const sp = findPropSpot(6, 13, 3.4);
   if (sp) {
@@ -3704,12 +3703,12 @@ function spawnArenaProps(wave) {
     const ring = new T.Mesh(geo('ring', 3.9, 4.2, 48), fxMat(0xffd266, 0.65)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; g.add(ring);
     const fill = new T.Mesh(geo('circle', 4.0, 40), fxMat(0xffc23d, 0.1)); fill.rotation.x = -Math.PI / 2; fill.position.y = 0.05; g.add(fill);
     scene.add(g);
-    game.props.push({ kind: 'spirit', g, ring, fill, x: sp.x, z: sp.z, r: 4.2, kills: 0, dead: false });
+    game.props.push({ kind: 'spirit', g, ring, fill, materials:[ring.material,fill.material], x: sp.x, z: sp.z, r: 4.2, kills: 0, dead: false });
   }
 }
 function detonateKeg(k) {
   if (!k || k.dead) return;
-  k.dead = true; scene.remove(k.g);
+  k.dead = true; detachProp(k);
   const idx = game.props.indexOf(k); if (idx >= 0) game.props.splice(idx, 1);
   const r = 5.4;
   shockFx(k.x, k.z, r, 0xff7b29, 0.48); burst(k.x, 0.8, k.z, 0xff8a2f, 28, 11, 0.28, 0.75); burst(k.x, 0.6, k.z, 0xffd266, 12, 8, 0.2, 0.5);
@@ -3741,7 +3740,7 @@ function updateArenaProps(dt) {
     if (k.dead) continue;
     if (k.kind === 'keg') {
       if (k.fuse > 0) { k.fuse -= dt; if (k.fuse <= 0) detonateKeg(k); }
-      else k.g.children[3].position.y = 1.24 + Math.sin(game.time * 9 + k.x) * 0.06;
+      else k.fuseLight.position.y = 1.24 + Math.sin(game.time * 9 + k.x) * 0.06;
     } else if (k.kind === 'spirit') {
       const goal = hasArenaMod('spiritHaste') ? 4 : 5;
       k.ring.rotation.z = game.time * 0.6;
@@ -3756,7 +3755,7 @@ function confine(e) {
     const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz), min = p.r + e.r;
     if (d < min) {
       const k = d > 0.001 ? min / d : 1; e.x = p.x + (d > 0.001 ? dx * k : min); e.z = p.z + dz * k;
-      if (e.hp && !e.dead && !game.ruins && Math.hypot(e.kx || 0, e.kz || 0) > 4.2 && hasArenaMod('pillarSlam') && !(e.slamCd > game.time)) {
+      if (e !== player && e.hp && !e.dead && !game.ruins && Math.hypot(e.kx || 0, e.kz || 0) > 4.2 && hasArenaMod('pillarSlam') && !(e.slamCd > game.time)) {
         e.slamCd = game.time + 1.5; e.stun = Math.max(e.stun || 0, 1.2); e.vulnT = 3.0;
         shockFx(e.x, e.z, 1.6, 0xffd266, 0.3); floatText(e.x, e.h + 0.6, e.z, t('撞柱!', 'Slam!'), 'crit');
       }
@@ -4378,123 +4377,132 @@ function blinkFx(x0, z0, x1, z1) {
   for (let i = 1; i < 6; i++) spark(lerp(x0, x1, i / 6), 1.1, lerp(z0, z1, i / 6), 0, 1, 0, 0xd9ceff, 0.2, 0.35, 0);
   sfx.blink();
 }
-/* ---- 4 号大招：选范围 → 站定读条 → 生效 ---- */
+/* ---- 大招瞄准、蓄力与释放 ---- */
 function makeMark(x, z, r, color) {
   const g = new T.Group(); g.position.set(x, 0, z);
   const a = new T.Mesh(geo('ring', 0.9, 1, 40), fxMat(color, 0.9)), b = new T.Mesh(geo('circle', 1, 36), fxMat(color, 0.14));
   a.rotation.x = b.rotation.x = -Math.PI / 2; a.position.y = 0.09; b.position.y = 0.08; g.add(a, b); g.scale.set(r, 1, r); scene.add(g); return g;
 }
+// A faceted longbow. The five rails use the same angles and origin as the arrows.
+// Batch by opacity, keeping the cost independent of the number of facets.
+const VOLLEY_STEP = .16, VOLLEY_NOCK = .7;
 function makeVolleyGuide() {
-  const g = new T.Group(), length = 19, half = .32;
-  // Bold azure bow sigil: broad ribbons remain readable at mobile camera distances.
-  const mesh = (points, opacity, color = 0x127dff) => {
-    const shape = new T.Shape(); shape.moveTo(points[0][0], points[0][1]);
-    for (const point of points.slice(1)) shape.lineTo(point[0], point[1]);
-    shape.closePath();
-    const m = new T.Mesh(new T.ShapeGeometry(shape), fxMat(color, opacity));
-    m.userData.volleyGeometry = true;
-    m.rotation.x = Math.PI / 2; m.position.y = .13; g.add(m); return m;
-  };
-  const arc = (radius, thickness, from, to, opacity) => {
-    thickness *= 2.2;
-    const points = [], steps = 48;
-    for (let i = 0; i <= steps; i++) {
-      const a = from + (to - from) * i / steps;
-      points.push([Math.sin(a) * radius, Math.cos(a) * radius]);
-    }
-    for (let i = steps; i >= 0; i--) {
-      const a = from + (to - from) * i / steps;
-      points.push([Math.sin(a) * (radius - thickness), Math.cos(a) * (radius - thickness)]);
-    }
-    mesh(points, opacity);
-  };
-  // Substantial ribbons give the sigil weight instead of subpixel hairlines.
-  const stroke = (points, width, opacity, color = 0x127dff) => {
-    width *= 2.4;
-    const left = [], right = [];
-    for (let i = 0; i < points.length; i++) {
-      const prev = points[Math.max(0, i - 1)], next = points[Math.min(points.length - 1, i + 1)];
-      const dx = next[0] - prev[0], dz = next[1] - prev[1], d = Math.hypot(dx, dz) || 1;
-      left.push([points[i][0] - dz / d * width / 2, points[i][1] + dx / d * width / 2]);
-      right.push([points[i][0] + dz / d * width / 2, points[i][1] - dx / d * width / 2]);
-    }
-    return mesh(left.concat(right.reverse()), opacity, color);
-  };
-  const diamond = (x, z, w, h, opacity) => {
-    stroke([[x,z+h],[x+w,z],[x,z-h],[x-w,z],[x,z+h]], .045, opacity, 0x0756d9);
-  };
-  const fan = [[0, .9]];
-  for (let i = 0; i <= 32; i++) {
-    const a = -half + 2 * half * i / 32;
-    fan.push([Math.sin(a) * length, Math.cos(a) * length]);
+  const g = new T.Group(), layers = new Map();
+  const length = CLASSES.ranger.ult.range, edge = 2 * VOLLEY_STEP;
+  const dark=0x093a48, jade=0x1fb594, mint=0x64ffdb, ice=0xdbfff1, gold=0xffc453, ivory=0xfff4bd;
+  const at=(a,r,w=0)=>[Math.sin(a)*r+Math.cos(a)*w,VOLLEY_NOCK+Math.cos(a)*r-Math.sin(a)*w];
+  function tri(op,a,b,c,ca,cb=ca,cc=ca) {
+    if(!layers.has(op))layers.set(op,{pos:[],colors:[]});
+    const l=layers.get(op);
+    for(const [x,z] of [a,b,c])l.pos.push(x,0,z);
+    for(const color of [ca,cb,cc])new T.Color(color).toArray(l.colors,l.colors.length);
   }
-  mesh(fan, .18);
-  arc(length, .065, -half, half, .78);
-  arc(length - .38, .035, -half, half, .42);
-  arc(2.1, .06, -.48, .48, .65);
-  arc(2.45, .025, -.56, .56, .4);
-  arc(17.65, .05, -half, half, .68);
-  arc(17.85, .022, -half, half, .28);
-  // A crown of small runes follows the curved range boundary.
-  for (let i = -4; i <= 4; i++) {
-    const a = i * .071, r = 18.4;
-    const rune = stroke([[0,-.32],[.22,0],[0,.32],[-.22,0],[0,-.32]], .045, .9, 0x0756d9);
-    rune.position.x = Math.sin(a) * r; rune.position.z = Math.cos(a) * r;
-    rune.rotation.z = -a;
+  function strip(op,a,b,c,d,from,to=from) {
+    tri(op,a,b,c,from,from,to);tri(op,c,d,a,to,to,from);
   }
-  // Mirrored bow-like filigree winds around the central flight path.
-  for (const side of [-1, 1]) {
-    stroke([[0,2.6],[side*.38,3.15],[side*.48,4.1],[side*.27,4.85],[0,5.3]], .07, .8, 0x0756d9);
-    for (const [base, spread, height] of [[3.5,.48,1.8],[5.5,.65,2.1]]) {
-      const curl = [];
-      for (let j = 0; j <= 48; j++) {
-        const t = j / 48, angle = t * Math.PI * 2.15, radius = Math.sin(t * Math.PI) * spread;
-        curl.push([side * (.12 + radius * (1 - Math.cos(angle))), base + t * height]);
-      }
-      stroke(curl, .055, .78);
-      stroke([[side*.18,base+.25],[side*spread*.85,base+height*.47],
-        [side*spread*1.15,base+height*.68]], .025, .35);
+  function arc(op,r,w,lo,hi,color,n=24) {
+    for(let i=0;i<n;i++){
+      const a=lo+(hi-lo)*i/n,b=lo+(hi-lo)*(i+1)/n;
+      strip(op,at(a,r-w),at(a,r),at(b,r),at(b,r-w),color);
     }
-    // Sweeping outer flourishes echo an engraved longbow.
-    const bow = [];
-    for (let j = 0; j <= 40; j++) {
-      const t = j / 40, z = 2.8 + t * 5.2;
-      bow.push([side * (z * Math.tan(half) - .18 - Math.sin(t * Math.PI) * .35), z]);
+  }
+  function leaf(a,r,size,w,light,shade) {
+    const tip=at(a,r),tail=at(a,r-size),ridge=at(a,r-size*.68);
+    for(const s of [-1,1]){
+      const wing=at(a,r-size*.78,s*w);
+      tri(.96,tip,wing,ridge,light,s<0?light:shade,light);
+      tri(.96,ridge,wing,tail,light,shade,shade);
     }
-    stroke(bow, .06, .78);
   }
-  for (const z of [5.4, 7.8]) {
-    diamond(0, z, .26, .52, .95);
-    mesh([[0,z+.36],[.17,z],[0,z-.36],[-.17,z]], .55, 0x0756d9);
+  // Four translucent facets with a dark lip to keep the gold readable on sand.
+  for(let i=-2;i<2;i++){
+    const a=i*VOLLEY_STEP,b=a+VOLLEY_STEP;
+    strip(.2,at(a,1),at(b,1),at(b,length-.25),at(a,length-.25),dark,i===-1||i===0?jade:0x08758b);
+    arc(.64,length,.38,a+.014,b-.014,dark,8);
+    arc(.96,length-.07,.11,a+.015,b-.015,gold,8);
+    arc(.64,length-1.65,.065,a+.02,b-.02,mint,8);
+    leaf((a+b)/2,length-.35,1.05,.26,ivory,gold);
   }
-  for (const a of [-half, half]) {
-    const edge = mesh([[-.065,2.6],[.065,2.6],[.065,length],[-.065,length]], .6);
-    edge.rotation.z = -a;
-  }
-  for (let i = -2; i <= 2; i++) {
-    const a = i * .16, center = i === 0, width = center ? .18 : .11;
-    // Tapered sections give the long shafts breathing room on busy terrain.
-    for (const [near, far, opacity] of [[2.8,7,.42],[7.3,12.5,.58],[12.8,17.9,.8]]) {
-      const shaft = mesh([[-width*.5,near],[width*.5,near],[width,far],[-width,far]],
-        center ? opacity + .15 : opacity, center ? 0x0756d9 : 0x127dff);
-      shaft.rotation.z = -a;
+  // Paired recurved limbs, angular emerald inlays and a split bowstring.
+  for(const side of [-1,1]){
+    const pt=(x,z)=>[side*x,z];
+    const limb=[[0,5.3,.48],[.55,5.25,.36],[1.18,4.92,.2],[1.76,4.35,.29],[2.18,4.28,.2],[2.6,4.65,0]];
+    for(let j=1;j<limb.length;j++){
+      const [x,z,h]=limb[j-1],[u,v,k]=limb[j];
+      strip(.96,pt(x,z-h),pt(x,z+h),pt(u,v+k),pt(u,v-k),j%2?gold:ivory,gold);
+      strip(.96,pt(x,z-h*.8),pt(x,z+h*.52),pt(u,v+k*.52),pt(u,v-k*.8),dark,j%2?jade:mint);
     }
-    const tip = mesh([[0,length],[-.58,length-1.12],[-.36,length-1.22],
-      [0,length-.48],[.36,length-1.22],[.58,length-1.12]], center ? .98 : .82, 0x0756d9);
-    tip.rotation.z = -a;
-    const crest = stroke([[0,length-1.85],[-.32,length-1.35],[0,length-.68],
-      [.32,length-1.35],[0,length-1.85]], .045, .65, 0x0756d9);
-    crest.rotation.z = -a;
+    strip(.64,pt(.04,1.18),pt(.04,1.38),pt(2.28,4.48),pt(2.26,4.35),mint,ivory);
+    tri(.96,pt(.18,5.99),pt(1.15,5.57),pt(.53,5.96),ivory,gold,gold);
+    tri(.64,pt(.22,3.1),pt(.24,4.52),pt(.68,4.57),mint,jade,dark);
+    // Gold-edged vanes taper into the two outside arrow paths.
+    for(const [x,z,w,h] of [[1.08,5.15,.46,1.4],[1.6,4.86,.47,1.48],[2.05,4.58,.39,1.16]]){
+      const root=pt(x,z),tip=pt(x+w,z+h),ridge=pt(x+w*.47,z+h*.37);
+      tri(.96,root,pt(x-.12,z+.58),tip,gold,ivory,gold);
+      tri(.96,root,ridge,tip,dark,jade,ice);
+      tri(.96,root,pt(x+w*.87,z+.28),tip,dark,jade,gold);
+    }
+    const a=side*edge;
+    for(const r of [8,13.5]){
+      const from=at(a,r,side*.24),tip=at(a,r+2.3,side*.19);
+      tri(.96,from,at(a,r+.64,side*.74),tip,ivory,gold,ivory);
+      tri(.96,from,at(a,r+.59,side*.59),tip,dark,jade,mint);
+    }
+    strip(.64,at(a,5,side*.06),at(a,5,side*.23),at(a,17.5,side*.35),at(a,17.5,side*.24),jade,gold);
   }
-  // Larger direction emblem; the separate circle still communicates actual range.
-  g.scale.set(.65, 1, .65);
+  for (const side of [-1,1]){
+    const a=side*.08;
+    leaf(a,10.18,1.46,.29,ice,jade);
+    leaf(a,9.87,.85,.15,dark,mint);
+    arc(.64,9.23,.065,Math.min(a,0),Math.max(a,0),gold,5);
+    arc(.64,8.98,.04,Math.min(a,0),Math.max(a,0),mint,5);
+  }
+  leaf(0,5.67,1.96,.55,ivory,gold);
+  leaf(0,5.38,1.37,.34,mint,dark);
+  for(let i=-2;i<=2;i++){
+    const a=i*VOLLEY_STEP,w=i===0?.105:.067;
+    for(const [r,t] of [[5.45,10],[10.6,16.9]]){
+      strip(.64,at(a,r,-w*1.9),at(a,r,w*1.9),at(a,t,w*2),at(a,t,-w*2),dark,jade);
+      strip(.96,at(a,r,-w),at(a,r,w),at(a,t,w*.66),at(a,t,-w*.66),i?jade:gold,i?mint:ivory);
+    }
+    for(const s of [-1,1]){
+      tri(.96,at(a,10.85),at(a,10.18,s*.29),at(a,10.32),ice,mint,jade);
+      tri(.96,at(a,length),at(a,length-1.73,s*.69),at(a,length-1.29),ivory,gold,dark);
+      tri(.96,at(a,length-.42),at(a,length-1.38,s*.39),at(a,length-1.17),ice,mint,jade);
+    }
+    leaf(a,length-1.47,.94,.2,ice,mint);
+  }
+  for(const [opacity,l] of [...layers].sort(([a],[b])=>a-b)){
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(l.pos,3));
+    geo.setAttribute('color',new T.Float32BufferAttribute(l.colors,3));
+    const mat=fxMat(0xffffff,opacity);mat.vertexColors=true;
+    const mesh=new T.Mesh(geo,mat);
+    mesh.position.y=.08+opacity*.024;mesh.renderOrder=1+g.children.length;
+    g.add(mesh);
+  }
+  const sweep=new T.Mesh(geo('ring',.966,1,32,Math.PI/2-edge,2*edge),fxMat(ivory,.88));
+  sweep.rotation.x=Math.PI/2;sweep.position.set(0,.125,VOLLEY_NOCK);
+  sweep.renderOrder=4;sweep.visible=false;g.add(sweep);
+  sweep.name='drawSweep';
   return g;
 }
 function makeUltMark(p, x, z, u) {
   if (u.kind !== 'blastarrow') return makeMark(x, z, u.zone.r, ZCOL[u.kind]);
-  const g = makeVolleyGuide(); g.position.set(p.x, 0, p.z); g.rotation.y = Math.atan2(x-p.x, z-p.z); scene.add(g); return g;
+  // Share the preview geometry and materials. Only transforms change during draw.
+  const g = volleyGuide.clone();
+  g.visible=true;
+  g.userData.sweep=g.getObjectByName('drawSweep');
+  g.position.set(p.x,0,p.z);
+  g.rotation.y=Math.atan2(x-p.x,z-p.z);
+  scene.add(g);
+  return g;
 }
-function dropMark(g) { if (!g) return; scene.remove(g); g.traverse(o => { if (o.isMesh) { o.material.dispose(); if (o.userData.volleyGeometry) o.geometry.dispose(); } }); }
+function dropMark(g) {
+  if (!g) return;
+  scene.remove(g);
+  if (!g.userData.sweep) g.traverse(o=>{if(o.isMesh)o.material.dispose();});
+}
 function canStartUlt() {
   const mp = game.state === 'mp', def = mp ? CLASSES[net.cls] : player.def, u = def.ult, p = mp ? net.lp : player;
   if (mp ? (net.ct > 0 || !net.me || net.me.dead || p.dashT > 0) : (p.cast || p.dead || p.dashT > 0)) return null;
@@ -4502,11 +4510,16 @@ function canStartUlt() {
   if ((mp ? net.res : p.res) < def.cost[3]) { showErr(t(resName(def.res) + '不足', 'Not enough ' + resName(def.res))); return null; }
   return { mp, def, u, p };
 }
+function mobileVolley() {
+  return game.state === 'playing' && player?.def.ult.kind === 'blastarrow';
+}
 function volleyStickAim(p, dx, dy) {
   const length = Math.hypot(dx, dy); if (length < .001) return;
   const b = ctl.camYaw, fwd = -dy / length, str = dx / length;
-  ctl.pt = { x: p.x + (Math.sin(b)*fwd - Math.cos(b)*str)*19,
-    z: p.z + (Math.cos(b)*fwd + Math.sin(b)*str)*19 };
+  const r=CLASSES.ranger.ult.range;
+  const x=(Math.sin(b)*fwd-Math.cos(b)*str)*r,z=(Math.cos(b)*fwd+Math.sin(b)*str)*r;
+  ctl.volleyOffset=mobileVolley()?{x,z}:null;
+  ctl.pt={x:p.x+x,z:p.z+z};
 }
 function ultDefaultPt(p, u) {
   const tgt = ctl.target, o = { x: tgt ? tgt.x : p.x + Math.sin(ctl.yaw) * 8, z: tgt ? tgt.z : p.z + Math.cos(ctl.yaw) * 8 };
@@ -4530,11 +4543,13 @@ function ultPress() {
   }
   if (ctl.aiming) {
     const o = ctl.pt || ultDefaultPt(p, u);
-    clampRange(p, o, u.range); ultCast(o.x, o.z); return;
+    if (!mobileVolley()) clampRange(p, o, u.range);
+    ultCast(o.x, o.z); return;
   }
   if (!canStartUlt()) return;
   if (u.self) { ultCast(p.x, p.z); return; }
-  stopMoveInput();
+  if (!mobileVolley()) stopMoveInput();
+  ctl.volleyOffset=null;
   const o = ultDefaultPt(p, u);
   ctl.pt = o;
   if (touchMode) {                                     // 触屏：进入地面选点模式，默认对准锁定目标或身前
@@ -4554,7 +4569,7 @@ function ultCast(x, z) {
   ctl.aiming = false;
   const mp = game.state === 'mp', p = mp ? net.lp : player, def = mp ? CLASSES[net.cls] : p.def, u = def.ult;
   if (p.air || p.dashT > 0) return showErr('必须站定才能施法');
-  if (!u.self) stopMoveInput();
+  if (!u.self && !mobileVolley()) stopMoveInput();
   if (mp) { net.ultPt = { x, z }; net.pendB |= 32; return; }
   if (p.dead || p.cast || p.spinUltT > 0) return;
   if (u.self) {
@@ -4581,9 +4596,18 @@ function ultCast(x, z) {
     castShow(clsText(p.def).ult.name, true); sfx.inferno();
     return;
   }
-  p.cast = { t: 0, dur: u.cast, x, z, mark: makeUltMark(p, x, z, u) };
-  if (Math.hypot(x - p.x, z - p.z) > 0.2) p.aimA = Math.atan2(x - p.x, z - p.z);
-  castShow(clsText(p.def).ult.name); sfx.cast();
+  p.aimA = Math.hypot(x-p.x,z-p.z)>.2 ? Math.atan2(x-p.x,z-p.z) : ctl.yaw;
+  const mark = makeUltMark(p,x,z,u);
+  p.cast = {t:0,dur:u.cast,x,z,mark};
+  if (u.kind === 'blastarrow') {
+    // Commit to a direction, not a point that can slip behind a moving archer.
+    p.cast.heading = mark.rotation.y = p.aimA;
+    p.atkT = 0;
+    castShow(t('拉弓','Drawing'));
+    $('castBar').classList.add('volley');
+    castProg(0,u.cast);
+    tone(310,.21,'triangle',.06,780);
+  } else {castShow(clsText(p.def).ult.name);sfx.cast();}
 }
 function castStop(p, msg) {
   if (!p || !p.cast) return;
@@ -4598,8 +4622,8 @@ function castDone(p) {
   p.res = Math.max(0, p.res - p.def.cost[3]); p.cds.u = p.cdMax.u = u.cd * p.cdr; p.atkT = p.atkDur; p.castRelease = true; p.aimT = 0.5;
   castEnd(true); sfx.volley();
   if (u.kind === 'blastarrow') {
-    const a = Math.atan2(c.x - p.x, c.z - p.z), blastHits = new Map();
-    for (let i = 0; i < u.arrows; i++) spawnProj({ team: 0, kind: 'blastarrow', x: p.x + Math.sin(a) * .7, z: p.z + Math.cos(a) * .7, a: a + (i - 2) * .16, speed: 27, life: u.range / 27, r: .35, dmg: u.impact, blast: u.blast, fuse: u.fuse, blastR: u.zone.r, blastHits, sk: 1 });
+    const a = c.heading ?? Math.atan2(c.x - p.x, c.z - p.z), blastHits = new Map();
+    for (let i = 0; i < u.arrows; i++) spawnProj({ team: 0, kind: 'blastarrow', x: p.x + Math.sin(a) * VOLLEY_NOCK, z: p.z + Math.cos(a) * VOLLEY_NOCK, a: a + (i - 2) * VOLLEY_STEP, speed: 27, life: u.range / 27, r: .35, dmg: u.impact, blast: u.blast, fuse: u.fuse, blastR: u.zone.r, blastHits, sk: 1 });
     return;
   }
   const zDmg = p.def.id === 'mage' ? Math.round(u.zone.dmg * (1 + 0.09 * p.mastery)) : u.zone.dmg;
@@ -4674,14 +4698,29 @@ function updatePlayer(dt) {
     }
     if (p.dashT <= 0) { if (p.charging) p.inv = Math.min(p.inv, 0.08); p.charging = false; p.rolling = false; p.chargeTarget = null; }
   } else {
-    if (p.cast) {                                      // 读条：移动、跳跃、翻滚都会打断
-      if (ml > 0.15 || held('jump') || held('dodge')) castStop(p, '施法被打断');
-      else { p.cast.t += dt; castProg(p.cast.chan ? 1 - p.cast.t / p.cast.dur : p.cast.t / p.cast.dur, p.cast.dur - p.cast.t); if (p.cast.t >= p.cast.dur) castDone(p); }
+    const drawing = p.cast?.heading != null;
+    if (p.cast && ((!drawing && ml>.15) || held('jump') || (held('dodge') && (!drawing || p.cds.dodge<=0)))) {
+      castStop(p, drawing ? null : t('施法被打断','Interrupted'));
     }
-    if (!p.cast) {
+    if (!p.cast || drawing) {
       const spd = p.speed * (p.spinUltT > 0 ? 0.82 : 1);
       if (p.air) { p.x += p.jx * dt; p.z += p.jz * dt; }
       else { p.x += mx * spd * dt; p.z += mz * spd * dt; if (p.moving) p.walk += spd * dt * 2.3 * Math.min(1, ml + 0.2); }
+    }
+    if (p.cast) {
+      const c=p.cast;
+      c.t+=dt;
+      const k=clamp(c.t/c.dur,0,1);
+      if (drawing) {
+        confine(p);
+        c.mark.position.set(p.x,0,p.z);
+        const sweep=c.mark.userData.sweep;
+        sweep.visible=!reduceMotion?.matches;
+        sweep.scale.setScalar(4+(p.def.ult.range-4)*k);
+      }
+      castProg(c.chan ? 1-k : k,c.dur-c.t);
+      if(k>=1)castDone(p);
+    } else {
       if (held('jump') && !p.air) { p.air = true; p.vy = JUMP.v; p.jx = mx * p.speed; p.jz = mz * p.speed; p.moving = false; sfx.dash(); }
       const cineLock = game.phase === 'bossIntro';
       if (cineLock) {
@@ -5001,7 +5040,7 @@ function killEnemy(e, ally, env) {
     const goal = hasArenaMod('spiritHaste') ? 4 : 5;
     for (const sp of game.props.slice()) if (!sp.dead && sp.kind === 'spirit' && Math.hypot(e.x - sp.x, e.z - sp.z) < sp.r) {
       if (++sp.kills >= goal) {
-        sp.dead = true; scene.remove(sp.g); game.props.splice(game.props.indexOf(sp), 1);
+        sp.dead = true; detachProp(sp); game.props.splice(game.props.indexOf(sp), 1);
         shockFx(sp.x, sp.z, 8.5, 0xffd266, 0.55); burst(sp.x, 1, sp.z, 0xffe484, 30, 10, 0.25, 0.7); sfx.cheer();
         floatText(sp.x, 2.5, sp.z, t('战魂爆发!', 'Spirit Nova!'), 'crit');
         for (const o of game.enemies.slice()) if (!o.dead && Math.hypot(o.x - sp.x, o.z - sp.z) < 8.5 + o.r)
@@ -5394,7 +5433,8 @@ function updateEnemies(dt) {
       for (const o of es) if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.z - e.z) < 6.5) o.bannerBoostT = 0.35;
     }
     if (!game.ruins && Math.hypot(e.kx, e.kz) > 3.5) {
-      for (const k of game.props.slice()) if (!k.dead && k.kind === 'keg' && Math.hypot(e.x - k.x, e.z - k.z) < k.r + e.r) detonateKeg(k);
+      // Detonate after the enemy loop. A blast can remove several earlier entries at once.
+      for (const k of game.props) if (k.kind === 'keg' && Math.hypot(e.x - k.x, e.z - k.z) < k.r + e.r) k.struck = true;
     }
     e.moving = false;
     if (e.freeze > 0) { e.freeze -= dt; e.ice.visible = e.freeze > 0; }
@@ -5426,6 +5466,10 @@ function updateEnemies(dt) {
       e.bar.g.visible = e.spawnT <= 0;
       if (e.bar.g.visible) { const k = clamp(e.hp / e.maxHp, 0, 1); e.bar.g.position.set(e.x, e.h + 0.45 + (e.y || 0), e.z); e.bar.g.quaternion.copy(camera.quaternion); e.bar.fg.scale.x = e.bar.w * k; e.bar.fg.position.x = -e.bar.w * (1 - k) / 2; }
     }
+  }
+  for (let i = game.props.length - 1; i >= 0; i--) {
+    const prop = game.props[i];
+    if (prop?.struck) detonateKeg(prop);
   }
   updateCorpses(dt);
 }
@@ -5464,13 +5508,22 @@ function updateCorpses(dt) {
 }
 
 /* ================= projectiles / zones / pickups ================= */
-function projMesh(kind, green) {
+const volleyTrail = fxMat(0x66ffce,.65);
+function projMesh(kind, green, airborne=true) {
   let m;
   if (kind === 'arrow' || kind === 'earrow' || kind === 'blastarrow') {
     const mine = kind !== 'earrow'; m = new T.Group();
     P(m, 'box', [0.07, 0.07, 0.95], mine ? 0xf5e6c0 : 0x574f68); P(m, 'cone', [0.11, 0.28, 4], mine ? 0x9fe870 : 0xdfe6ee, 0, 0, 0.6, Math.PI / 2);
     P(m, 'box', [0.24, 0.03, 0.2], mine ? 0x4f9f5f : 0xe8434f, 0, 0, -0.42);
-    if (kind === 'blastarrow') { const tip = new T.Mesh(geo('oct', .18), M.fireCore); tip.position.z = .65; m.add(tip); }
+    if (kind === 'blastarrow') {
+      const tip=P(m,'oct',[.19],M.fireCore,0,0,.62);
+      tip.scale.z=1.9;tip.castShadow=false;
+      P(m,'oct',[.14],M.fire,0,0,.33).castShadow=false;
+      if(airborne){
+        const tail=P(m,'cone',[.16,2.7,4],volleyTrail,0,0,-1.14,-Math.PI/2);
+        tail.castShadow=false;
+      }
+    }
   } else if (kind === 'fire' || kind === 'efire') {
     m = new T.Mesh(geo('ico', 0.4, 0), kind === 'fire' ? M.fire : M.efire); m.add(new T.Mesh(geo('oct', 0.24), M.fireCore));
   } else {
@@ -5499,13 +5552,13 @@ function explode(p, skip) {
 function armBlastArrow(p, target) {
   sfx.ui();
   return addZone({ x: p.x, z: p.z, team: 0, kind: 'blastarrow', color: ZCOL.blastarrow,
-    r: p.blastR, delay: p.fuse, dmg: p.blast, follow: target || null, blastHits: p.blastHits });
+    heading:p.a, r: p.blastR, delay: p.fuse, dmg: p.blast, follow: target || null, blastHits: p.blastHits });
 }
 function updateProjectiles(dt) {
   const ps = game.projectiles, pl = player;
   for (let i = ps.length - 1; i >= 0; i--) {
     const p = ps[i];
-    let travel=dt;
+    let travel=p.kind==='blastarrow' ? Math.min(dt,p.life) : dt;
     if(p.lock){
       const q=p.lock;
       if(q.dead||q.immune||q.cine){killProj(p,i);continue;}
@@ -5526,7 +5579,10 @@ function updateProjectiles(dt) {
     if (gone) { if (p.kind === 'blastarrow') armBlastArrow(p, null); else if (p.splash) explode(p, null); else burst(p.x, 1, p.z, 0xf3dcae, 3, 3, 0.12, 0.25); killProj(p, i); continue; }
     if (p.team === 0) {
       if (!game.ruins && game.props.length) {
-        for (const k of game.props.slice()) if (!k.dead && k.kind === 'keg' && Math.hypot(k.x - p.x, k.z - p.z) < p.r + k.r) { detonateKeg(k); gone = true; break; }
+        for (const k of game.props.slice()) if (!k.dead && k.kind === 'keg' && Math.hypot(k.x - p.x, k.z - p.z) < p.r + k.r) { detonateKeg(k);
+          if (p.kind==='blastarrow') armBlastArrow(p,null);
+          else if (p.splash) explode(p,null);
+          gone = true; break; }
         if (gone) { killProj(p, i); continue; }
       }
       for (const e of game.enemies) {
@@ -5565,11 +5621,17 @@ function addZone(o) {
   const col = o.team === 1 ? 0xff3b3b : o.color;
   z.g = new T.Group(); z.g.position.set(o.x, 0, o.z);
   const mk = (gm, op, y) => { const m = new T.Mesh(gm, fxMat(col, op)); m.rotation.x = -Math.PI / 2; m.position.y = y; z.g.add(m); return m; };
-  mk(geo('circle', 1, 36), 0.16, 0.05).scale.setScalar(o.r);
+  const volley=o.kind==='blastarrow';
+  mk(geo('circle', 1, 36), volley ? .065 : .16, 0.05).scale.setScalar(o.r);
   mk(geo('ring', 0.94, 1, 40), 0.75, 0.06).scale.setScalar(o.r);
-  z.fill = mk(geo('circle', 1, 36), 0.32, 0.07); z.fill.scale.setScalar(0.01);
-  if (o.kind === 'blastarrow') {
-    z.bolt = projMesh('blastarrow'); z.bolt.position.y = 1.1; z.bolt.rotation.z = -.45; z.g.add(z.bolt);
+  z.fill = volley ? mk(geo('ring',.9,1,24),.96,.09) : mk(geo('circle',1,36),.32,.07);
+  z.fill.scale.setScalar(.01);
+  if (volley) {
+    if(o.team===0)z.fill.material.color.setHex(0xfff4bf);
+    z.bolt=projMesh('blastarrow',false,false);
+    z.bolt.position.y=o.follow?1.4:.56;
+    z.bolt.rotation.set(o.follow ? .72 : 1.12,o.heading||0,0,'YXZ');
+    z.g.add(z.bolt);
   }
   if (o.kind === 'blade') {                            // 天降神剑：一把巨剑垂直坠落
     z.rock = new T.Group();
@@ -5586,7 +5648,14 @@ function addZone(o) {
 }
 function blastZone(z) {
   if (z.kind === 'blastarrow') {
-    shockFx(z.x, z.z, z.r, 0xffc23d, .3); burst(z.x, 1.1, z.z, 0xff8a2f, 16, 6, .2, .4); sfx.boom();
+    shockFx(z.x,z.z,z.r,0xffc23d,.3);
+    const flash=new T.Mesh(geo('ico',1,0),fxMat(0xffedab,.85));
+    flash.position.set(z.x,.45,z.z);
+    addFx(flash,.19,k=>{
+      const r=z.r*(.16+.58*Math.sqrt(k));
+      flash.scale.set(r,r*(1.6-k),r);flash.material.opacity=.85*(1-k);
+    });
+    burst(z.x,1.1,z.z,0xff8a2f,16,6,.2,.4);sfx.boom();
     if (z.mp) return;
     const targets = game.enemies.filter(e => !e.dead && Math.hypot(e.x-z.x, e.z-z.z) < z.r+e.r);
     const crowd = Math.min(1, 8 / Math.max(1, targets.length));
@@ -5620,7 +5689,7 @@ function blastZone(z) {
     game.shake = Math.max(game.shake, 0.45);
     for (const e of game.enemies.slice()) if (!e.dead && Math.hypot(e.x - z.x, e.z - z.z) < z.r + e.r)
       hurtEnemy(e, Math.round(e.maxHp * (e.boss ? 0.08 : 0.28)) / Math.max(0.1, player.dmgMul), { kb: 7, fx: z.x, fz: z.z, env: true });
-    if (!player.dead && Math.hypot(player.x - z.x, player.z - z.z) < z.r + player.r)
+    if (game.phase === 'fight' && !player.dead && Math.hypot(player.x - z.x, player.z - z.z) < z.r + player.r)
       hurtPlayer(Math.round(player.maxHp * 0.16), z.x, z.z, 6);
     hitKegsInRadius(z.x, z.z, z.r); return;
   }
@@ -5644,7 +5713,7 @@ function updateZones(dt) {
       const target = z.follow && (z.follow.mine ? net.lp : z.follow);
       if (target && !z.follow.dead) { z.x = target.x; z.z = target.z; }
       z.g.position.set(z.x, 0, z.z);
-      z.bolt.scale.setScalar(1 + .12 * Math.sin(z.t * 42));
+      z.bolt.scale.setScalar(1 + .28*clamp(z.t/z.delay,0,1));
     }
     if (z.owner && (z.owner.dead || z.owner.stun > 0 || z.owner.freeze > 0)) { removeZone(z, i); continue; }
     if (z.chan === true && (!player || player.dead || !player.cast || !player.cast.chan)) { removeZone(z, i); continue; }
@@ -5762,7 +5831,7 @@ function updateFx(dt) {
   const fs = game.fx;
   for (let i = fs.length - 1; i >= 0; i--) {
     const f = fs[i]; f.t += dt; const k = Math.min(1, f.t / f.life); f.upd(k);
-    if (k >= 1) { scene.remove(f.mesh); f.mesh.traverse(o => { if (o.isMesh) { o.material.dispose(); if (o.userData.volleyGeometry) o.geometry.dispose(); } }); fs.splice(i, 1); }
+    if (k >= 1) { scene.remove(f.mesh); f.mesh.traverse(o => { if (o.isMesh) { o.material.dispose(); } }); fs.splice(i, 1); }
   }
 }
 
@@ -5878,7 +5947,7 @@ function waveCleared(saved){
   if ((game.wave === 3 || game.wave === 6) && !game.ruins) openArenaModBar();
   const reward=game.waveEmbers?t(' · 余烬碎片 +',' · Embers +')+game.waveEmbers:'';
   banner(ruins.waveNotice(game.wave)||t('肃清！', 'Wave Cleared!'),
-    t('2 秒后进入下一波', 'Next wave in 2s') + reward);
+    t(game.phaseT+' 秒后进入下一波', 'Next wave in '+game.phaseT+'s') + reward);
 }
 function finishCycle(saved=true){
   const i=game.cycle;
@@ -6068,6 +6137,7 @@ function refreshInputHints(){
     if(s.funKey)updateItemHint(s,FUN_ITEMS[s.funKey]);
   }
   for(const el of document.querySelectorAll('kbd[data-action]'))skillHint(el,el.dataset.action);
+  document.querySelectorAll('.amod-btn kbd').forEach((kb,i)=>inputHint(kb,String(i+1),arenaModButtons[i]));
   document.querySelectorAll('.boon kbd').forEach((kb,i)=>inputHint(kb,String(i+1),[2,3,1][i]));
   for(const [id,k,i] of [['questAction','Enter',0],['ruinsBack','Esc',1]]){
     const btn=document.querySelector('#ruinsPanel.quest #'+id);
@@ -6106,8 +6176,10 @@ let holdTid = 0;
           const cx = clamp(x,edge,viewW-edge), cy = clamp(y,edge,viewH-edge);
           // Keep drag input relative to the finger even when the ring is inset from an edge.
           uDrag = { id: ev.pointerId, btn: s, cx:x, cy:y, anchorX:cx, anchorY:cy, rad: geometry.radius, out: false, cancel: false };
-          stickEl.style.left = cx+'px'; stickEl.style.right = 'auto'; stickEl.style.top = cy+'px';
-          stickEl.firstElementChild.style.transform = '';
+          document.body.classList.toggle('volley-aim',mobileVolley());
+          const aimStick=uDrag.knob=mobileVolley() ? $('volleyStick') : stickEl;
+          aimStick.style.left = cx+'px'; aimStick.style.right = 'auto'; aimStick.style.top = cy+'px';
+          aimStick.firstElementChild.style.transform = '';
           document.body.classList.add('u-dragging');
           try { s.setPointerCapture(ev.pointerId); } catch (e) {}
         }
@@ -6134,7 +6206,7 @@ let holdTid = 0;
       if (dist > uDrag.rad*.25) uDrag.out = true;
       uDrag.cancel = uDrag.out && (dist < uDrag.rad*.22 || Math.hypot(x-uDrag.anchorX,y-uDrag.anchorY) < uDrag.rad*.18);
       document.body.classList.toggle('aim-cancel',uDrag.cancel);
-      stickEl.firstElementChild.style.transform='translate('+nx*34+'px,'+ny*34+'px)';
+      uDrag.knob.firstElementChild.style.transform='translate('+nx*34+'px,'+ny*34+'px)';
       updateUltStickAim(nx,ny);
     };
     const off = ev => {
@@ -6143,7 +6215,7 @@ let holdTid = 0;
       if (k === 'u' && uDrag && (!ev || uDrag.id === ev.pointerId)) {
         const cancel = uDrag.cancel || !ev || ev.type !== 'pointerup';
         uDrag = null; document.body.classList.remove('u-dragging', 'aim-cancel');
-        stick.dx=stick.dz=0; stickEl.firstElementChild.style.transform='';
+        if (!mobileVolley()) {stick.dx=stick.dz=0; stickEl.firstElementChild.style.transform='';}
         finishTouchUlt(cancel);
         syncStickVis();
       }
@@ -6925,6 +6997,13 @@ function pollGamepad(dt) {
   if (edge(6) && !PAD_USED.has(6)) cycleTarget();
   if ((edge(13) && !PAD_USED.has(13)) || (edge(11) && !PAD_USED.has(11))) lockNearestCritter();
   if (edge(15) && !PAD_USED.has(15)) toggleAutoAtk();
+  if (arenaModOpen()) {
+    const choice = arenaModButtons.findIndex(edge);
+    if (choice >= 0) {
+      pad.bagHeld.add(arenaModButtons[choice]);
+      $('arenaModBar').children[choice]?.click();
+    }
+  }
   if (edge(0) && game.state === 'playing' && game.phase === 'cleared') skipWaveWait();
   if (ctl.aiming && edge(1)) {
     ctl.aiming=false; pad.cancelHeld=true; for (const k in act) { act[k]=false; taps[k]=false; }
@@ -6964,6 +7043,7 @@ function pollGamepad(dt) {
     if (padWasPlay && cur && !was) taps[k] = true;
   }
   if (padWasPlay && ultWasHeld && !map.u && ctl.aiming) finishTouchUlt(false);
+  for (const i of arenaModButtons) pad.prev[i]=down(i);
   padWasPlay = true;
 }
 window.addEventListener('gamepadconnected', e => {
@@ -7034,8 +7114,9 @@ function ctlInput(dt, frozen) {
     if (keys.ArrowLeft) turn -= 1; if (keys.ArrowRight) turn += 1;          // 方向键仍可转向
     if (ctl.rmb) { str += turn; turn = 0; }
     if(!panelStickHeld){
-      fwd -= (ctl.aiming ? 0 : stick.dz) + pad.ly;
-      str += (ctl.aiming ? 0 : stick.dx) + pad.lx;
+      const moveStick = !ctl.aiming || mobileVolley();
+      fwd -= (moveStick ? stick.dz : 0) + pad.ly;
+      str += (moveStick ? stick.dx : 0) + pad.lx;
     }
   }
   if (turn) ctl.yaw -= turn * 2.9 * dt;
@@ -7049,7 +7130,7 @@ function ctlInput(dt, frozen) {
   else if (ctl.rmb) ctl.yaw = ctl.camYaw;
   else if (!ctl.lmb && (ml > 0.15 || turn)) ctl.camYaw += angDiff(ctl.yaw, ctl.camYaw) * (1 - Math.exp(-(turn ? 14 : 4) * dt));   // 镜头回到角色身后
   ctl.ml = ml; ctl.mx = mx; ctl.mz = mz; ctl.turning = !!turn;
-  if (ctl.aiming && (ml > 0.15 || held('jump') || held('dodge'))) ctl.aiming = false;
+  if (ctl.aiming && ((!mobileVolley() && ml > .15) || held('jump') || held('dodge'))) ctl.aiming = false;
   return ctl;
 }
 function stepAutoTurn(actor, dt, ml, atkRange, coneHalf) {
@@ -7110,12 +7191,13 @@ function pickTarget(cx, cy) {
 }
 const tRing = new T.Mesh(geo('ring', 0.8, 1, 28), new T.MeshBasicMaterial({ color: 0xff4a55, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide }));
 tRing.rotation.x = -Math.PI / 2; tRing.visible = false; scene.add(tRing);
+const volleyGuide = makeVolleyGuide();
 const reticle = new T.Group(), rangeRing = new T.Mesh(geo('ring', 0.985, 1, 64), new T.MeshBasicMaterial({ color: 0x5fe0a5, transparent: true, opacity: 0.55, depthWrite: false, side: T.DoubleSide }));
 {
   const a = new T.Mesh(geo('ring', 0.9, 1, 40), new T.MeshBasicMaterial({ color: 0x5fe0a5, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide }));
   const b = new T.Mesh(geo('circle', 1, 36), new T.MeshBasicMaterial({ color: 0x5fe0a5, transparent: true, opacity: 0.22, depthWrite: false, side: T.DoubleSide }));
   a.rotation.x = b.rotation.x = rangeRing.rotation.x = -Math.PI / 2; a.position.y = 0.11; b.position.y = 0.1; reticle.add(a, b);
-  const fan = makeVolleyGuide(); fan.visible = false; reticle.add(fan);
+  volleyGuide.visible = false; reticle.add(volleyGuide);
   reticle.visible = rangeRing.visible = false; scene.add(reticle, rangeRing);
 }
 function ctlTarget(p) {
@@ -7137,6 +7219,7 @@ function aimAngle(p) { const t = ctl.target; return t && Math.hypot(t.x - p.x, t
 function updateReticle(p, u) {
   const on = ctl.aiming && inPlay();
   if (!on) { const wasDragging = !!uDrag; ctl.aiming = false; uDrag = null; if (wasDragging) syncStickVis(); }
+  document.body.classList.toggle('volley-aim',on && mobileVolley());
   reticle.visible = rangeRing.visible = on; document.body.classList.toggle('aiming', on); document.body.classList.toggle('u-dragging', on && !!uDrag);
   const hint=$('aimHint'); hint.hidden=!on;
   if (!on) { document.body.classList.remove('aim-cancel'); return; }
@@ -7158,13 +7241,18 @@ function updateReticle(p, u) {
     ndc.set(mouse.x / viewW * 2 - 1, -(mouse.y / viewH) * 2 + 1); ray.setFromCamera(ndc, camera);
     o = ray.ray.intersectPlane(ground, hitV) ? { x: hitV.x, z: hitV.z } : { x: p.x, z: p.z };
   }
-  clampRange(p, o, u.range); ctl.pt = o;
   const volley = u.kind === 'blastarrow';
-  rangeRing.material.color.setHex(volley ? 0x127dff : 0x5fe0a5);
+  if (mobileVolley()) {
+    // Stick aim is a direction, even while the archer strafes at the arena wall.
+    const d=ctl.volleyOffset;
+    if ((touchMode||padMode)&&d) o={x:p.x+d.x,z:p.z+d.z};
+  } else clampRange(p,o,u.range);
+  ctl.pt=o;
+  rangeRing.material.color.setHex(0x5fe0a5);
   reticle.children[0].visible = reticle.children[1].visible = !volley; reticle.children[2].visible = volley && !canceled;
-  reticle.rotation.y = volley ? Math.atan2(o.x-p.x, o.z-p.z) : 0;
+  reticle.rotation.y = volley ? (Math.hypot(o.x-p.x,o.z-p.z)>.2 ? Math.atan2(o.x-p.x,o.z-p.z) : ctl.yaw) : 0;
   reticle.position.set(volley ? p.x : o.x, 0, volley ? p.z : o.z); reticle.scale.set(volley ? 1 : u.zone.r, 1, volley ? 1 : u.zone.r);
-  rangeRing.visible = true;
+  rangeRing.visible = !volley;
   rangeRing.position.set(p.x, 0.05, p.z); rangeRing.scale.set(u.range, u.range, 1);
 }
 /* ---- small HUD helpers: error text, cast bar ---- */
@@ -7178,9 +7266,13 @@ function castShow(name, chan = false) {
   const b = $('castBar'); b.className = chan ? 'chan' : ''; b.hidden = false;
   b.children[0].style.width = chan ? '100%' : '0%'; b.children[1].textContent = name; b.children[2].textContent = '';
 }
-function castProg(k, left) { const b = $('castBar'); b.children[0].style.width = (clamp(k, 0, 1) * 100).toFixed(1) + '%'; b.children[2].textContent = Math.max(0, left).toFixed(1); }
+function castProg(k, left) { const b = $('castBar'); b.children[0].style.width = (clamp(k, 0, 1) * 100).toFixed(1) + '%'; b.children[2].textContent = Math.max(0, left).toFixed(b.classList.contains('volley')?2:1); }
 function castEnd(ok) {
   const b = $('castBar'); if (b.hidden || b.classList.contains('done') || b.classList.contains('fail')) return;
+  if (b.classList.contains('volley')) {
+    b.hidden=true;b.className='';
+    return;
+  }
   b.className = ok ? 'done' : 'fail'; if (!ok) b.children[1].textContent = t('已打断', 'Interrupted'); b.children[2].textContent = '';
   setTimeout(() => { if (b.classList.contains('done') || b.classList.contains('fail')) { b.hidden = true; b.className = ''; } }, 700);
 }
@@ -7243,6 +7335,11 @@ window.addEventListener('keydown', e => {
       const i=buttons.indexOf(document.activeElement);
       e.preventDefault();buttons[(i+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus();
     }
+    return;
+  }
+  if (arenaModOpen() && /^(Digit|Numpad)[123]$/.test(e.code)) {
+    bumpInp('kbm');
+    if (!e.repeat) $('arenaModBar').children[Number(e.code.slice(-1))-1]?.click();
     return;
   }
   keys[e.code] = true;
@@ -7372,11 +7469,11 @@ function moveStick(ev) {
   const gain = length > .1 ? (Math.min(1,length)-.1)/(.9*Math.min(1,length)) : 0;
   stick.dx = dx*gain; stick.dz = dz*gain;
   stickEl.firstElementChild.style.transform = 'translate('+dx*34+'px,'+dz*34+'px)';
-  if (ctl.aiming) updateUltStickAim(stick.dx,stick.dz);
+  if (ctl.aiming && !mobileVolley()) updateUltStickAim(stick.dx,stick.dz);
 }
 stickEl.addEventListener('pointerdown', ev => {
   if (ev.pointerType === 'touch') setTouch();
-  if (!touchMode || padMode || !inPlay() || stick.id !== null || uDrag || ev.button > 0) return;
+  if (!touchMode || padMode || !inPlay() || stick.id !== null || (uDrag && !mobileVolley()) || ev.button > 0) return;
   ev.preventDefault(); ev.stopPropagation(); audioInit();
   const geometry = stickGeometry();
   stick.id = ev.pointerId; stick.ox = geometry.cx; stick.oy = geometry.cy;
@@ -7393,7 +7490,7 @@ const finishAimStick = ev => {
   if (ev.pointerId !== stick.id) return;
   ev.preventDefault(); ev.stopPropagation(); stick.id=null; stick.dx=stick.dz=0;
   stickEl.firstElementChild.style.transform='';
-  if (ctl.aiming) finishTouchUlt(ev.type!=='pointerup');
+  if (ctl.aiming && !mobileVolley()) finishTouchUlt(ev.type!=='pointerup');
   syncStickVis();
 };
 stickEl.addEventListener('pointerup', finishAimStick);
@@ -8738,7 +8835,7 @@ function mpEvent(v) {
       break;
     case 'atk':
       if (v.k !== 'roll' && v.k !== 'charge' && v.k !== 'jump' && v.k !== 'blink') {
-        e.atkT = v.k === 'ult' && e.def.ult.chan ? 0 : e.atkDur;
+        e.atkT = v.k === 'ult' && e.castChan ? 0 : e.atkDur;
         e.castRelease = v.k === 'ult' && e.def.id === 'ranger';
         if (v.k === 'ult') e.cast = null;
       }
@@ -9107,11 +9204,15 @@ function updateCamera(dt) {
   const f = 1 - Math.exp(-12 * dt), ty = 1.5 + (p.y || 0) * 0.6;
   // Fit the platform between the boss bar and action bar in the overhead shot.
   const arenaAim = game.ruins ? ultCamK : 0, inset = arenaAim * (game.ruins?.radius || 0) * .16;
-  const tx = p.x * (1 - arenaAim) - Math.sin(ctl.camYaw) * inset;
-  const tz = p.z * (1 - arenaAim) - Math.cos(ctl.camYaw) * inset;
+  // Keep the far arrowheads in frame without changing dungeon framing.
+  const fanAim = !game.ruins && castingUlt && (game.state==='mp'?net.cls:p.def?.id)==='ranger';
+  const heading = ctl.aiming ? reticle.rotation.y : game.state==='mp' ? net.castMark?.rotation.y : p.cast?.heading;
+  const lead = fanAim && heading!=null ? 7.4*ultCamK : 0;
+  const tx = p.x * (1 - arenaAim) - Math.sin(ctl.camYaw) * inset + Math.sin(heading||0)*lead;
+  const tz = p.z * (1 - arenaAim) - Math.cos(ctl.camYaw) * inset + Math.cos(heading||0)*lead;
   camTarget.x += (tx - camTarget.x) * f; camTarget.z += (tz - camTarget.z) * f; camTarget.y += (ty - camTarget.y) * f;
   const zoom = aspect < 1 ? 1 + (1 - aspect) * 0.5 : 1;
-  const aimDist = game.ruins ? game.ruins.radius * 3.5 : clamp(Math.max(ctl.dist * 1.8, 30), ctl.dist, 42);
+  const aimDist = game.ruins ? game.ruins.radius * 3.5 : clamp(Math.max(ctl.dist * 1.8, fanAim ? 36 : 30), ctl.dist, 42);
   const aimPitch = Math.max(ctl.pitch, game.ruins ? 1.38 : 1.24);
   const effDist = ctl.dist + (aimDist - ctl.dist) * ultCamK, effPitch = ctl.pitch + (aimPitch - ctl.pitch) * ultCamK;
   const d = effDist * zoom, h = Math.cos(effPitch) * d;

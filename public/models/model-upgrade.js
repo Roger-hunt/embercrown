@@ -848,7 +848,25 @@ function chicken() {
   root.scale.setScalar(.7);
   return g;
 }
-const variants = {chicken, knight:hero, ranger:()=>archer(false), mage:wizard, skeleton:()=>archer(true),
+function buildSapper() {
+  const g = scout(false);
+  const keg = Gp(g.torso, 0, 0.36, -0.32);
+  P(keg, 'cyl', [0.22, 0.22, 0.44, 8], 0x8b4a26, 0, 0, 0);
+  P(keg, 'torus', [0.225, 0.025, 5, 10], 0x3b3340, 0, 0.14, 0, Math.PI / 2);
+  P(keg, 'torus', [0.225, 0.025, 5, 10], 0x3b3340, 0, -0.14, 0, Math.PI / 2);
+  P(keg, 'oct', [0.11], new T.MeshBasicMaterial({color:0xff6a24}), 0, 0.3, 0).userData.noFlash = true;
+  P(g.head, 'box', [0.5, 0.24, 0.5], 0x2c2433, 0, 0.32, -0.02);
+  return g;
+}
+function buildBannerOrc() {
+  const g = brute(false);
+  const pole = Gp(g.torso, 0.28, 0.65, -0.36);
+  P(pole, 'cyl', [0.045, 0.055, 2.2, 6], 0x4a3426, 0, 0.55, 0);
+  P(pole, 'box', [0.68, 0.92, 0.05], new T.MeshBasicMaterial({color:0xd93838}), 0.36, 1.15, 0).userData.noFlash = true;
+  P(pole, 'oct', [0.16], 0xffd266, 0, 1.72, 0).userData.noFlash = true;
+  return g;
+}
+const variants = {sapper:buildSapper, bannerOrc:buildBannerOrc, chicken, knight:hero, ranger:()=>archer(false), mage:wizard, skeleton:()=>archer(true),
   goblin:()=>scout(false), deepOne:()=>scout(true), slime, orc:()=>brute(false), ogre:()=>brute(true),
   cultist:()=>mystic(false), lich:()=>mystic(true), blackKnight:()=>{
     const g=humanoid({skin:0x29233d,socket:ink,eye:0xff414f,top:0x393449,bottom:ink,boot:ink,cuff:0x534d65,trim:0xbd3646,bulk:1.22,s:1.85});

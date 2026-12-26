@@ -119,13 +119,22 @@ main(async () => {
       assert.equal(await opacity(),1,'aim stick is fully visible');
       await checkShout();
       assert(await hidden(),'aiming immediately hides and disables other action buttons');
-      const aimRect=await page.locator('#stick').boundingBox();
+      const aimRect=await page.locator(cls==='ranger'?'#volleyStick':'#stick').boundingBox();
       assert(aimRect.x>=0&&aimRect.y>=0&&aimRect.x+aimRect.width<=viewport.width&&aimRect.y+aimRect.height<=viewport.height,'aim stick stays within screen');
       assert(Math.hypot(aimRect.x+aimRect.width/2-u.x,aimRect.y+aimRect.height/2-u.y)<aimRect.width*.3,'aim stick originates at finger');
       await touch('touchMove',[{...u,x:u.x-(rotated?0:aimRect.width*.4),y:u.y-(rotated?aimRect.height*.4:0)}]);
       await frames(page,6);
       assert(await page.evaluate(()=>__arenaCtl.aiming),'dragging ultimate must keep aiming across frames');
       assert.equal((await state()).ml,0,'aiming must not walk');
+      if(cls==='ranger'){
+        assert.deepEqual(await page.locator('#stick').boundingBox(),rect,'left stick stays put while drawing');
+        const drag={...u,x:u.x-(rotated?0:aimRect.width*.4),y:u.y-(rotated?aimRect.height*.4:0)};
+        await touch('touchStart',[drag,a]);
+        await touch('touchMove',[drag,right]);await frames(page,3);
+        assert((await state()).ml>.9&&await page.evaluate(()=>__arenaCtl.aiming),'move under independent thumb aim');
+        await touch('touchEnd',[drag]);await frames(page,2);
+        assert((await state()).ml>.9&&await page.evaluate(()=>!__arenaCtl.aiming),'releasing volley keeps movement');
+      }
       if (screenshots) await page.screenshot({path:'/tmp/ult-stick-'+cls+'-'+viewport.width+'.png'});
       await touch('touchEnd',[]); await frames(page,2);
       assert(await page.evaluate(()=>!__arenaCtl.aiming&&(!!__arena.player.cast||__arena.player.cds.u>0)),'release ultimate must cast: '+JSON.stringify(await page.evaluate(()=>({aiming:__arenaCtl.aiming,cast:!!__arena.player.cast,ultCd:__arena.player.cds.u,air:__arena.player.air,dash:__arena.player.dashT,state:__joyTest.state()}))));

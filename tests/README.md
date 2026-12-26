@@ -21,6 +21,8 @@ bash tests/run.sh progress joystick clearance  # P0 补充专项，单独运行
 | `cycles` | `cycles.test.js` | 专项 | 周目首领触发、位置和朝向判定、键鼠与摇杆输入、二连招、减伤、暂停与转场 |
 | `elite` | `elite.test.js` | 专项 | 精英生成、掉落与控制，首领预警和狂暴 |
 | `ranged` | `ranged.test.js` | 专项 | 锁定、拦截、打断、掩体、无敌、散射和无尽小怪成长 |
+| `node tests/explosive-volley.test.js` | `explosive-volley.test.js` | 专项 | 端口 3991，移动蓄力、翻滚取消、五箭方向、延时爆炸与联机读条。与触摸专项串行运行 |
+| `props` | `arena-props.test.js` | 专项 | 端口 3942，三档画质新怪、火药桶群杀、清波自爆和场地词条输入 |
 | `gear` | `run-gear.test.js` | 专项 | 装备归属、换装、套装手动分解、无尽第 38 波重复装备与续关、触屏撤销和粉尘合成 |
 | `wardrobe` | `wardrobe.test.js` | 专项 | 端口 3975，收藏、试穿、清理、传说首通、续关与房间外观同步 |
 | `blessings` | `blessings.test.js` | 专项 | 端口 3974，开场三选一、旧档迁移、装备加算、顺劈与旋风斩、清波、游侠侧箭与回血 |

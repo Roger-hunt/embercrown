@@ -1,12 +1,12 @@
 [中文](README.md) | **English**
 
-# Embercrown Arena (v2.2.0)
+# Embercrown Arena (v2.3.0)
 
 A low-poly stylized 3D Western-fantasy arena ARPG built with **Three.js + Node.js (WebSocket)**, co-developed with **Claude Fable 5.2 + Gemini Argon**.
 
 ## Core Gameplay
 
-- **Solo Waves**: Three 15-wave arena cycles followed by Endless with boss encounters every 5 waves (**Crag Ogre** / **Withered Lich** / **Greta the Dark Knight**), one choice of three blessings at the start of each run, and independent save slots per class.
+- **Solo Waves**: Three 15-wave arena cycles followed by Endless (with an optional continuous-reinforcement experiment), boss encounters every 5 waves (**Crag Ogre** / **Withered Lich** / **Greta the Dark Knight**) with phase transitions and Endless mechanics, sparse 1-by-1 early spawns with Ember Powder Kegs, War Spirit Circles, Barrel Sapper/Banner Berserker variants, W3/W6 arena modifiers, and independent per-class saves & talent trees (6 specializations).
 - **Moonfall Ruins (PvE Dungeon)** — **PvE Dungeon** opens the party lobby inside the main page, with an optional `/pve/` standalone route. On phones, tapping **Enter Game** requests fullscreen and locks landscape orientation. The main menu and PvE lobby use the same landscape layout, with a rotated layout fallback when the browser disallows fullscreen. Lead two companions through the ruins, break soul pins, repair the bell, explore the optional Nameless Stele side area, and face Seraya with dual dawn endings.
 - **8-Player Online FFA (Standard & Fun Mode)**: 30Hz server-authoritative multiplayer supporting Quick Match, Custom Room Creation (configurable bot count, Easy/Normal/Hard difficulty, Standard / Fun Mode, and 6-digit room password), Active Room List, and 4-character Room Code joining.
   - **Fun Mode**: Spawns random Mystery Crates (random buffs / prank debuffs), 40s timed abilities (💀 Death Grip, 🪃 Boomerang, ⭐ Invincible Star, 🍄 Giant Rage, ⚡ Lightning Overload) with a dim-yellow perimeter progress ring on Slot `4`, and triggerable/throwable items (💣 Time Bomb, 🍌 Banana Peel Trap, 🚀 Rocket Boots). Press `4` to use/throw immediately toward aim, or press `G` / click the corner `×` badge to drop.
@@ -88,8 +88,8 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 
 - `server.js`: HTTP static server + `/ws` authoritative multiplayer server (30 tick/s physics, skills, AI bots, Fun Mode crates/items, state sync) + SQLite telemetry
 - `public/index.html`: Three.js 3D renderer, Deep One gatehouse login fly-through, procedural low-poly character/boss models, Web Audio synthesized SFX, solo mode & client-side prediction/interpolation, i18n (`zh` / `en`); homepage visits are logged server-side without a client `/telemetry/visit` beacon.
-- `public/interface.css`, `public/favicon.ico`: extracted shared UI stylesheet and site icon.
-- `public/models/`: solo equipment, run loot, shared stash (per-class save slots and consumable keys), wardrobe, cycle bosses, and model upgrade/motion modules.
+- `public/interface.css`, `public/favicon.ico`, `public/favicon.svg`: extracted shared UI stylesheet and site icons (plus `public/assets/embercrown.svg` and `public/assets/icons/`).
+- `public/models/`: solo equipment, run loot, shared stash (per-class save slots and consumable keys), class talent trees (`talents.js`), wardrobe, cycle bosses, and model upgrade/motion modules.
 - `public/pve/` contains the dungeon encounter, party, stage and model code. Static deployments must preserve the `index.html` symlink or copy the shared client into its place.
 - `public/vendor/three.min.js`: Three.js r128 (MIT)
 - `public/greta_yell.mp3` and `public/godlike.mp3` contain Greta’s entrance line and the Godlike announcement.
@@ -108,6 +108,13 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 | [tests/README.md](tests/README.md) | Regression tests (`bash tests/run.sh`): what each group guards, how to point at the tools, how to add a test |
 
 ## Recent Updates
+
+### v2.3.0
+
+- **Class Talent Trees & 6 Specializations (P4)**: Independent trees for Knight, Ranger, and Mage (2 branches of 4 nodes each, 9 milestone points from cycle bosses and dungeon first clears, 8 points to specialize, 6 specializations total) with legacy backfill and free respec. Online PvP keeps base classes unaffected.
+- **Combat Mechanics Overhaul (P3)**: Arena boss 55% warning & 50% phase transitions (`1.2s` immunity) with Full/Minimal/Off telegraph settings; Cycle II+ elites gain Fury or Regeneration affixes and a 3-hit skill shield break; new single-target boss/elite synergies for all three classes; Endless W20/W25/W30+ introduce Ogre Revival Herald, Lich Eclipse Gaze, and Champion Sevir, plus an optional continuous-reinforcement experiment.
+- **Core Loop & Pacing Rework (P2.5)**: Steeper Moonfall Ruins tiers (`1.0 / 1.35 / 1.75 / 2.25`) with progressive removal of teaching/safety cues on Epic and Legendary; sparse 1-by-1 early arena waves with tougher, harder-hitting foes; decoupled Ember Powder Kegs, War Spirit Circles, Barrel Sapper / Banner Berserker variants, and non-blocking W3/W6 arena modifiers; action-based Ult CDR, Charge-Cleave/Slow-Shot/Shatter combos, cast-and-move Inferno, and moving Ranger Volley aim.
+- **Economy & Art Refresh**: Lower forge costs (shield half-cost), higher salvage dust payouts, tighter drop level floors with auto-salvage for obsolete regular drops, and new hero/skill/set/talent/wardrobe `.webp`/`.svg` icons plus SVG favicon (`.webp` MIME added to `server.js`). See [release notes](dist/RELEASE-v2.3.0.md).
 
 ### v2.2.0
 

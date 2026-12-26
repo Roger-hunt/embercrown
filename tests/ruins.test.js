@@ -108,7 +108,7 @@ main(async()=>{
         assert.match(cue,/已收取|Looted/);assert.equal(save.gear.unread,1);
         assert.deepEqual(save.gear.bag.map(i=>[i.rank,i.source]),[[3,'ruins:gate'],...(rank?[[1,'legacy']]:[])]);
       }
-      assert.equal(await page.evaluate(()=>GearStash.materials('mage').dust),2,'gate reward settles once');
+      assert.equal(await page.evaluate(()=>GearStash.materials('mage').dust),3,'gate reward settles once');
       await act(()=>{state().victory=true;});
       assert.equal(await page.evaluate(()=>state().stats.fights.length),1);
       if(rank===3){

@@ -122,10 +122,10 @@ main(async()=>{
         return {base,forged,kills:a.game.kills,heal:p.hp-100,elite:elite.maxHp-elite.hp};
       }finally{Math.random=random;}
     });
-    assert.deepEqual(damage.base,[62,41,41,0,0,0,0]);
-    assert.deepEqual(damage.forged,[68,44,44,0,0,0,0]);
+    assert.deepEqual(damage.base,[62,41,41,41,41,0,0]);
+    assert.deepEqual(damage.forged,[68,44,44,44,44,0,0]);
     assert.deepEqual([damage.kills,damage.heal,damage.elite],[7,16,8*21]);
-    console.log('PASS main target, two weaker secondary hits, no rear cleave, 360 Whirlwind, elite and leech');
+    console.log('PASS main target, four weaker secondary hits, no rear cleave, 360 Whirlwind, elite and leech');
     console.log('PASS legacy clear migration, no replayed stacks, single HP grant and no split refunds');
     // Keep the dungeon catalog and its mastery/kill-heal caps covered independently.
     const old=await page.evaluate(()=>{

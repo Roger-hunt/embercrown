@@ -90,7 +90,7 @@ main(async () => {
       Math.random = random;
       return {cast,canceled,count,resource,cooldown,direct,before,after,followed,deathFreeze,missed,capped,crowdDamage,mpFollow,visualOnly};
     });
-    assert.equal(result.cast, 0.85);
+    assert.equal(result.cast, 0.45);
     assert.deepEqual(result.canceled, {projectiles:0,res:100});
     assert.equal(result.count, 5); assert.equal(result.resource, 55); assert.equal(result.cooldown, 21);
     assert(result.direct > 0 && result.direct === result.before && result.after > result.before, 'fuse delays damage');

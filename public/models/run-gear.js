@@ -180,7 +180,7 @@ window.RunGear = (() => {
     else if(e.elite)rank=cycle<2?[5,7][cycle]:Math.random()<.17?9:8;
     else if(first)rank=1;
     else if(windfall)rank=[4,6,7][cycle]+Number(step===2);
-    else rank=Math.min([3,5,6][cycle],[1,3,5][cycle]+step);
+    else rank=[[2,4,5],[5,6,7],[7,7,8]][cycle][step];
     const setBoss=e.boss&&cycle>0;
     const rotation=cycle!==3?['armor','weapon','headwear']:
       cls==='knight'?['armor','weapon','headwear','shield','cape']:['armor','weapon','headwear','cape'];

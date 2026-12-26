@@ -9,9 +9,9 @@ window.MoonRuins = function (h) {
   const COLLECTION='ec_ruins_collection_v1';
   const tiers=[
     {title:['普通','Normal'],hp:1,damage:1},
-    {title:['英雄','Heroic'],hp:1.12,damage:1.1},
-    {title:['史诗','Epic'],hp:1.25,damage:1.2},
-    {title:['传说','Legendary'],hp:1.4,damage:1.3}
+    {title:['英雄','Heroic'],hp:1.35,damage:1.25},
+    {title:['史诗','Epic'],hp:1.75,damage:1.55},
+    {title:['传说','Legendary'],hp:2.25,damage:1.85}
   ];
   const cycles=[['一周目','Cycle I'],['二周目','Cycle II'],['三周目','Cycle III'],['无尽竞技场','Endless']];
   const cycleName=i=>t(...cycles[i]);
@@ -1371,7 +1371,7 @@ window.MoonRuins = function (h) {
     const who=target===p?t('你','You'):t(...jobs[target.id]).split(' · ')[0];
     r.lastMarked=target;
     r.flower={target,who,goal,rim:r.radius-4,left:4,dur:4};
-    cue(target===p?line('bloom'):line('allyBloom').replace('{name}',who));
+    if(r.difficulty<2)cue(target===p?line('bloom'):line('allyBloom').replace('{name}',who));
     tone(330,.6,'triangle',.14,110);
   }
   function hazards(dt){
@@ -1436,18 +1436,20 @@ window.MoonRuins = function (h) {
     if(p.dead)return t('等待救援 ','Rescue ')+r.down.toFixed(1)+'s · '+Math.floor(r.progress*50)+'%';
     if(r.song){
       const s=r.song,inside=s.safe.some(q=>dist(p,q)<=3);
+      if(r.difficulty>=2)return t('挽歌 ','Elegy ')+s.left.toFixed(1)+'s';
       return (inside?t('留在亮纹内 ','Stay in glyph '):t('进入亮纹 ','Enter lit glyph '))+s.left.toFixed(1)+'s'+
         (s.lesson?t(' · 试钟',' · Practice'):t(' · 圈外 −',' · Outside −')+s.percent+'%');
     }
     if(r.flower){
       const m=r.flower;
       const timer=m.left.toFixed(1)+'s';
+      if(r.difficulty>=2)return (m.target===p?t('葬花 ','Bloom '):m.who+t(' · 葬花 ',' · Bloom '))+timer;
       if(m.target!==p)return m.who+t('被点名 · 远离紫圈 ',' marked · Stay clear ')+timer;
       return atRim(m)?t('留在外圈 ','Hold rim ')+timer:
         t('跑出金线 ','Move past gold ring ')+timer+t(' · 内圈全队 −45%',' · Inside −45% party');
     }
-    if(r.pools.some(o=>o.kind==='flower'&&dist(p,o)<=o.r))return t('离开黑水 · 每秒失血 18%','Leave black water · −18% HP/s');
-    if(r.drain)return t('击碎紫晶魂钉 ×','Break pins ×')+pins().length+' · '+r.drain.left.toFixed(1)+t('s 后全队失血 ','s party −')+r.drain.percent+'%';
+    if(r.pools.some(o=>o.kind==='flower'&&dist(p,o)<=o.r))return r.difficulty>=2?t('黑水','Black water'):t('离开黑水 · 每秒失血 18%','Leave black water · −18% HP/s');
+    if(r.drain)return r.difficulty>=2?t('紫晶魂钉 ×','Pins ×')+pins().length+' · '+r.drain.left.toFixed(1)+'s':t('击碎紫晶魂钉 ×','Break pins ×')+pins().length+' · '+r.drain.left.toFixed(1)+t('s 后全队失血 ','s party −')+r.drain.percent+'%';
     if(r.reviving)return t('扶起队友 ','Reviving ')+Math.floor(r.reviving.progress*50)+'%';
     if(b?.immune)return t('仪式转换','Ritual shift');
     if(b?.stagger>0)return t('失衡 · 集火 ','Staggered ')+b.stagger.toFixed(1)+'s';

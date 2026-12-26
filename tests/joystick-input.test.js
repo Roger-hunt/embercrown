@@ -128,7 +128,7 @@ main(async () => {
       assert.equal((await state()).ml,0,'aiming must not walk');
       if (screenshots) await page.screenshot({path:'/tmp/ult-stick-'+cls+'-'+viewport.width+'.png'});
       await touch('touchEnd',[]); await frames(page,2);
-      assert(await page.evaluate(()=>!__arenaCtl.aiming&&!!__arena.player.cast),'release ultimate must cast: '+JSON.stringify(await page.evaluate(()=>({aiming:__arenaCtl.aiming,cast:!!__arena.player.cast,air:__arena.player.air,dash:__arena.player.dashT,state:__joyTest.state()}))));
+      assert(await page.evaluate(()=>!__arenaCtl.aiming&&(!!__arena.player.cast||__arena.player.cds.u>0)),'release ultimate must cast: '+JSON.stringify(await page.evaluate(()=>({aiming:__arenaCtl.aiming,cast:!!__arena.player.cast,ultCd:__arena.player.cds.u,air:__arena.player.air,dash:__arena.player.dashT,state:__joyTest.state()}))));
       assert(await restored(),'release restores action buttons');
       await checkShout();
       assert.deepEqual(await page.locator('#stick').boundingBox(),rect,'release restores left movement stick');

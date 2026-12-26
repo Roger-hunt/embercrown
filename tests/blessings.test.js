@@ -52,16 +52,17 @@ main(async()=>{
     assert.equal(result.attack,1.09);assert.equal(result.withWeapon,1.31);
     assert.ok(result.count>=11);
     const [hp,kills,res,q,e,u]=result.stats;
-    assert.equal(result.left[0],65);assert.equal(result.left[4],65);
+    assert.ok(result.left[0]>=28&&result.left[0]<=35);assert.ok(result.left[4]>=28&&result.left[4]<=35);
     assert.ok(result.left[2]>=8&&result.left[2]<=18);
     for(const i of [1,3])assert.ok(result.left[i]>=28&&result.left[i]<=35);
     assert.equal(result.finished,1,'one basic hit finishes one wounded target');
-    assert.deepEqual([hp,kills,res,e,u],[65,5,45,8,12]);assert.ok(Math.abs(q-.85)<1e-6);
+    assert.deepEqual([hp,kills,res],[65,5,45]);
+    assert.ok(Math.abs(q-.85)<1e-6);assert.ok(Math.abs(e-6.95)<1e-6);assert.ok(Math.abs(u-10.25)<1e-6);
     assert.deepEqual(result.cleared,['playing','cleared',2,112.9]);
     assert.deepEqual(await read(),[15,'intro',[[1,1]],1.09,215,1]);
     await reload();
     assert.deepEqual(await read(),[15,'intro',[[1,1]],1.09,215,1]);
-    console.log('PASS one opening choice, additive weapon/forge, 3-target cleave, capped refunds and auto-advance');
+    console.log('PASS one opening choice, additive weapon/forge, 5-target cleave, capped hit/kill CDR and auto-advance');
     await page.evaluate(()=>{
       const boons=blessTest.BOONS.flatMap((b,i)=>b.instant?[]:[{i,c:8}]);
       __arena.startGame({cls:'ranger',cycle:3,wave:100,cleared:true,boons,pending:[1,7,0],hp:99});

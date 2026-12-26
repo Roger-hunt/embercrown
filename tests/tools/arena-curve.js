@@ -84,7 +84,7 @@ function observer(){
   };
 }
 function curvePage(html){
-  const anchor='if (p.team === 0) {\n      for (const e of game.enemies)';
+  const anchor='if (p.team === 0) {\n      if (!game.ruins && game.props.length)';
   const contact='hurtEnemy(e, p.dmg, { kb: 3.5',extra="kind: isOrb ? 'orb' : 'earrow'";
   const enemy='if (e.boss && !game.ruins) updateBossEnrage(e, dt);',zone='const z = zs[i]; z.t += dt;';
   if(![anchor,contact,extra,enemy,zone].every(h=>html.includes(h)))throw Error('Missing projectile collision hook');

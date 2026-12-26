@@ -182,6 +182,11 @@ body.touch.aiming #skills .slot[data-k="u"]{pointer-events:auto;border-color:var
 .slot.auto-on{border-color:var(--gold);box-shadow:inset 0 0 0 2px rgba(255,194,61,.85),0 0 10px rgba(255,194,61,.4)}
 .slot .auto-tag{position:absolute;right:3px;top:2px;z-index:3;padding:0 4px;border-radius:4px;font-family:var(--f-num);font-size:9px;line-height:1.35;background:var(--gold);color:var(--ink);font-weight:700;pointer-events:none}
 #skipWaitWrap{display:flex;justify-content:center;margin-bottom:6px;pointer-events:auto}
+#arenaModBar{display:flex;justify-content:center;gap:8px;margin-bottom:8px;pointer-events:auto;flex-wrap:wrap}
+#arenaModBar[hidden]{display:none}
+.amod-btn{padding:6px 12px;font-family:var(--f-body);font-size:12px;color:#fff4dc;background:rgba(28,22,18,.92);border:2px solid #d4a64a;border-radius:10px;box-shadow:0 3px 0 rgba(0,0,0,.6);cursor:pointer;max-width:190px;text-align:left}
+.amod-btn b{display:block;color:#ffd266;font-size:13px;margin-bottom:2px}
+.amod-btn:hover{background:#3a2b1f;border-color:#ffe08a}
 #btnSkipWait{padding:6px 16px;font-family:var(--f-display);font-size:14px;color:var(--ink);background:var(--gold);border:2.5px solid var(--ink);border-radius:999px;box-shadow:0 3px 0 var(--ink)}
 #btnSkipWait:hover{background:#ffd266}
 #btnSkipWait:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
@@ -965,6 +970,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
     </div>
     <div class="hud-mid"></div>
     <div class="hud-bottom">
+      <div id="arenaModBar" hidden></div>
       <div id="skipWaitWrap" hidden><button type="button" id="btnSkipWait">下一波 (空格)</button></div>
       <div id="castBar" hidden><i></i><span></span><b></b></div>
       <div class="skills" id="skills"></div>
@@ -1468,7 +1474,7 @@ const EN_DATA = {
         { name: 'Volley', desc: 'Fires a fan of piercing arrows that slow enemies' },
         { name: 'Arrow Rain', desc: 'Rains arrows on target area, dealing damage over time' },
       ],
-      ult: { name: 'Explosive Volley', desc: 'Draw for 0.85s (1.05s in multiplayer), then fire 5 explosive arrows. Detonate 0.8s after impact; overlapping blasts deal reduced damage' },
+      ult: { name: 'Explosive Volley', desc: 'Draw for 0.45s (1.05s in multiplayer), then fire 5 explosive arrows. Detonate 0.8s after impact; overlapping blasts deal reduced damage' },
     },
     mage: {
       name: 'Ember Mage', tag: 'Mage', rune: 'M', role: 'Caster · Burst',
@@ -1480,15 +1486,17 @@ const EN_DATA = {
         { name: 'Frost Nova', desc: 'Freezes all enemies around you' },
         { name: 'Meteor', desc: 'Calls down a meteor for massive area damage' },
       ],
-      ult: { name: 'Inferno', desc: 'Channel in place for 1.8s, scorching and slowing a wide area; damage escalates the longer foes stay' },
+      ult: { name: 'Inferno', desc: 'Unleash a burning zone that scorches and slows foes while you keep moving; damage escalates over time' },
     },
   },
   enemy: {
     goblin: { name: 'Goblin' },
+    sapper: { name: 'Barrel Sapper' },
     deepOne: { name: 'Deep One Scout' },
     slime: { name: 'Slime' },
     skeleton: { name: 'Skeleton Archer' },
     orc: { name: 'Orc Brute' },
+    bannerOrc: { name: 'Banner Berserker' },
     cultist: { name: 'Shadow Cultist' },
     ogre: { name: 'Crag Ogre' },
     lich: { name: 'Withered Lich' },
@@ -2356,6 +2364,24 @@ function buildSkeleton() {
     for (let i = -1; i <= 1; i++) P(q, 'box', [0.02, 0.16, 0.02], 0xdfe6ee, i * 0.04, 0.26, 0).castShadow = false;
   }
   addBow(g, 0x574f68, true);
+  return g;
+}
+function buildSapper() {
+  const g = buildGoblin();
+  const keg = Gp(g.torso, 0, 0.36, -0.32);
+  P(keg, 'cyl', [0.22, 0.22, 0.44, 8], 0x8b4a26, 0, 0, 0);
+  P(keg, 'torus', [0.225, 0.025, 5, 10], 0x3b3340, 0, 0.14, 0, Math.PI / 2);
+  P(keg, 'torus', [0.225, 0.025, 5, 10], 0x3b3340, 0, -0.14, 0, Math.PI / 2);
+  P(keg, 'oct', [0.11], glow(0xff6a24), 0, 0.3, 0).userData.noFlash = true;
+  P(g.head, 'box', [0.5, 0.24, 0.5], 0x2c2433, 0, 0.32, -0.02);
+  return g;
+}
+function buildBannerOrc() {
+  const g = buildOrc();
+  const pole = Gp(g.torso, 0.28, 0.65, -0.36);
+  P(pole, 'cyl', [0.045, 0.055, 2.2, 6], 0x4a3426, 0, 0.55, 0);
+  P(pole, 'box', [0.68, 0.92, 0.05], glow(0xd93838), 0.36, 1.15, 0).userData.noFlash = true;
+  P(pole, 'oct', [0.16], 0xffd266, 0, 1.72, 0).userData.noFlash = true;
   return g;
 }
 function buildOrc() {
@@ -3253,8 +3279,8 @@ const sfx = {
 /* ================= game state ================= */
 const game = {
   state: 'login', time: 0, wave: 0, kills: 0, phase: '', phaseT: 0, waveHp: 1, waveDmg: 1, packDmg: 1, bossHp: 1,
-  enemies: [], critters: [], critterTimers: [], corpses: [], projectiles: [], zones: [], pickups: [], loot: [], fx: [], spawnQ: [], spawnT: 0,
-  shake: 0, hitstop: 0, excite: 0, boss: null,
+  enemies: [], critters: [], critterTimers: [], corpses: [], projectiles: [], zones: [], pickups: [], loot: [], props: [], fx: [], spawnQ: [], spawnT: 0,
+  shake: 0, hitstop: 0, excite: 0, boss: null, arenaMods: [],
 };
 /* 页面自认为的版本。与 wrangler.jsonc 的 vars.APP_VERSION、package.json 的 version 三处保持一致。
    加载后若服务器上的版本比它新，左下角版本按钮变成「待更新」——只改文案，不弹窗、不打断。 */
@@ -3535,7 +3561,7 @@ const CLASSES = {
     id: 'knight', name: '铁誓骑士', tag: '骑士', rune: '骑', role: '近战 · 坚韧', blurb: '重甲剑盾，一步不退；自带 26% 减伤、破釜沉舟与旋风斩。', pips: [5, 4, 2],
     hp: 215, armor: 0.74, speed: 6.8, atkCd: 0.41, atkDur: 0.22, style: 'melee', build: buildKnight, atkName: '重斩', atkIco: 'slash', atkDesc: '单体劈砍面前敌人，命中获得 14 怒气',
     mastery: '重斩多溅射 1 人（40% 伤害），单挑 +8% 伤害，顺劈距离 +8%', move: { name: '冲锋', ico: 'dash', desc: '优先锁定当前目标突进，无目标时朝面向冲锋，撞晕沿途敌人、短暂免伤，命中目标获得 25 怒气', cd: 5, kind: 'charge' }, res: 'rage', cost: [0, 18, 0, 35],
-    skills: [{ name: '顺劈斩', ico: 'slash', desc: '消耗 18 怒气，击退前方敌人。单人竞技场命中主目标及最多 2 个副目标，副目标受 65% 伤害', cd: 2.2 }, { name: '破釜沉舟', ico: 'bash', desc: '架起盾墙，持续 3 秒获得 80% 伤害减免', cd: 14.0 }],
+    skills: [{ name: '顺劈斩', ico: 'slash', desc: '消耗 18 怒气，击退前方敌人。单人竞技场命中主目标及最多 4 个副目标，副目标受 65% 伤害', cd: 2.2 }, { name: '破釜沉舟', ico: 'bash', desc: '架起盾墙，持续 3 秒获得 80% 伤害减免', cd: 14.0 }],
     ult: { name: '旋风斩', ico: 'spin', desc: '持续 2.4 秒移动旋转，反复切割周围所有敌人，命中最多回复 16 点生命', cd: 20, cast: 0, range: 3.4, self: true, dur: 2.4, iv: 0.3, dmg: 19, kind: 'spin', zone: { r: 3.4, delay: 0, dmg: 19 } },
   },
   ranger: {
@@ -3543,24 +3569,26 @@ const CLASSES = {
     hp: 140, armor: 0.90, speed: 7.1, atkCd: 0.36, atkDur: 0.30, style: 'bow', build: buildRanger, atkName: '射击', atkIco: 'shoot', atkDesc: '射出可穿透一个敌人的利箭',
     mastery: '普攻多射 1 支侧箭，造成 50% 伤害', move: { name: '翻滚', ico: 'roll', desc: '朝移动方向翻滚闪避，期间短暂无敌并解除减速', cd: 2.8, kind: 'roll' }, res: 'energy', cost: [0, 25, 30, 45],
     skills: [{ name: '扇形齐射', ico: 'fan', desc: '一次射出一排穿透箭，命中敌人造成减速', cd: 6.5 }, { name: '箭雨', ico: 'rain', desc: '在目标处降下箭雨，持续造成范围伤害', cd: 8.5 }],
-    ult: { name: '爆裂齐射', ico: 'fan', desc: '蓄力 0.85 秒（联机 1.05 秒），向目标方向射出 5 支爆裂箭，命中后延迟 0.8 秒爆炸；同一目标仅承受首枚全额、第二枚半额爆炸', cd: 21, cast: 0.85, range: 19, kind: 'blastarrow', arrows: 5, impact: 10, blast: 70, fuse: 0.8, zone: { r: 2.6 } },
+    ult: { name: '爆裂齐射', ico: 'fan', desc: '蓄力 0.45 秒（联机 1.05 秒），向目标方向射出 5 支爆裂箭，命中后延迟 0.8 秒爆炸；同一目标仅承受首枚全额、第二枚半额爆炸', cd: 21, cast: 0.45, range: 19, kind: 'blastarrow', arrows: 5, impact: 10, blast: 70, fuse: 0.8, zone: { r: 2.6 } },
   },
   mage: {
     id: 'mage', name: '余烬法师', tag: '法师', rune: '焰', role: '法术 · 爆发', blurb: '火能解决的事，不必多说。', pips: [3, 3, 5],
     hp: 136, armor: 0.90, speed: 6.6, atkCd: 0.46, atkDur: 0.2, style: 'cast', build: buildMage, atkName: '火球', atkIco: 'fire', atkDesc: '命中后爆炸，波及周围敌人',
     mastery: '火球爆炸半径 +12%，法术伤害 +9%', move: { name: '闪现', ico: 'blink', desc: '朝移动方向瞬间传送并解除控制与减速', cd: 6.5, kind: 'blink', dist: 7.2 }, res: 'mana', cost: [0, 20, 30, 45],
     skills: [{ name: '冰霜新星', ico: 'nova', desc: '冻结身边一圈敌人', cd: 7.5, radius: 6.2 }, { name: '陨石术', ico: 'meteor', desc: '片刻后陨石砸在目标处，范围巨额伤害', cd: 9.2 }],
-    ult: { name: '炼狱火海', ico: 'inferno', desc: '原地引导 1.8 秒，烈焰在大范围内持续灼烧并减速，停留越久伤害越高', cd: 24, cast: 0, chan: 1.8, range: 19, kind: 'inferno', zone: { r: 6.2, delay: 0.15, dmg: 60, ticks: 4, interval: 0.55, kb: 1.5, slow: 0.9, ramp: [0.55, 0.85, 1.15, 1.45] } },
+    ult: { name: '炼狱火海', ico: 'inferno', desc: '在目标处降下烈焰持续灼烧并减速（可自由移动），停留越久伤害越高', cd: 24, cast: 0, chan: 0, range: 19, kind: 'inferno', zone: { r: 6.2, delay: 0.15, dmg: 60, ticks: 4, interval: 0.55, kb: 1.5, slow: 0.9, ramp: [0.55, 0.85, 1.15, 1.45] } },
   },
 };
 
 const ENEMY = {
   goblin: { name: '哥布林', hp: 34, speed: 5.3, r: 0.45, h: 1.3, dmg: 8, mass: 1, cost: 1, from: 1, build: buildGoblin, ai: aiMelee, style: 'melee', reach: 1.4, wind: 0.32, rec: 0.7, blood: 0x86c24e },
+  sapper: { name: '抱桶刺客', hp: 28, speed: 6.0, r: 0.46, h: 1.35, dmg: 10, mass: 1, cost: 2, from: 3, arenaOnly: true, build: buildSapper, ai: aiMelee, style: 'melee', reach: 1.35, wind: 0.25, rec: 0.6, blood: 0xff8a2f },
   deepOne: { name: '深潜者斥候', hp: 34, speed: 5.4, r: 0.45, h: 1.45, dmg: 8, mass: 1, cost: 1, from: 1, build: buildDeepOne, ai: aiMelee, style: 'melee', reach: 1.4, wind: 0.3, rec: 0.64, blood: 0x3a544d },
   slime: { name: '史莱姆', hp: 48, speed: 4.6, r: 0.7, h: 1.1, dmg: 9, mass: 1.3, cost: 2, from: 2, build: buildSlime, ai: aiSlime, blood: 0x4fd6c0 },
   skeleton: { name: '骷髅弓手', hp: 30, speed: 3.6, r: 0.5, h: 1.75, dmg: 9, mass: 1, cost: 2, from: 3, build: buildSkeleton, ai: aiRanged, style: 'bow', near: 6, far: 12, wind: 0.55, cdMin: 1.8, cdMax: 2.8, blood: 0xeee6d0,
     fire: fireRanged },
   orc: { name: '兽人蛮兵', hp: 90, speed: 3.3, r: 0.85, h: 2.35, dmg: 20, mass: 3, cost: 4, from: 4, build: buildOrc, ai: aiMelee, style: 'smash', reach: 2.0, wind: 0.8, rec: 1.2, smash: 2.4, blood: 0x5d8a4a },
+  bannerOrc: { name: '战旗狂战', hp: 105, speed: 3.4, r: 0.88, h: 2.45, dmg: 18, mass: 3.2, cost: 4, from: 5, arenaOnly: true, build: buildBannerOrc, ai: aiMelee, style: 'smash', reach: 2.0, wind: 0.75, rec: 1.15, smash: 2.3, blood: 0xc94a5a },
   cultist: { name: '暗影术士', hp: 52, speed: 3.2, r: 0.5, h: 1.8, dmg: 12, mass: 1, cost: 3, from: 6, build: buildCultist, ai: aiRanged, style: 'cast', near: 6, far: 11, wind: 0.7, cdMin: 2.6, cdMax: 3.6, blood: 0x8a4ac8,
     fire: fireRanged },
   ogre: { name: '碎岩食人魔', hp: 700, speed: 3.6, r: 1.7, h: 4.3, dmg: 24, mass: 14, boss: true, build: buildOgre, ai: aiOgre, style: 'smash', blood: 0xc7906a },
@@ -3613,10 +3641,126 @@ function grantBoon(p,b,count=1) {
 /* ================= helpers ================= */
 function collectMeshes(root) { const a = []; root.traverse(o => { if (o.isMesh && !o.userData.noFlash) { o.userData.m = o.material; a.push(o); } }); return a; }
 function setFlash(ent, on) { for (const m of ent.meshes) m.material = on ? (m.isSkinnedMesh ? M.flashSkin : M.flash) : m.userData.m; }
+function hasArenaMod(id) { return !game.ruins && game.arenaMods.includes(id); }
+const ARENA_MODS = [
+  { id: 'kegFire', name: ['余烬残留', 'Lingering Embers'], desc: ['火药桶引爆后留下 3 秒燃烧带', 'Kegs leave a 3s burning patch'] },
+  { id: 'pillarSlam', name: ['撞柱重伤', 'Pillar Slam'], desc: ['击退撞柱晕眩 1.2 秒并易伤 25%', 'Wall-slammed foes stun 1.2s & take +25% dmg'] },
+  { id: 'spiritHaste', name: ['战魂狂潮', 'War Spirit Frenzy'], desc: ['圈内攻速 +25%，触发击杀减至 4', '+25% attack speed inside; kill goal 4'] },
+  { id: 'chainWave', name: ['连杀震波', 'Killstreak Nova'], desc: ['1 秒内连杀 3 只触发清场震波', '3 kills within 1s trigger a shockwave'] },
+];
+function openArenaModBar() {
+  const el = $('arenaModBar'); if (!el || game.ruins) return;
+  const avail = ARENA_MODS.filter(m => !game.arenaMods.includes(m.id));
+  if (!avail.length) return;
+  el.innerHTML = '';
+  for (const m of avail.slice(0, 3)) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'amod-btn';
+    b.innerHTML = '<b></b><span></span>';
+    b.children[0].textContent = t(...m.name); b.children[1].textContent = t(...m.desc);
+    b.addEventListener('click', () => {
+      if (!game.arenaMods.includes(m.id)) game.arenaMods.push(m.id);
+      el.hidden = true; sfx.bless(); burst(player.x, 1, player.z, 0xffd266, 18, 6, 0.2, 0.65);
+      floatText(player.x, 2.5, player.z, t(...m.name), 'crit');
+      saveSoloState();
+    });
+    el.appendChild(b);
+  }
+  el.hidden = false;
+  game.phaseT = Math.max(game.phaseT, 6);
+}
+function clearArenaProps() {
+  if (!game.props) return;
+  for (const k of game.props) scene.remove(k.g);
+  game.props.length = 0;
+}
+function findPropSpot(minR, maxR, pad = 2.2) {
+  for (let tries = 0; tries < 24; tries++) {
+    const a = rand(0, TAU), r = rand(minR, maxR), x = Math.sin(a) * r, z = Math.cos(a) * r;
+    if (player && Math.hypot(x - player.x, z - player.z) < 4.5) continue;
+    if (pillars.some(p => Math.hypot(x - p.x, z - p.z) < p.r + pad)) continue;
+    if (game.props.some(k => Math.hypot(x - k.x, z - k.z) < k.r + pad + 1.2)) continue;
+    return { x, z };
+  }
+  return null;
+}
+function spawnArenaProps(wave) {
+  clearArenaProps();
+  if (game.ruins || game.state === 'mp') return;
+  const kegCount = wave <= 2 ? 2 : 3;
+  for (let i = 0; i < kegCount; i++) {
+    const pt = findPropSpot(7, 16, 2.2); if (!pt) continue;
+    const g = new T.Group(); g.position.set(pt.x, 0, pt.z);
+    P(g, 'cyl', [0.46, 0.5, 1.05, 10], 0x8b4a26, 0, 0.52, 0);
+    P(g, 'torus', [0.48, 0.045, 5, 12], 0x362f3b, 0, 0.25, 0, Math.PI / 2);
+    P(g, 'torus', [0.48, 0.045, 5, 12], 0x362f3b, 0, 0.82, 0, Math.PI / 2);
+    P(g, 'oct', [0.16], glow(0xff6b24), 0, 1.24, 0).userData.noFlash = true;
+    P(g, 'ring', [0.85, 0.96, 20], fxMat(0xff7d3b, 0.55), 0, 0.05, 0, -Math.PI / 2).userData.noFlash = true;
+    scene.add(g);
+    game.props.push({ kind: 'keg', g, x: pt.x, z: pt.z, r: 0.72, fuse: 0, dead: false });
+  }
+  const sp = findPropSpot(6, 13, 3.4);
+  if (sp) {
+    const g = new T.Group(); g.position.set(sp.x, 0, sp.z);
+    const ring = new T.Mesh(geo('ring', 3.9, 4.2, 48), fxMat(0xffd266, 0.65)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; g.add(ring);
+    const fill = new T.Mesh(geo('circle', 4.0, 40), fxMat(0xffc23d, 0.1)); fill.rotation.x = -Math.PI / 2; fill.position.y = 0.05; g.add(fill);
+    scene.add(g);
+    game.props.push({ kind: 'spirit', g, ring, fill, x: sp.x, z: sp.z, r: 4.2, kills: 0, dead: false });
+  }
+}
+function detonateKeg(k) {
+  if (!k || k.dead) return;
+  k.dead = true; scene.remove(k.g);
+  const idx = game.props.indexOf(k); if (idx >= 0) game.props.splice(idx, 1);
+  const r = 5.4;
+  shockFx(k.x, k.z, r, 0xff7b29, 0.48); burst(k.x, 0.8, k.z, 0xff8a2f, 28, 11, 0.28, 0.75); burst(k.x, 0.6, k.z, 0xffd266, 12, 8, 0.2, 0.5);
+  sfx.boom(); game.shake = Math.max(game.shake, 0.65);
+  // Strictly decoupled from Ult CDR: env:true prevents refundUltOnHit & rallyOnKill.
+  for (const e of game.enemies.slice()) {
+    if (e.dead || Math.hypot(e.x - k.x, e.z - k.z) >= r + e.r) continue;
+    const dmg = Math.round(e.maxHp * (e.boss ? 0.16 : 0.35));
+    hurtEnemy(e, dmg / Math.max(0.1, player.dmgMul), { kb: 9, fx: k.x, fz: k.z, stun: 1.4, env: true });
+  }
+  for (const o of game.props.slice()) if (!o.dead && o.kind === 'keg' && Math.hypot(o.x - k.x, o.z - k.z) < r && o.fuse <= 0) o.fuse = 0.15;
+  if (hasArenaMod('kegFire')) addZone({ x: k.x, z: k.z, r: 3.8, delay: 0.1, dmg: Math.round(14 * game.waveHp), team: 0, ticks: 5, interval: 0.6, color: 0xff6a24, kind: 'kegfire', env: true });
+}
+function hitKegsInRadius(x, z, r) {
+  if (!game.props.length || game.ruins) return;
+  for (const k of game.props.slice()) if (!k.dead && k.kind === 'keg' && Math.hypot(k.x - x, k.z - z) < r + k.r) detonateKeg(k);
+}
+function hitKegsInArc(x, z, fa, range, half) {
+  if (!game.props.length || game.ruins) return;
+  for (const k of game.props.slice()) {
+    if (k.dead || k.kind !== 'keg') continue;
+    const dx = k.x - x, dz = k.z - z, dd = Math.hypot(dx, dz);
+    if (dd < range + k.r && (dd < k.r + 0.9 || Math.abs(angDiff(Math.atan2(dx, dz), fa)) < half)) detonateKeg(k);
+  }
+}
+function updateArenaProps(dt) {
+  if (game.ruins || !game.props.length) return;
+  for (const k of game.props.slice()) {
+    if (k.dead) continue;
+    if (k.kind === 'keg') {
+      if (k.fuse > 0) { k.fuse -= dt; if (k.fuse <= 0) detonateKeg(k); }
+      else k.g.children[3].position.y = 1.24 + Math.sin(game.time * 9 + k.x) * 0.06;
+    } else if (k.kind === 'spirit') {
+      const goal = hasArenaMod('spiritHaste') ? 4 : 5;
+      k.ring.rotation.z = game.time * 0.6;
+      const inZone = !player.dead && Math.hypot(player.x - k.x, player.z - k.z) < k.r;
+      k.fill.material.opacity = 0.08 + (k.kills / goal) * 0.22 + (inZone ? 0.06 : 0);
+      k.ring.material.color.setHex(inZone ? 0xffe484 : 0xffd266);
+    }
+  }
+}
 function confine(e) {
   for (const p of pillars) {
     const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz), min = p.r + e.r;
-    if (d < min) { const k = d > 0.001 ? min / d : 1; e.x = p.x + (d > 0.001 ? dx * k : min); e.z = p.z + dz * k; }
+    if (d < min) {
+      const k = d > 0.001 ? min / d : 1; e.x = p.x + (d > 0.001 ? dx * k : min); e.z = p.z + dz * k;
+      if (e.hp && !e.dead && !game.ruins && Math.hypot(e.kx || 0, e.kz || 0) > 4.2 && hasArenaMod('pillarSlam') && !(e.slamCd > game.time)) {
+        e.slamCd = game.time + 1.5; e.stun = Math.max(e.stun || 0, 1.2); e.vulnT = 3.0;
+        shockFx(e.x, e.z, 1.6, 0xffd266, 0.3); floatText(e.x, e.h + 0.6, e.z, t('撞柱!', 'Slam!'), 'crit');
+      }
+    }
   }
   const d = Math.hypot(e.x, e.z), max = (game.ruins?.radius || R_ARENA) - e.r;
   if (d > max) { e.x *= max / d; e.z *= max / d; return true; }
@@ -3690,6 +3834,13 @@ function collectLoot(dt,all=false) {
       continue;
     }
     scene.remove(g);game.loot.splice(i,1);
+    const worn=gear.worn[item.slot];
+    const obsolete=!item.curio&&!RunGear.setId(item)&&worn&&!worn.curio&&item.rank<worn.rank&&RunGear.score(item)<RunGear.score(worn);
+    if(obsolete){
+      game.pendingSalvage.push(item);
+      dust+=GearStash.dustValue([item]);
+      continue;
+    }
     const dropResult=RunGear.receive(gear,item,true);
     if(!dropResult)continue;
     if(!dropResult.stored){
@@ -3707,7 +3858,7 @@ function collectLoot(dt,all=false) {
   toast.style.color=count?RunGear.colors[RunGear.tier(best)]:'var(--muted)';
   const lines=[];
   if(count)lines.push(t('拾取 ','Looted ')+RunGear.name(player.def.id,best,t)+' · Lv '+best.rank+' · GS '+RunGear.score(best)+(count>1?'  +'+(count-1):''));
-  if(dust)lines.push(t('重复分解 · 余烬粉尘 +'+dust+'（清波到账）','Duplicate · Ember dust +'+dust+' on clear'));
+  if(dust)lines.push(t('自动分解 · 余烬粉尘 +'+dust+'（清波到账）','Auto-salvage · Ember dust +'+dust+' on clear'));
   toast.textContent=lines.join(' · ');
   toast.hidden=false;clearTimeout(lootTimer);lootTimer=setTimeout(()=>toast.hidden=true,2800);
   if(count) sfx.pickup();
@@ -4110,7 +4261,9 @@ function poseChicken(c, moving) {
   c.rig.adjustPose({ moving, peck }, c.hop / 9.9);
 }
 function heroAttack(p, fa, lock=null) {
-  const d = p.def; p.cds.atk = d.atkCd / p.atkMul; p.atkT = p.atkDur; p.castRelease = false; p.aimA = fa; p.aimT = 0.45;
+  const inSpirit = !game.ruins && hasArenaMod('spiritHaste') && game.props.some(k => !k.dead && k.kind === 'spirit' && Math.hypot(p.x - k.x, p.z - k.z) < k.r);
+  const d = p.def; p.cds.atk = d.atkCd / (p.atkMul * (inSpirit ? 1.25 : 1)); p.atkT = p.atkDur; p.castRelease = false; p.aimA = fa; p.aimT = 0.45;
+  const act = { used: false };
   if (d.id === 'knight') {
     const range = 3.3, half = 0.95;
     slashFx(p.x, p.z, fa, range, Math.min(1.05, 0.52 + 0.12 * p.mastery), 0xfff2b0, 0.9 + p.y); sfx.swing();
@@ -4124,13 +4277,14 @@ function heroAttack(p, fa, lock=null) {
     const maxHits = 1 + p.mastery, n = Math.min(list.length, maxHits);
     for (let i = 0; i < n; i++) {
       const dmg = i === 0 ? (list.length === 1 ? Math.round(30 * (1 + 0.08 * p.mastery)) : 30) : Math.round(30 * 0.40);
-      hurtEnemy(list[i].e, dmg, { kb: 2.5, fx: p.x, fz: p.z });
+      hurtEnemy(list[i].e, dmg, { kb: 2.5, fx: p.x, fz: p.z, act });
     }
     if (n) { if(!list.some(({e})=>e.dead))game.hitstop=.035; gainRage(p, 14); }
     hitCrittersInArc(p.x, p.z, fa, range, half);
+    hitKegsInArc(p.x, p.z, fa, range, half);
   } else if (d.id === 'ranger') {
     // Keep the main arrow on the reticle, including at one stack.
-    const shoot=(offset,scale)=>spawnProj({ team: 0, kind: 'arrow', lock:offset===0?lock:null, x: p.x + Math.sin(fa) * 0.6, z: p.z + Math.cos(fa) * 0.6, a: fa + offset, speed: 30, dmg: 16*scale, pierce: 1, life: 1.1, r: 0.4 });
+    const shoot=(offset,scale)=>spawnProj({ team: 0, kind: 'arrow', lock:offset===0?lock:null, x: p.x + Math.sin(fa) * 0.6, z: p.z + Math.cos(fa) * 0.6, a: fa + offset, speed: 30, dmg: 16*scale, pierce: 1, life: 1.1, r: 0.4, act });
     shoot(0,1);
     if(p.mastery===1){
       p.arrowSide=-(p.arrowSide||1);
@@ -4140,7 +4294,7 @@ function heroAttack(p, fa, lock=null) {
     }
     sfx.shoot();
   } else {
-    spawnProj({ team: 0, kind: 'fire', lock, x: p.x + Math.sin(fa) * 0.7, z: p.z + Math.cos(fa) * 0.7, a: fa, speed: 24.5, dmg: Math.round(24 * (1 + 0.09 * p.mastery)), splash: 2.35 * (1 + 0.12 * p.mastery), life: 1.35, r: 0.5 });
+    spawnProj({ team: 0, kind: 'fire', lock, x: p.x + Math.sin(fa) * 0.7, z: p.z + Math.cos(fa) * 0.7, a: fa, speed: 24.5, dmg: Math.round(24 * (1 + 0.09 * p.mastery)), splash: 2.35 * (1 + 0.12 * p.mastery), life: 1.35, r: 0.5, act });
     sfx.fire();
   }
 }
@@ -4151,12 +4305,15 @@ function aimPoint(p, maxR) {
 function useSkill(p, slot, fa) {
   const key = slot ? 'e' : 'q';
   if (p.cds[key] > 0) { if (taps[key] && p.cds[key] > 0.25) showErr('技能还没准备好'); return; }
-  if (!pay(p, slot + 1)) return;
+  const empowered = p.def.id === 'knight' && slot === 0 && p.chargeCleaveBuff;
+  if (!empowered && !pay(p, slot + 1)) return;
+  if (empowered) { p.chargeCleaveBuff = false; floatText(p.x, 2.3 + p.y, p.z, t('势如破竹', 'Surge!'), 'crit'); }
   const s = p.def.skills[slot]; p.cds[key] = p.cdMax[key] = s.cd * p.cdr;
   const id = p.def.id; p.atkT = p.atkDur; p.castRelease = false; p.aimA = fa; p.aimT = 0.45;
+  const act = { used: false };
   if (id === 'knight' && slot === 0) {
     const range = 3.6 * (1 + 0.08 * p.mastery), half = 1.25;
-    slashFx(p.x, p.z, fa, range, half, 0xffd27a, 0.9 + p.y); sfx.cleave();
+    slashFx(p.x, p.z, fa, range, half, empowered ? 0xffae3d : 0xffd27a, 0.9 + p.y); sfx.cleave();
     const targets=[];
     for (const e of game.enemies) {
       if(e.dead||e.immune||e.cine)continue;
@@ -4165,21 +4322,22 @@ function useSkill(p, slot, fa) {
       const inFront=Math.abs(angDiff(Math.atan2(dx,dz),fa))<half;
       if(inFront || (game.ruins && dist<e.r+0.9))targets.push({e,dist});
     }
-    // In the arena, prioritise the selected foe within the arc, then the nearest two.
+    // In the arena, prioritise the selected foe within the arc, then the nearest four.
     if(!game.ruins)targets.sort((a,b)=>a.e===ctl.target?-1:b.e===ctl.target?1:a.dist-b.dist);
-    const count=game.ruins?targets.length:Math.min(3,targets.length);
+    const count=game.ruins?targets.length:Math.min(5,targets.length);
     for(let i=0;i<count;i++){
       const damage=!game.ruins && i>0 ? 52*0.65 : 52;
-      hurtEnemy(targets[i].e,damage,{kb:3.5,fx:p.x,fz:p.z,sk:1});
+      hurtEnemy(targets[i].e,damage,{kb:3.5,fx:p.x,fz:p.z,sk:1,crit:empowered,act});
     }
     hitCrittersInArc(p.x, p.z, fa, range, half);
+    hitKegsInArc(p.x, p.z, fa, range, half);
   } else if (id === 'knight') {
     p.wallT = p.wallDuration = p.classSet==='plate'?4:3;
     if (game.ruins) game.ruins.taunt(p);
     shockFx(p.x, p.z, 2.6, 0xffd859, 0.4); burst(p.x, 1, p.z, 0xffd859, 12, 4, 0.2, 0.5); sfx.wall();
     floatText(p.x, 2.3 + p.y, p.z, t('破釜沉舟', 'Last Stand'), 'note');
   } else if (id === 'ranger' && slot === 0) {
-    for (let i = -3; i <= 3; i++) spawnProj({ team: 0, kind: 'arrow', x: p.x, z: p.z, a: fa + i * 0.13, speed: 30, dmg: 16, pierce: 2, life: 1.1, r: 0.4, slow: 1.8, sk: 1 });
+    for (let i = -3; i <= 3; i++) spawnProj({ team: 0, kind: 'arrow', x: p.x, z: p.z, a: fa + i * 0.13, speed: 30, dmg: 16, pierce: 2, life: 1.1, r: 0.4, slow: 1.8, sk: 1, act });
     sfx.volley();
   } else if (id === 'ranger') {
     const t = aimPoint(p, 15);
@@ -4189,11 +4347,12 @@ function useSkill(p, slot, fa) {
     shockFx(p.x, p.z, s.radius, 0xaee8ff, 0.5); sfx.freeze();
     for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; spark(p.x, 0.6, p.z, Math.sin(a) * speed, rand(1, 3), Math.cos(a) * speed, 0xcff3ff, 0.2, life, 4); }
     const mDmg = Math.round(28 * (1 + 0.09 * p.mastery));
-    for (const e of game.enemies.slice()) if (Math.hypot(e.x - p.x, e.z - p.z) < s.radius + e.r) hurtEnemy(e, mDmg, { freeze: 2.4, sk: 1 });
+    for (const e of game.enemies.slice()) if (Math.hypot(e.x - p.x, e.z - p.z) < s.radius + e.r) hurtEnemy(e, mDmg, { freeze: 2.4, sk: 1, kind: 'nova', act });
     hitCrittersInRadius(p.x, p.z, s.radius);
+    hitKegsInRadius(p.x, p.z, s.radius);
   } else {
     const t = aimPoint(p, 17);
-    addZone({ x: t.x, z: t.z, r: 4.6, delay: 0.62, dmg: Math.round(105 * (1 + 0.09 * p.mastery)), team: 0, color: ZCOL.meteor, kind: 'meteor', kb: 9 }); sfx.meteor();
+    addZone({ x: t.x, z: t.z, r: 4.6, delay: 0.62, dmg: Math.round(105 * (1 + 0.09 * p.mastery)), team: 0, color: ZCOL.meteor, kind: 'meteor', kb: 9, act }); sfx.meteor();
   }
 }
 /* ---- 5 号位移技能：骑士冲锋 / 游侠翻滚 / 法师闪现 ---- */
@@ -4405,6 +4564,14 @@ function ultCast(x, z) {
     sfx.spinStart(); game.shake = Math.max(game.shake, 0.3);
     return;
   }
+  if (u.kind === 'inferno') {
+    p.res = Math.max(0, p.res - p.def.cost[3]); p.cds.u = p.cdMax.u = u.cd * p.cdr;
+    if (Math.hypot(x - p.x, z - p.z) > 0.2) p.aimA = Math.atan2(x - p.x, z - p.z);
+    const zDmg = p.def.id === 'mage' ? Math.round(u.zone.dmg * (1 + 0.09 * p.mastery)) : u.zone.dmg;
+    addZone(Object.assign({ x, z, team: 0, color: ZCOL[u.kind], kind: u.kind }, u.zone, { dmg: zDmg }));
+    sfx.inferno(); game.shake = Math.max(game.shake, 0.35);
+    return;
+  }
   if (u.chan) {
     p.res = Math.max(0, p.res - p.def.cost[3]); p.cds.u = p.cdMax.u = u.cd * p.cdr;
     p.cast = { t: 0, dur: u.chan, chan: true, x, z };
@@ -4495,7 +4662,7 @@ function updatePlayer(dt) {
       p.aimA = Math.atan2(p.dashX, p.dashZ); p.aimT = 0.2;
       for (const e of game.enemies.slice()) if (!p.chargeHit.has(e) && Math.hypot(e.x - p.x, e.z - p.z) < p.r + e.r + 0.95) {
         p.chargeHit.add(e); hurtEnemy(e, 38, { kb: 10, fx: p.x - p.dashX, fz: p.z - p.dashZ, stun: 1.4, sk: 1 }); if(!e.dead)game.hitstop=.04;
-        if (!p.chargeRaged) { p.chargeRaged = true; gainRage(p, 25); }      // 怒气总共只给一次
+        if (!p.chargeRaged) { p.chargeRaged = true; gainRage(p, 25); p.chargeCleaveBuff = true; }      // 怒气总共只给一次，并强化下一次顺劈
         if (e === p.chargeTarget) p.dashT = 0;                             // 撞到锁定目标即停，但本帧其余敌人照样结算
       }
       for (const c of game.critters.slice()) if (!p.chargeHit.has(c) && Math.hypot(c.x - p.x, c.z - p.z) < p.r + c.r + 0.95) {
@@ -4752,11 +4919,33 @@ function showRecoil(e,dt) {
   kick.time-=dt;
   if (kick.time<=0) e.recoil=null;
 }
+function refundUltOnHit(p, amt = 0.4, bypassIcd = false) {
+  if (!p || p.dead || p.cds.u <= 0 || game.state === 'mp') return;
+  if (!bypassIcd && p.hitCdrAt != null && game.time - p.hitCdrAt < 0.3) return;
+  if (!bypassIcd) p.hitCdrAt = game.time;
+  p.cds.u = Math.max(0, p.cds.u - amt);
+}
 function hurtEnemy(e, base, o = {}) {
   if (e.dead || e.cine || e.immune) return;
-  const p = player; let v = base * p.dmgMul * rand(0.9, 1.1); const crit = !o.ally && Math.random() < p.crit; if (crit) v *= 2;
-  if(!o.ally)v*=RunGear.skillMultiplier(p,e,o.sk,game.time);
-  v = Math.max(1, Math.round(v * (e.elite ? 1 - BAL.elite.resist : 1)));
+  const p = player; let v = base * p.dmgMul * rand(0.9, 1.1);
+  const act = o.act;
+  let shattered = false;
+  if (!o.ally && !o.env && !e.isCritter) {
+    if (act && !act.used) { act.used = true; refundUltOnHit(p, 0.4); }
+    if (!o.sk && p.def.id === 'ranger' && e.slow > 0) {
+      v *= 1.2;
+      if (act && !act.synergy) { act.synergy = true; refundUltOnHit(p, 0.4, true); }
+    }
+    if (p.def.id === 'mage' && e.freeze > 0 && o.kind !== 'nova') {
+      v *= 1.35; shattered = true;
+      burst(e.x, 1, e.z, 0xaee8ff, 8, 5, 0.16, 0.32);
+      if (act && !act.synergy) { act.synergy = true; refundUltOnHit(p, 0.6, true); floatText(e.x, e.h + 0.75, e.z, t('碎冰', 'Shatter'), 'note'); }
+    }
+  }
+  const crit = !o.ally && !o.env && (o.crit || Math.random() < p.crit); if (crit) v *= 2;
+  if(!o.ally && !o.env)v*=RunGear.skillMultiplier(p,e,o.sk,game.time);
+  if(e.vulnT>0)v*=1.25;
+  v = Math.max(1, Math.round(v * (e.elite && !o.env ? 1 - BAL.elite.resist : 1)));
   if (game.ruins) v = ruins.damage(e,v,o);
   e.hp -= v; e.flash = 0.09; setFlash(e, true); e.barT = 3.5;
   if (o.kb) { const fx = o.fx === undefined ? p.x : o.fx, fz = o.fz === undefined ? p.z : o.fz, dx = e.x - fx, dz = e.z - fz, d = Math.hypot(dx, dz) || 1; e.kx += dx / d * o.kb / e.mass; e.kz += dz / d * o.kb / e.mass; }
@@ -4770,11 +4959,11 @@ function hurtEnemy(e, base, o = {}) {
     if (e.boss) e.slow = Math.max(e.slow, cc);
     else if (!e.elite) { if (o.freeze) e.freeze = Math.max(e.freeze, o.freeze); else e.stun = Math.max(e.stun, o.stun); if (e.state !== 'hop') { e.state = 'chase'; e.windK = 0; } }
   }
-  floatText(e.x, e.h + 0.3 + (e.y || 0), e.z, crit ? v + '!' : v, (crit ? 'crit ' : '') + (o.sk ? 'sk' : ''));
-  strikeFx(e,o.fx===undefined?p:{x:o.fx,z:o.fz},o.ally?.id||p.def.id,crit,o.sk,o.freeze);
-  if (e.hp <= 0) killEnemy(e, o.ally);
+  floatText(e.x, e.h + 0.3 + (e.y || 0), e.z, crit ? v + '!' : v, (crit ? 'crit ' : '') + (o.sk || shattered ? 'sk' : ''));
+  strikeFx(e,o.fx===undefined?p:{x:o.fx,z:o.fz},o.ally?.id||p.def.id,crit,o.sk,o.freeze||shattered);
+  if (e.hp <= 0) killEnemy(e, o.ally, o.env);
 }
-// Reward fighting through a pack. No refunds for ultimates, movement or Last Stand.
+// Reward fighting through a pack. Ultimates get a small capped refund so active play feels brisk.
 function rallyOnKill(p) {
   if (p.rallyAt == null || game.time - p.rallyAt >= 1) { p.rallyAt = game.time; p.rallyCount = 0; }
   if (p.rallyCount >= 3) return;
@@ -4782,9 +4971,10 @@ function rallyOnKill(p) {
   p.res = Math.min(100, p.res + 3);
   if (p.def.res === 'rage') p.calm = RES.rage.calm;
   p.cds.q = Math.max(0, p.cds.q - 0.45);
-  if (p.def.id !== 'knight') p.cds.e = Math.max(0, p.cds.e - 0.45);
+  p.cds.e = Math.max(0, p.cds.e - (p.def.id === 'knight' ? 0.35 : 0.45));
+  p.cds.u = Math.max(0, p.cds.u - 0.45);
 }
-function killEnemy(e, ally) {
+function killEnemy(e, ally, env) {
   game.hitstop=0;
   e.dead = true; setFlash(e, false); e.ice.visible = false; syncDebuffFx(e.debuff, false, false, false, 0);
   const i = game.enemies.indexOf(e); if (i >= 0) game.enemies.splice(i, 1);
@@ -4799,7 +4989,35 @@ function killEnemy(e, ally) {
   tpKill(e);
   dropGear(e);
   burst(e.x, e.h * 0.5, e.z, e.d.blood, e.boss ? 40 : 12, e.boss ? 10 : 6, e.boss ? 0.3 : 0.2, 0.7);
-  if (!e.boss && !e.tier && !player.dead) rallyOnKill(player);
+  if (!env && !e.boss && !e.tier && !player.dead) rallyOnKill(player);
+  if (e.type === 'sapper' && !game.ruins) {
+    addZone({ x: e.x, z: e.z, r: 3.6, delay: 0.8, dmg: Math.round(e.dmg * 1.4), team: 0, color: 0xff6a24, kind: 'sapperblast', env: true });
+  }
+  if (e.type === 'bannerOrc' && !game.ruins) {
+    shockFx(e.x, e.z, 5.5, 0xffd266, 0.45); sfx.thud();
+    for (const o of game.enemies.slice()) if (!o.dead && !o.boss && Math.hypot(o.x - e.x, o.z - e.z) < 5.5) o.stun = Math.max(o.stun || 0, 1.5);
+  }
+  if (!game.ruins && game.props.length) {
+    const goal = hasArenaMod('spiritHaste') ? 4 : 5;
+    for (const sp of game.props.slice()) if (!sp.dead && sp.kind === 'spirit' && Math.hypot(e.x - sp.x, e.z - sp.z) < sp.r) {
+      if (++sp.kills >= goal) {
+        sp.dead = true; scene.remove(sp.g); game.props.splice(game.props.indexOf(sp), 1);
+        shockFx(sp.x, sp.z, 8.5, 0xffd266, 0.55); burst(sp.x, 1, sp.z, 0xffe484, 30, 10, 0.25, 0.7); sfx.cheer();
+        floatText(sp.x, 2.5, sp.z, t('战魂爆发!', 'Spirit Nova!'), 'crit');
+        for (const o of game.enemies.slice()) if (!o.dead && Math.hypot(o.x - sp.x, o.z - sp.z) < 8.5 + o.r)
+          hurtEnemy(o, Math.round(o.maxHp * (o.boss ? 0.12 : 0.3)) / Math.max(0.1, player.dmgMul), { stun: 1.0, env: true });
+        if (!player.dead) { player.cds.q = 0; player.cds.e = 0; }
+      }
+    }
+  }
+  if (!game.ruins && hasArenaMod('chainWave') && !env) {
+    if (player.cwAt == null || game.time - player.cwAt >= 1) { player.cwAt = game.time; player.cwCount = 0; }
+    if (++player.cwCount === 3) {
+      shockFx(e.x, e.z, 4.8, 0xffe07a, 0.4); sfx.boom();
+      for (const o of game.enemies.slice()) if (!o.dead && Math.hypot(o.x - e.x, o.z - e.z) < 4.8 + o.r)
+        hurtEnemy(o, Math.round(28 * game.waveHp), { kb: 5, fx: e.x, fz: e.z, env: true });
+    }
+  }
   if (e.type === 'slime' && !e.tier) for (const s of [-1, 1]) { const c = spawnEnemy('slime', e.x + s * 0.6, e.z + rand(-0.4, 0.4), { tier: 1 }); c.kx = s * 5; c.t = rand(0.1, 0.4); }
   if (e.boss) {
     clearSpecial(e);
@@ -4808,7 +5026,7 @@ function killEnemy(e, ally) {
   } else if (e.elite || Math.random() < 0.09) dropPotion(e.x, e.z);
 }
 function steer(e, dx, dz, sp, dt) {
-  const k = e.slow > 0 ? 0.5 : 1;
+  const k = (e.slow > 0 ? 0.5 : 1) * (e.bannerBoostT > 0 ? 1.25 : 1);
   e.x += dx * sp * k * dt; e.z += dz * sp * k * dt; e.moving = true; e.walk += sp * k * dt * 2.4 / (e.baseS || 1);
 }
 function turn(e, a, rate, dt) { e.face += clamp(angDiff(a, e.face), -rate * dt, rate * dt); }
@@ -5170,6 +5388,14 @@ function updateEnemies(dt) {
     if (e.special) e.kx = e.kz = 0;
     e.x += e.kx * dt; e.z += e.kz * dt; const damp = Math.exp(-8 * dt); e.kx *= damp; e.kz *= damp;
     if (e.slow > 0) e.slow -= dt;
+    if (e.vulnT > 0) e.vulnT -= dt;
+    if (e.bannerBoostT > 0) e.bannerBoostT -= dt;
+    if (e.type === 'bannerOrc' && !game.ruins) {
+      for (const o of es) if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.z - e.z) < 6.5) o.bannerBoostT = 0.35;
+    }
+    if (!game.ruins && Math.hypot(e.kx, e.kz) > 3.5) {
+      for (const k of game.props.slice()) if (!k.dead && k.kind === 'keg' && Math.hypot(e.x - k.x, e.z - k.z) < k.r + e.r) detonateKeg(k);
+    }
     e.moving = false;
     if (e.freeze > 0) { e.freeze -= dt; e.ice.visible = e.freeze > 0; }
     else if (e.stun > 0) { e.stun -= dt; e.root.rotation.z = Math.sin(game.time * 22) * 0.12; if (e.stun <= 0) e.root.rotation.z = 0; }
@@ -5267,8 +5493,8 @@ function killProj(p, i) { scene.remove(p.mesh); game.projectiles.splice(i, 1); }
 function explode(p, skip) {
   shockFx(p.x, p.z, p.splash, 0xffb347, 0.3); burst(p.x, 1, p.z, 0xff8a2f, 14, 7, 0.22, 0.5); burst(p.x, 1, p.z, 0xffe07a, 6, 4, 0.16, 0.4); sfx.boom();
   game.shake = Math.max(game.shake, 0.15);
-  for (const e of game.enemies.slice()) if (e !== skip && Math.hypot(e.x - p.x, e.z - p.z) < p.splash + e.r) hurtEnemy(e, p.dmg * 0.6, { kb: 4, fx: p.x, fz: p.z, sk: p.sk });
-  if (p.team === 0) hitCrittersInRadius(p.x, p.z, p.splash);
+  for (const e of game.enemies.slice()) if (e !== skip && Math.hypot(e.x - p.x, e.z - p.z) < p.splash + e.r) hurtEnemy(e, p.dmg * 0.6, { kb: 4, fx: p.x, fz: p.z, sk: p.sk, act: p.act });
+  if (p.team === 0) { hitCrittersInRadius(p.x, p.z, p.splash); hitKegsInRadius(p.x, p.z, p.splash); }
 }
 function armBlastArrow(p, target) {
   sfx.ui();
@@ -5299,12 +5525,16 @@ function updateProjectiles(dt) {
     if (!gone) for (const c of pillars) if (Math.hypot(p.x - c.x, p.z - c.z) < c.r + 0.1) { gone = true; break; }
     if (gone) { if (p.kind === 'blastarrow') armBlastArrow(p, null); else if (p.splash) explode(p, null); else burst(p.x, 1, p.z, 0xf3dcae, 3, 3, 0.12, 0.25); killProj(p, i); continue; }
     if (p.team === 0) {
+      if (!game.ruins && game.props.length) {
+        for (const k of game.props.slice()) if (!k.dead && k.kind === 'keg' && Math.hypot(k.x - p.x, k.z - p.z) < p.r + k.r) { detonateKeg(k); gone = true; break; }
+        if (gone) { killProj(p, i); continue; }
+      }
       for (const e of game.enemies) {
         if ((p.lock&&p.lock!==e)||e.dead || e.immune || (p.hit && p.hit.has(e))) continue;
         if (Math.hypot(e.x - p.x, e.z - p.z) < p.r + e.r) {
           p.lock=null; // The remaining penetration follows the impact direction.
           if (p.kind === 'blastarrow') armBlastArrow(p, e);
-          hurtEnemy(e, p.dmg, { kb: 3.5, fx: p.x - p.vx, fz: p.z - p.vz, slow: p.slow, sk: p.sk });
+          hurtEnemy(e, p.dmg, { kb: 3.5, fx: p.x - p.vx, fz: p.z - p.vz, slow: p.slow, sk: p.sk, act: p.act });
           if (p.splash) { explode(p, e); gone = true; }
           else if (p.pierce-- <= 0) gone = true;
           else (p.hit || (p.hit = new Set())).add(e);
@@ -5385,12 +5615,25 @@ function blastZone(z) {
     if (z.kind === 'inferno') for (let i = 0; i < 14; i++) { const a = rand(TAU), d = Math.sqrt(Math.random()) * z.r; spark(z.x + Math.sin(a) * d, 0.2, z.z + Math.cos(a) * d, 0, rand(8, 15), 0, pick([0xff8a2f, 0xffc23d, 0xff4a2f]), 0.34, 0.6, 6); }
     game.shake = Math.max(game.shake, 0.75); sfx.boom();
   }
+  if (z.kind === 'sapperblast') {
+    shockFx(z.x, z.z, z.r, 0xff6a24, 0.42); burst(z.x, 0.6, z.z, 0xff8a2f, 24, 9, 0.25, 0.6); sfx.boom();
+    game.shake = Math.max(game.shake, 0.45);
+    for (const e of game.enemies.slice()) if (!e.dead && Math.hypot(e.x - z.x, e.z - z.z) < z.r + e.r)
+      hurtEnemy(e, Math.round(e.maxHp * (e.boss ? 0.08 : 0.28)) / Math.max(0.1, player.dmgMul), { kb: 7, fx: z.x, fz: z.z, env: true });
+    if (!player.dead && Math.hypot(player.x - z.x, player.z - z.z) < z.r + player.r)
+      hurtPlayer(Math.round(player.maxHp * 0.16), z.x, z.z, 6);
+    hitKegsInRadius(z.x, z.z, z.r); return;
+  }
+  const hitAct = z.act || (z.kind === 'rain' ? { used: false } : null);
   for (const e of game.enemies.slice()) if (Math.hypot(e.x - z.x, e.z - z.z) < z.r + e.r) {
     let dmg = z.dmg;
     if (z.ramp) { if (!z.hits) z.hits = new Map(); const n = z.hits.get(e) || 0; z.hits.set(e, n + 1); dmg = Math.round(dmg * (z.ramp[Math.min(n, z.ramp.length - 1)] || 1)); }
-    hurtEnemy(e, dmg, { kb: z.kb || 0, fx: z.x, fz: z.z, slow: z.slow, stun: z.stun, sk: 1 });
+    const allowCdr = !z.env && z.kind !== 'inferno' && (z.kind !== 'rain' || z.cdrAt == null || game.time - z.cdrAt >= 1);
+    if (allowCdr && z.kind === 'rain') z.cdrAt = game.time;
+    hurtEnemy(e, dmg, { kb: z.kb || 0, fx: z.x, fz: z.z, slow: z.slow, stun: z.stun, sk: z.env ? 0 : 1, env: z.env, act: allowCdr ? hitAct : null });
   }
   hitCrittersInRadius(z.x, z.z, z.r);
+  if (!z.env) hitKegsInRadius(z.x, z.z, z.r);
 }
 function removeZone(z, i) { scene.remove(z.g); z.g.traverse(o => { if (o.isMesh && o.material.transparent && o.material !== M.ice) o.material.dispose(); }); game.zones.splice(i, 1); }
 function updateZones(dt) {
@@ -5544,7 +5787,7 @@ function buildWave(n) {
   const q = []; const bossWave = n % 5 === 0;
   let budget = BAL.budget(n);
   if (bossWave) q.push(BOSS_ROT[(n / 5 - 1) % BOSS_ROT.length]);
-  const pool = Object.keys(ENEMY).filter(k => ENEMY[k].cost && ENEMY[k].from <= n+(game.cycle||0)*3);
+  const pool = Object.keys(ENEMY).filter(k => ENEMY[k].cost && (!ENEMY[k].arenaOnly || !game.ruins) && ENEMY[k].from <= n+(game.cycle||0)*3);
   // Reserve part of each wave for light melee packs, including late cycles.
   const grunts = BAL.grunts(n);
   for (let i = 0; i < grunts; i++) q.push(pick(['goblin','deepOne']));
@@ -5580,6 +5823,8 @@ function startWave(n) {
   game.bossHp = BAL.bossHp(n)*[1,1.20,1.36,1.48][cycle];
   game.spawnQ = buildWave(n); game.spawnT = 0; game.packLeft = 0; game.packCount=0; game.phase = 'intro'; game.phaseT = 1.5;
   $('skipWaitWrap').hidden = true;
+  if ($('arenaModBar')) $('arenaModBar').hidden = true;
+  spawnArenaProps(n);
   saveSoloState();
   const boss = n % 5 === 0 ? ENEMY[game.spawnQ[0]] : null;
   const lb = boss ? enemyText(boss) : null;
@@ -5626,6 +5871,7 @@ function updateWave(dt) {
 function waveCleared(saved){
   if(game.cycle<3&&game.wave===15)return finishCycle(saved);
   $('skipWaitWrap').hidden = false; syncSkipWaitBtn();
+  if ((game.wave === 3 || game.wave === 6) && !game.ruins) openArenaModBar();
   const reward=game.waveEmbers?t(' · 余烬碎片 +',' · Embers +')+game.waveEmbers:'';
   banner(ruins.waveNotice(game.wave)||t('肃清！', 'Wave Cleared!'),
     t('2 秒后进入下一波', 'Next wave in 2s') + reward);
@@ -6174,6 +6420,8 @@ function clearWorld() {
   for (let i = game.zones.length - 1; i >= 0; i--) removeZone(game.zones[i], i);
   for (const k of game.pickups) scene.remove(k.g);
   for (const f of game.fx) { scene.remove(f.mesh); f.mesh.traverse(o => { if (o.isMesh && o.material) o.material.dispose(); }); }
+  clearArenaProps();
+  if ($('arenaModBar')) $('arenaModBar').hidden = true;
   game.enemies.length = game.critters.length = game.critterTimers.length = game.corpses.length = game.projectiles.length = game.pickups.length = game.fx.length = game.spawnQ.length = 0;
   for (const p of parts) p.life = Math.min(p.life, 0.01);
   if (player) { scene.remove(player.root); player = null; }
@@ -6197,7 +6445,7 @@ function saveSoloState() {
     const rewards=cleared?[...gear.bag,...Object.values(gear.worn)].filter(x=>pendingLoot.includes(x.id)):null;
     const payout=GearStash.save('solo',{
       v: 1,cycle:game.cycle,runId:game.soloId,pendingLoot:cleared?[]:pendingLoot,cls:player.def.id,wave:game.wave|0,kills:game.kills|0,cleared,
-      opening: true,pendingSalvage:cleared?[]:game.pendingSalvage,
+      opening: true,pendingSalvage:cleared?[]:game.pendingSalvage,arenaMods:game.arenaMods,
       hp: Math.max(1, Math.round(player.hp)), res: Math.round(player.res || 0), boons, gear, ts: Date.now()
     },rewards,cleared?game.pendingSalvage:[]);
     if(cleared){
@@ -6238,6 +6486,7 @@ function startGame(resumeData = null,retryCycle = null) {
   if(!useResume)clearSoloSave();
   player = makePlayer(selCls); game.kills = useResume ? (resumeData.kills | 0) : 0; game.excite = 0.6;
   game.waveEmbers=0;
+  game.arenaMods=useResume&&Array.isArray(resumeData.arenaMods)?resumeData.arenaMods.filter(id=>ARENA_MODS.some(m=>m.id===id)):[];
   game.soloId=useResume&&resumeData.runId||RunGear.newId();
   game.pendingLoot=useResume&&Array.isArray(resumeData.pendingLoot)?resumeData.pendingLoot:[];
   game.pendingSalvage=useResume&&!resumeData.cleared&&Array.isArray(resumeData.pendingSalvage)
@@ -8880,7 +9129,7 @@ function frame(now) {
     let dt = real;
     if (game.hitstop > 0) { game.hitstop -= real; dt = 0; }
     if (dt > 0) {
-      updatePlayer(dt); updateEnemies(dt); updateCritters(dt); updateProjectiles(dt); updateZones(dt); updatePickups(dt);
+      updatePlayer(dt); updateEnemies(dt); updateCritters(dt); updateProjectiles(dt); updateZones(dt); updatePickups(dt); updateArenaProps(dt);
       if (game.ruins) ruins.tick(dt);
       else if (st === 'playing') updateWave(dt);
     }

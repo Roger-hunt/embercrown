@@ -663,11 +663,12 @@ window.MoonStage = function (host,companion,makeModel) {
     for(const pool of r.pools){
       waterSurface(pool,now);dot(pool,'#241231',pool.r*k);dot(pool,'#ff95da',pool.r*k,true);
     }
+    const legend=r.difficulty>=3;
     for(const m of r.moons){
       const on=r.song?.safe.includes(m);
-      const rune=on?mint:r.room==='hall'&&!r.done.west&&!r.done.east?0x445678:0x8296ac;
+      const rune=on?(legend?0xdbeeff:mint):r.room==='hall'&&!r.done.west&&!r.done.east?0x445678:0x8296ac;
       ring(m,3,rune);ring(m,1.3,rune,pi*1.45).rotation.z=1.1;
-      if(on){
+      if(on&&!legend){
         const glow=mark('circle',[1,48],mint,m.x,m.z,.06,.27);
         glow.rotation.x=-pi/2;glow.scale.setScalar(3);
         ring(m,3*r.song.left/r.song.dur,mint,tau,.1);dot(m,'#63ffda',3*k,true);
@@ -704,12 +705,16 @@ window.MoonStage = function (host,companion,makeModel) {
       const outside=Math.hypot(target.x,target.z)>=rim;
       const color=outside?gold:0xf889dc;
       // Draw the boundary just outside the threshold, so crossing the line is always enough.
-      const boundary=mark('ring',[rim,rim+.18,96],gold,0,0,.09);
-      boundary.rotation.x=-pi/2;
-      ring(target,2.8,0xf889dc);ring(target,2.8*left/dur,color,tau,.12);
+      if(!legend){
+        const boundary=mark('ring',[rim,rim+.18,96],gold,0,0,.09);
+        boundary.rotation.x=-pi/2;
+        dot(center,'#ffdc83',rim*k,true);
+      }
+      ring(target,2.8,0xf889dc);
+      if(!legend)ring(target,2.8*left/dur,color,tau,.12);
       mark('oct',[1],color,target.x,target.z,3.15+.12*Math.sin(now*5)).scale.set(.24,.49,.24);
-      dot(center,'#ffdc83',rim*k,true);dot(target,'#ff85df',2.8*k,true);
-      if(target===p&&!outside){
+      dot(target,'#ff85df',2.8*k,true);
+      if(!legend&&target===p&&!outside){
         line(p,goal,gold,.1,.14,.85);ring(goal,1.1,gold);dot(goal,'#ffdc83',6);
       }
     }

@@ -2,6 +2,8 @@
 
 # Embercrown Arena (v2.3.0)
 
+![Embercrown Arena Banner](docs/media/embercrown-banner.png)
+
 A low-poly stylized 3D Western-fantasy arena ARPG built with **Three.js + Node.js (WebSocket)**, co-developed with **Claude Fable 5.2 + Gemini Argon**.
 
 ## Core Gameplay

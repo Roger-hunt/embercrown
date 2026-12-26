@@ -1,5 +1,7 @@
 # 烬冠竞技场 (v2.3.0)
 
+![烬冠竞技场横幅](docs/media/embercrown-banner.png)
+
 低多边形卡通风格的西式奇幻竞技场游戏。当前源码包含三种玩法。
 
 - **单人闯关**：三个周目，每周目 15 波，史诗副本通关后可打无尽竞技场（可选「持续增援」实验开关），每 5 波一个首领（含半血转阶段与无尽专属机制），前期逐个出怪并加入余烬火药桶、战魂圈、抱桶刺客/战旗狂战与第 3/6 波场地词条；三职业各自保留独立续关位与独立天赋树（共 6 种进阶）。
@@ -96,6 +98,16 @@ WASD 移动（`A`/`D` 左右平移）· 右键拖动转向 · 1–5 技能（4 �
 - `data/telemetry.db`：访问、负载和调试日志（SQLite），依赖 `better-sqlite3`。
 - 遥测（单人明细 / P2P 房主摘要）自 `v1.5.0patch3` 起统一收在 Cloudflare D1，表结构见 `migrations/`；官服节点上只剩历史数据与访问日志。
 - `tests/`：回归测试，`bash tests/run.sh` 一键运行（隔离实例，不碰线上），说明见 [tests/README.md](tests/README.md)。
+
+## 宣传海报
+
+<p align="center">
+  <img src="docs/media/embercrown-poster.png" alt="烬冠竞技场宣传海报" width="260" />
+  &nbsp;&nbsp;
+  <img src="docs/media/moonfall-ruins-poster.png" alt="眠月遗迹副本海报" width="260" />
+  &nbsp;&nbsp;
+  <img src="docs/media/embercrown-qr-poster.png" alt="扫码试玩海报" width="260" />
+</p>
 
 ## 文档
 

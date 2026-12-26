@@ -2,7 +2,7 @@
 
 # Embercrown Arena (v2.3.0)
 
-![Embercrown Arena Banner](docs/media/embercrown-banner.png)
+![Embercrown Arena Banner](docs/media/embercrown-banner-en.png)
 
 A low-poly stylized 3D Western-fantasy arena ARPG built with **Three.js + Node.js (WebSocket)**, co-developed with **Claude Fable 5.2 + Gemini Argon**.
 
@@ -98,6 +98,16 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 - `public/assets/voice/en/` contains English recordings for Moonfall Ruins, named after the dialogue IDs in `ruins-story.js`. Subtitles follow the interface language.
 - `scripts/build-solo.sh`: packages the passcode-free, telemetry-stripped offline solo ZIP (including `interface.css`, `favicon.ico`, `models/`, `pve/`, `assets/`, and license notices).
 - `tests/`: isolated regression suite (`bash tests/run.sh`, including `slots` in `tests/class-slots.test.js` and `well` in `tests/ruins-well.test.js`).
+
+## Posters
+
+<p align="center">
+  <img src="docs/media/embercrown-poster-en.png" alt="Embercrown Arena Poster" width="260" />
+  &nbsp;&nbsp;
+  <img src="docs/media/moonfall-ruins-poster-en.png" alt="Moonfall Ruins Poster" width="260" />
+  &nbsp;&nbsp;
+  <img src="docs/media/embercrown-qr-poster-en.png" alt="Scan to Play Poster" width="260" />
+</p>
 
 ## Documentation
 

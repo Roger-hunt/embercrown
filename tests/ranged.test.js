@@ -40,7 +40,7 @@ main(async()=>{
         pillars.push({x:0,z:5,r:1});shot(p);advance();pillars.pop();
         checks.cover=p.hp===saved&&!g.projectiles.length;
         g.cycle=3;startWave(38);
-        checks.growth=g.packDmg<g.waveDmg&&Math.abs(g.bossHp-(.72+.072*37)*1.48)<.001;
+        checks.growth=g.packDmg<g.waveDmg&&Math.abs(g.bossHp-(.85+.08*37)*1.48)<.001;
         const oldBoss=g.boss;
         g.wave=45;
         g.boss={type:'blackKnight',state:'cwind',r:.97};

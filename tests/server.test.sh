@@ -47,6 +47,8 @@ echo "INFO gzip sizes: three $(curl -s -H 'Accept-Encoding: gzip' $A/vendor/thre
 ET=$(curl -sI $A/ | tr -d '\r' | awk -F': ' 'tolower($1)=="etag"{print $2}'); ok "304" "$(c -H "If-None-Match: $ET" $A/)" 304
 ok "304 visit logged" "$(sqlite3 -readonly $T/a.db "select count(*) from access_logs where event='http_visit' and status=304")" 1
 ok "favicon" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$A/favicon.ico")" "200 image/x-icon"
+ok "SVG favicon" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$A/favicon.svg")" "200 image/svg+xml"
+ok "SVG brand" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$A/assets/embercrown.svg")" "200 image/svg+xml"
 ok "homepage uses server visit logging only" "$(curl -fsS "$A/" | grep -c '/telemetry/visit')" 0
 kill $P; wait $P 2>/dev/null
 # untrusted peer: TRUST_PROXY names another proxy, so XFF from 127.0.0.1 must be ignored; also DEV_START_WAVE

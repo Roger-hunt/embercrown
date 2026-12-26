@@ -133,5 +133,5 @@ window.HeroGear = (() => {
     });
     return out;
   }
-  return {factory,editor,read,normalize,heroes,encode,decode};
+  return {factory,editor,read,normalize,heroes,parts,encode,decode};
 })();

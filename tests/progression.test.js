@@ -72,8 +72,13 @@ main(async()=>{
     await checkTiers([15,15,15],[true,true,false,false]);await click('ruinsTier1');await click('ruinsStart');
     assert.equal((await gear()).worn.weapon.id,weapon.id);
     assert.equal(await page.evaluate(()=>__arena.player.boons.length),0);
+    assert(await page.isHidden('#wavePlate')&&await page.isHidden('#pingPlate'));
+    await page.tap('#btnTalents');
+    assert(await page.isVisible('#talentPanel')&&await page.isHidden('#stick'));
+    await page.tap('#talentClose');
+    assert.equal(await page.evaluate(()=>__arena.game.ruins.room),'gate');
     const before=await read(ruins);await cross();
-    assert.deepEqual(await page.evaluate(()=>[__arena.game.enemies[0].maxHp,__arena.game.enemies[0].dmg]),[482,11]);
+    assert.deepEqual(await page.evaluate(()=>[__arena.game.enemies[0].maxHp,__arena.game.enemies[0].dmg]),[Math.round(430*1.35),Math.round(10*1.25)],"Heroic gate guard");
     // Fail just the checkpoint write after committing the stash and receipt.
     await page.evaluate(()=>{
       const set=Storage.prototype.setItem;

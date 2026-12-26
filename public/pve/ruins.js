@@ -23,7 +23,8 @@ window.MoonRuins = function (h) {
     t(cycleName(i)+'清完 15 波获得'+keyName(i),'Clear '+cycleName(i)+' · 15 waves for a '+keyName(i));
   const retryText=n=>t('剩余重试 '+n+' 次',n+' retries left');
   let difficulty=0;
-  const selectedCycles={};
+  const selectedCycles={},streams={};
+  const stream=cls=>!!streams[cls];
   const passed=(c,i,cls)=>Number.isFinite(c.records[i]?.[cls])&&c.records[i][cls]>0;
   // The party picker can preview a different class from the main menu.
   function path(cls=h.cls,c=collection(cls)){
@@ -73,6 +74,14 @@ window.MoonRuins = function (h) {
         ['血月 · 传说装备','Blood moon · Legendary gear'],['仅竞技场 · 挑战个人纪录','Arena only · Set a record']
       ][i]));
     });
+    if(j.highest===3){
+      const toggle=button('streamMode','',()=>{streams[h.cls]=!stream(h.cls);refresh();});
+      function refresh(){
+        toggle.setAttribute('aria-pressed',stream(h.cls));
+        toggle.textContent=t('无尽新开局 · 第 16 波起持续增援（实验）','New Endless run · Continuous packs from W16 (test)')+(stream(h.cls)?t(' · 开',' · On'):t(' · 关',' · Off'));
+      }
+      refresh();
+    }
     button('ruinsBack',t('返回','Back'),close);
     $('cycle-'+j.cycle).focus();
   }
@@ -426,7 +435,8 @@ window.MoonRuins = function (h) {
     }
     if(first)prize('fire',t('余烬碎片 ×','Embers ×')+amount);
     else{
-      prize('cloak',t('初晓披风','Dawn Cape'));
+      const cape=GearStash.dawnReward(r.cls,r.difficulty);
+      add(loot,'span',RunGear.name(r.cls,cape,t)).prepend(h.gearIcon(r.cls,cape.slot,cape));
       if(r.difficulty===2)prize('moon',t('传说副本钥匙 ×1','Legendary key ×1'));
     }
     const actions=add(card,'footer','');
@@ -1269,6 +1279,7 @@ window.MoonRuins = function (h) {
     const {cls,stats,seed}=r,time=r.clearTime??r.time,c=collection(cls);
     c.last={cls,time,stats,seed,runId:r.runId,difficulty:r.difficulty,named:!!r.done.grove};
     const records=c.records[r.difficulty]??={};
+    c.last.talent=r.difficulty<3&&!passed(c,r.difficulty,cls);
     records[cls]=Math.min(records[cls]??Infinity,time);
     c.best=c.records[0];
     try{
@@ -1331,12 +1342,14 @@ window.MoonRuins = function (h) {
       }
       const {stored}=report.reward;
       const title=add(loot,'b',RunGear.name(cls,item,t)+'  ·  Lv '+item.rank+'  ·  '+t(...RunGear.rarity[RunGear.tier(item)])+'  ·  GS '+RunGear.score(item));
+      title.prepend(h.gearIcon(cls,item.slot,item));
       title.style.color=RunGear.colors[RunGear.tier(item)];
       add(loot,'p',Object.entries(RunGear.attributes(item)).map(([k,v])=>RunGear.bonus(k,v,t)).join('   /   '));
       add(loot,'p',(replay?t('通关记录 · ','Past clear · '):'')+(stored?t('已存入','Banked for '):t('已保留同级或更强装备 · ','Equal or better kept · '))+label(cls)+t('仓库',''));
       add(loot,'em',RunGear.flavor(item,t)).className='gear-lore';
       if(report.reward.dust)add(loot,'p',t('重复分解 · 余烬粉尘 +','Duplicate · Ember dust +')+report.reward.dust);
       if(report.embers)add(loot,'p',t('已领取 · 余烬碎片 ×','Claimed · Embers ×')+report.embers);
+      if(report.talent)add(loot,'b',t('职业首通 · 天赋点 +1','First class clear · +1 talent point'));
       if(report.legendaryKey)add(loot,'b',t('已领取 · 传说副本钥匙 ×1','Claimed · Legendary dungeon key ×1'));
       add(loot,'p',RunGear.setText(GearStash.fresh(cls),item,t)).className='gear-set';
       add(loot,'p',t('单人闯关 → ','Solo Waves → ')+label(cls)+t('新局或续关 → 背包中穿戴',' run (new or resumed) → Equip in Bag'));
@@ -1539,5 +1552,5 @@ window.MoonRuins = function (h) {
     if(p.dead&&(r.rescued||!living().length||(r.down-=dt)<=0))return fail();
     hud();stage.draw(r);
   }
-  return {backdrop:stage.backdrop,standalone,ready,migrate,path,cycleName,syncPath,openLobby,tierName,waveNotice,tick,leave,save,damage,killed,priority,upgrade,chosen,ending};
+  return {stream,backdrop:stage.backdrop,standalone,ready,migrate,path,cycleName,syncPath,openLobby,tierName,waveNotice,tick,leave,save,damage,killed,priority,upgrade,chosen,ending};
 };

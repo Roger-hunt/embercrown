@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>烬冠竞技场 · Embercrown Arena</title>
+  <rect width="64" height="64" rx="13" fill="#102238"/>
+  <path fill="#e8673e" d="M15 31 24 13l3 7L36 4l9 16 4-4v16L32 44Z"/>
+  <path fill="#ffaf52" d="m20 32 8-9 8-19-1 18 9 8-12 12Z"/>
+  <path fill="#d88b34" d="m5 20 17 13 10-15 10 15 17-13-8 29-19 7-19-7Z"/>
+  <path fill="#ffdf88" d="m5 20 17 13-6 10Zm27-2 10 15-10 7-10-7Zm27 2L48 43l-6-10Z"/>
+  <path fill="#ffbf53" d="m5 20 11 23 16-3 16 3 11-23-8 29-19 7-19-7Z"/>
+  <path fill="#b76a2d" d="m13 49 19-5 19 5-19 7Z"/>
+  <path fill="#192539" d="m32 29 9 10-9 11-9-11Z"/>
+  <path fill="#fff1bf" d="m32 33 5 6-5 7-5-7Z"/>
+</svg>

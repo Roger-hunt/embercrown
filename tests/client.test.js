@@ -18,6 +18,7 @@ let fail = 0; const check = (n, ok, d) => { if (!ok) fail++; console.log((ok ? '
     await page.evaluate(() => { document.getElementById('inBots').value = '2'; });
     await page.click('#btnCreateGo'); await page.click('#btnDiffGo');
     await page.waitForFunction(() => window.__arena.game.state === 'mp' && window.__arena.net.me && window.__arena.net.ents.size >= 3, null, { timeout: 15000 });
+    check('Multiplayer shows latency and score without solo talents',await page.isVisible('#pingPlate')&&await page.isVisible('#mpPlate')&&await page.isHidden('#btnTalents'));
     await page.evaluate(() => { const n = window.__arena.net, h = n.ws.onmessage; n.ws.onmessage = ev => { try { const m = JSON.parse(ev.data); if (m.t === 's') window.__lastS = m; } catch (e) {} if (!window.__hold) h(ev); }; window.__inject = evs => { const m = JSON.parse(JSON.stringify(window.__lastS)); m.w.ev = evs; m.ack = 0; h({ data: JSON.stringify(m) }); }; });
     await sleep(1500);
     const ids = await page.evaluate(() => { const n = window.__arena.net; return { me: n.id, o: [...n.ents.keys()].filter(i => i !== n.id) }; });

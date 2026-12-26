@@ -25,9 +25,19 @@ main(async()=>{
     assert(await page.isVisible('#upgrade'));await button(1,false);
     await press(2);
     assert.deepEqual(await page.evaluate(()=>[__arena.game.wave,__arena.player.boons.length]),[1,1]);
+    assert(await page.isVisible('#btnTalents kbd svg[data-pad="14"]'));
+    await press(14);await focused('#talentPanel');
+    await press(8);assert(await page.isHidden('#bagPanel'));
+    await press(1);assert(await page.isHidden('#talentPanel'));
+    assert.equal(await page.evaluate(()=>__arena.game.state),'playing');
     await press(12);
     assert.ok(await page.isVisible('#charPanel .hint svg[data-pad="12"]'));
     assert.equal(await page.locator('#skills .key svg').count(),6);
+    assert(await page.locator('#skills .slot:not(.touch-only)').evaluateAll(slots=>slots.length===5&&slots.every(slot=>{
+      const rect=sel=>slot.querySelector(sel).getBoundingClientRect();
+      const key=rect('.key'),label=rect('.sname'),art=rect('.ico');
+      return key.width>0&&key.right<=label.left+.5&&key.top>=art.bottom-1&&Math.abs(key.bottom-label.bottom)<1;
+    })),'controller bindings sit beside skill names below the artwork');
     const drive=async (axis,value)=>{await page.evaluate(([axis,value])=>{padTest.axes[axis]=value;},[axis,value]);await frames(page,4);};
     const scroll=()=>page.locator('#charPanel').evaluate(el=>el.scrollTop);
     const motion=()=>page.evaluate(()=>__arenaCtl.ml);

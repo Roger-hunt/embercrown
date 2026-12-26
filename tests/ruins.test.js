@@ -179,6 +179,7 @@ main(async()=>{
       const bottom=sel=>document.querySelector(sel).getBoundingClientRect().bottom;
       return document.querySelector('.say-bub').getBoundingClientRect().top>=Math.max(bottom('#bossBar'),bottom('#ruinsGoal'));
     }),'Captain speech clears the objective and boss health bar');
+    assert(await page.isVisible('#bossPortrait .art-enemies'));
     assert.match(await page.textContent('#bossName small'),/白枝铁卫指挥官|Whitebough/);
     await act(()=>{a.game.boss.hp=2000;});
     assert.ok(await page.evaluate(()=>{
@@ -259,6 +260,8 @@ main(async()=>{
     await page.click('#questAction');assert.equal(await embers(),16);
     await resume();await setup();await exit('keeper');
     assert.match(await page.textContent('.quest-loot'),/初晓披风|Dawn Cape/);
+    const capeIcon=await page.locator('.quest-loot .gear-icon img').getAttribute('src');
+    assert.equal(capeIcon,'assets/icons/set-ruins.webp?v=poly1');
     await page.click('#questAction');assert.equal(await embers(),16);
     await act(()=>move({x:0,z:0}));
     await exit('stairs');await enter();await wipe();await act(()=>{state().elapsed=5;});await wipe();await exit('well');await check('well');
@@ -365,6 +368,7 @@ main(async()=>{
     assert.equal(report.embers,8);
     assert.equal(await embers(),16);
     assert.match(await page.textContent('.ruins-loot'),/初晓披风|Dawn Cape/);
+    assert.equal(await page.locator('.ruins-loot .gear-icon img').getAttribute('src'),capeIcon);
     assert.equal(report.stats.fights.length,7);assert.equal(report.named,true);assert.equal(report.stats.songs,3);
     assert.equal(await page.evaluate(()=>localStorage.ec_solo_save_v1),'unchanged');
     assert.equal(await page.evaluate(()=>localStorage.getItem('ec_ruins_v1')),null);

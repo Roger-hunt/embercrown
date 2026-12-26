@@ -366,6 +366,10 @@ window.GearStash = (() => {
     commit(db,mode,data);
     return payout;
   }
+  function dawnReward(cls,difficulty){
+    return {slot:'cape',style:'dawn',armorType:RunGear.proficiency[cls],rank:7+difficulty,
+      quality:difficulty>=2?4:3,special:'stride',source:'ruins:well'};
+  }
   // Commit the cape and its report together. A recovered report is also the migration receipt.
   function finishRuins(collection,award=false){
     const db=load(),report=collection.last,{cls,difficulty=0}=report;
@@ -384,8 +388,7 @@ window.GearStash = (() => {
         report.legendaryKey=true;
       }
     }
-    report.reward=RunGear.receive(stock,{slot:'cape',style:'dawn',rank:7+difficulty,quality:difficulty>=2?4:3,
-      special:'stride',source:'ruins:well'},true);
+    report.reward=RunGear.receive(stock,dawnReward(cls,difficulty),true);
     if(award&&report.runId&&!report.reward.stored){
       report.reward.dust=dustValue([report.reward.item]);
       addDust(profile(db,cls),report.reward.dust);
@@ -398,5 +401,21 @@ window.GearStash = (() => {
     }
     commit(db,'collection',collection);
   }
-  return {load,checkpoint,clearCheckpoint,migrateStyles,canWear,wardrobe,saveStyle,outfit,embers,materials,dustPerEmber,dustValue,temper,migrate,journey,migrateJourney,clapperReward,keyTier,beginRuins,fresh,restore,equip,clean,undo,save,finishRuins};
+  function recordBoss(cls,cycle,wave){
+    if(![0,1,2].includes(cycle)||!Talents.waves.includes(wave))return false;
+    const db=load(),account=profile(db,cls),id=cycle+'-'+wave;
+    if(account.journey?.waves?.[cycle]>=wave||account.bossWins?.[id])return false;
+    (account.bossWins??={})[id]=true;
+    put(KEY,db);
+    return true;
+  }
+  function saveTalents(cls,ranks){
+    if(!Talents.valid(ranks,Talents.read(cls).earned))throw Error('Invalid talent build');
+    const db=load(),account=profile(db,cls);
+    if(!account.talentVersion&&Array.isArray(account.talents)&&account.talents.includes(4))account.earlyAdvancement=true;
+    account.talentVersion=2;
+    account.talents=ranks;
+    put(KEY,db);
+  }
+  return {recordBoss,saveTalents,load,checkpoint,clearCheckpoint,migrateStyles,canWear,wardrobe,saveStyle,outfit,embers,materials,dustPerEmber,dustValue,temper,migrate,journey,migrateJourney,clapperReward,keyTier,beginRuins,fresh,restore,equip,clean,undo,save,dawnReward,finishRuins};
 })();

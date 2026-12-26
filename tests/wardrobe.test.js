@@ -16,7 +16,24 @@ main(async()=>{
     const model=()=>page.evaluate(()=>lookTest.rig.outfit);
     const profile=()=>page.evaluate(()=>GearStash.wardrobe('knight'));
     const wear=look=>page.click('#styleGrid [data-look="'+look+'"]');
-    await click('styleButton');await click('styleSet');
+    await click('styleButton');
+    const looks=page.locator('#styleGrid .look-art');
+    assert.equal(await looks.count(),11);
+    const atlas=await looks.first().evaluate(async art=>{
+      const img=new Image();
+      img.src=getComputedStyle(art).backgroundImage.split('"')[1];
+      await img.decode();
+      return [img.naturalWidth,img.naturalHeight];
+    });
+    assert.deepEqual(atlas,[13*64,11*64]);
+    const cells=new Set();
+    for(const slot of ['weapon','shield','headwear','armor','cape']){
+      await page.click('#styleSlots [data-slot='+slot+']');
+      for(const pos of await looks.evaluateAll(arts=>arts.map(el=>el.style.backgroundPosition)))cells.add(pos);
+    }
+    assert.equal(cells.size,55,'each Knight look has its own preview');
+    await page.click('#styleSlots [data-slot=weapon]');
+    await click('styleSet');
     assert.ok(await page.isDisabled('#styleSave'));
     assert.equal((await model()).shield,'eclipse');
     await page.keyboard.press('Escape');

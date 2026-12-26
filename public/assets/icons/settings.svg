@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>设置 · Settings</title>
+  <defs>
+    <path id="wheel" d="M26 4h12l2 8 5 2 7-4 8 9-5 6 1 4 6 2-1 11-8 1-3 5 2 6-10 6-5-6H27l-5 6-10-6 2-6-3-5-8-1-1-11 6-2 1-4-5-6 8-9 7 4 5-2Z"/>
+  </defs>
+  <use href="#wheel" fill="#536580" y="3"/>
+  <use href="#wheel" fill="#92a5bc"/>
+  <path fill="#cad2dc" d="M2 31h13l8-13 3-14h12l2 8 5 2 7-4 8 9-18 8-27 13-12 2Z"/>
+  <path fill="#eef0ea" d="M4 19 12 10 19 14 9 25ZM26 4l6 14 6-14Z"/>
+  <path fill="#31455f" d="m32 12 15 6 5 14-5 14-15 6-15-6-5-14 5-14Z"/>
+  <path fill="#cb8d45" d="m32 15 12 5 5 12-5 12-12 5-12-5-5-12 5-12Z"/>
+  <path fill="#f9cd73" d="m15 32 5-12 12-5 12 5 5 12-17 4-12 8Z"/>
+  <path fill="#fff0ba" d="m15 32 5-12 12-5-4 12Z"/>
+  <path fill="#152940" d="m32 23 8 4v10l-8 4-8-4V27Z"/>
+</svg>

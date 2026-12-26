@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>职业天赋 · Talents</title>
+  <path fill="none" stroke="#bd8744" stroke-width="5" d="M12 25v6l20 15 20-15v-6M32 13v34"/>
+  <path fill="none" stroke="#f4cc79" stroke-width="3" d="M12 22v7l20 15 20-15v-7M32 13v32"/>
+  <g id="node">
+    <path fill="#ac6a39" d="M12 11 22 21 12 32 2 21Z"/>
+    <path fill="#ffd786" d="M12 10 22 20 12 29 2 20Z"/>
+    <path fill="#fff0bd" d="M12 10v9L2 20Z"/>
+    <path fill="#cb8844" d="M12 29v-9h10Z"/>
+    <path fill="#906032" d="M12 15 17 20 12 25 7 20Z"/>
+  </g>
+  <use href="#node" x="40"/>
+  <use href="#node" x="20" y="-8"/>
+  <path fill="#b47641" d="m32 30 15 16-15 17-15-17Z"/>
+  <path fill="#ffd683" d="m32 28 15 16-15 16-15-16Z"/>
+  <path fill="#fff3c2" d="M17 44 32 28v16Z"/>
+  <path fill="#5ddbc6" d="M32 33 43 44 32 55 21 44Z"/>
+  <path fill="#bbf4dc" d="M21 44 32 33v11Z"/>
+  <path fill="#198c8f" d="M21 44h22L32 55Z"/>
+  <path fill="#3cb4ac" d="M32 44h11L32 55Z"/>
+</svg>

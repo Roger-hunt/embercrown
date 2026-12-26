@@ -41,6 +41,7 @@ function geo(kind, ...a) {
       case 'plane': g = new T.PlaneGeometry(a[0], a[1]); break;
       case 'prism': { const s = seg(a[3] || 8, 16); g = new T.CylinderGeometry(a[0], a[1], a[2], s, 1, false, Math.PI / s); g.scale(1, 1, a[4]); break; }
       case 'dome': g = new T.SphereGeometry(a[0], seg(a[1] || 8, 16), seg(a[2] || 4, 8), 0, TAU, 0, Math.PI / 2); break;
+      default: throw new Error('Unknown geometry kind: ' + kind);
     }
     if (sm) {
       if (!g.attributes.normal) g.computeVertexNormals();
@@ -70,7 +71,7 @@ function bake(group, opt) {
       if (c.isMesh && c.material && c.material.isMeshToonMaterial) {
         c.updateMatrix();
         items.push([c, pm ? pm.clone().multiply(c.matrix) : c.matrix]);
-      } else if (o.recursive && c.isGroup) {
+      } else if (c.isGroup && (o.recursive || o.fixed?.has(c))) {
         c.updateMatrix();
         collect(c, pm ? pm.clone().multiply(c.matrix) : c.matrix);
       }

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 652 142" width="652" height="142">
+  <title>烬冠竞技场 · Embercrown Arena</title>
+  <style>#en{display:none}#en:target{display:inline}#en:target~#zh{display:none}</style>
+  <defs>
+    <g id="crown">
+      <path fill="#d75935" d="M15 31 24 13l3 7L36 4l9 16 4-4v16L32 44Z"/>
+      <path fill="#ff9547" d="m20 32 8-9 8-19-1 18 9 8-12 12Z"/>
+      <path fill="#ffce65" d="m24 30 9-17-1 11 5 8-5 8Z"/>
+      <path fill="#db9038" d="m5 20 17 13 10-15 10 15 17-13-8 29-19 7-19-7Z"/>
+      <path fill="#ffe18c" d="m5 20 17 13-6 10Zm27-2 10 15-10 7-10-7Zm27 2L48 43l-6-10Z"/>
+      <path fill="#ffc357" d="m5 20 11 23 16-3 16 3 11-23-8 29-19 7-19-7Z"/>
+      <path fill="#fff2b7" d="m5 20 17 13-2 3Zm27-2v9l-10 6Zm27 2L43 36l-1-3Z"/>
+      <path fill="#a75a28" d="m13 49 19-5 19 5-19 7Z"/>
+      <path fill="#f3a239" d="m32 44 19 5-19 7Z"/>
+      <path fill="#172539" d="m32 28 9 11-9 12-9-12Z"/>
+      <path fill="#ffe6a0" d="m32 32 6 7-6 8-6-8Z"/>
+      <path fill="#ef733e" d="m32 33 5 6-5 6-4-6Z"/>
+      <path fill="#ffce75" d="m32 33 5 6h-9Z"/>
+    </g>
+    <!-- Custom monoline lettering, shared by the two lockups. -->
+    <path id="E" d="M14 0H0V20H14M0 10H11"/>
+    <path id="M" d="M0 20V0L9 12 18 0V20"/>
+    <path id="B" d="M0 10H11L14 7V3L11 0H0V20H12L15 17V13L11 10"/>
+    <path id="R" d="M0 20V0H12L15 3V8L12 11H0M7 11L15 20"/>
+    <path id="C" d="M15 3L12 0H4L0 4V16L4 20H12L15 17"/>
+    <path id="O" d="M4 0H12L16 4V16L12 20H4L0 16V4Z"/>
+    <path id="W" d="M0 0 4 20 11 8 18 20 22 0"/>
+    <path id="N" d="M0 20V0L16 20V0"/>
+    <path id="A" d="M0 20 8 0H10L18 20M4 13H14"/>
+    <g id="word">
+      <use xlink:href="#E"/><use xlink:href="#M" x="26"/><use xlink:href="#B" x="56"/>
+      <use xlink:href="#E" x="83"/><use xlink:href="#R" x="109"/><use xlink:href="#C" x="136"/>
+      <use xlink:href="#R" x="163"/><use xlink:href="#O" x="190"/><use xlink:href="#W" x="218"/><use xlink:href="#N" x="252"/>
+    </g>
+    <g id="arena"><use xlink:href="#A"/><use xlink:href="#R" x="31"/><use xlink:href="#E" x="60"/><use xlink:href="#N" x="89"/><use xlink:href="#A" x="119"/></g>
+    <g id="han">
+      <!-- 烬 -->
+      <path d="M7 26 10 44M21 6V49L17 69 6 87M34 22 23 37M21 58 34 77M35 62 47 40V10H85V33H47M68 34 78 51 92 61M56 56 70 66M46 75 80 89"/>
+      <!-- 冠 -->
+      <path transform="translate(104)" d="M7 24V9H89V23M16 30H43M8 48H48M20 49V68L8 87M37 48V81L43 87H85L91 76M55 32H91M78 20V68L73 72H65M55 46 61 56"/>
+      <!-- 竞 -->
+      <path transform="translate(208)" d="M46 3 50 12M12 15H84M27 17 32 33M69 17 62 33M5 34H91M20 48H76V66H20ZM37 67 32 80 10 90M57 67V83L62 88H84L91 78"/>
+      <!-- 技 -->
+      <path transform="translate(312)" d="M5 26H34M22 5V84L17 89H9M5 61 34 47M43 21H90M66 5V41M43 42H84L75 60 57 77 38 89M48 51 63 70 89 88"/>
+      <!-- 场 -->
+      <path transform="translate(416)" d="M5 31H34M20 5V73M5 80 34 67M43 11H82L43 40H90L87 80 81 89H70M56 43 48 59 34 72M73 43 64 67 46 88"/>
+    </g>
+    <clipPath id="planes"><path d="M-5-4H525V24L399 60 330 27 192 55 123 29 0 68Z"/></clipPath>
+    <g id="line"><path fill="#142135" d="M0 0 73-3 82-9 91 0 82 9 73 3Z"/><path fill="#e2aa59" d="M0 0 77-2 82-6 88 0 82 6 77 2Z"/></g>
+  </defs>
+  <g transform="translate(-3,4) scale(2.14)" stroke-linejoin="round">
+    <use xlink:href="#crown" stroke="#111f30" stroke-width="4.3" y="1.7"/><use xlink:href="#crown"/>
+  </g>
+  <g fill="none" stroke-linejoin="bevel" stroke-linecap="square">
+    <g id="en">
+      <g transform="translate(148,29) scale(1.82,2.95)">
+        <use xlink:href="#word" stroke="#0b182a" stroke-width="7" y="1"/>
+        <use xlink:href="#word" stroke="#c8833e" stroke-width="4" y=".9"/>
+        <use xlink:href="#word" stroke="#ffdf91" stroke-width="4"/>
+      </g>
+      <use xlink:href="#line" transform="translate(184,122)"/><use xlink:href="#line" transform="translate(600,122) scale(-1,1)"/>
+      <g transform="translate(306,111) scale(1.25,1.03)">
+        <use xlink:href="#arena" stroke="#111f30" stroke-width="7"/>
+        <use xlink:href="#arena" stroke="#ffdf91" stroke-width="3.6"/>
+      </g>
+    </g>
+    <g id="zh">
+      <use xlink:href="#line" transform="translate(146,16)"/><use xlink:href="#line" transform="translate(637,16) scale(-1,1)"/>
+      <g transform="translate(257,6)">
+        <use xlink:href="#word" stroke="#101e2f" stroke-width="7"/>
+        <use xlink:href="#word" stroke="#ffe4a4" stroke-width="3.8"/>
+      </g>
+      <g transform="translate(147,39) skewX(-3) scale(.975,.96)">
+        <use xlink:href="#han" y="4" stroke="#101e30" stroke-width="18.5"/>
+        <use xlink:href="#han" stroke="#101e30" stroke-width="18"/>
+        <use xlink:href="#han" y="3" stroke="#af6938" stroke-width="11"/>
+        <use xlink:href="#han" stroke="#f9c46a" stroke-width="10.6"/>
+        <use xlink:href="#han" stroke="#ffe19a" stroke-width="10.6" clip-path="url(#planes)"/>
+      </g>
+    </g>
+  </g>
+</svg>

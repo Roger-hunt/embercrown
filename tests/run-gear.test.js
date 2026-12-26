@@ -10,7 +10,7 @@ main(async () => {
     const {page, ctx, errors} = await openGame(browser, server.url, {
       context: {locale:'zh-CN'},
       documentTransform: html => html.replace('window.__arenaCtl = ctl;',
-        'window.lootTest={dropGear,collectLoot,BOONS,chooseBoon,updateWave,get preview(){return preview.rig.outfit;}};window.__arenaCtl = ctl;')
+        'window.lootTest={gearIcon,dropGear,collectLoot,BOONS,chooseBoon,updateWave,get preview(){return preview.rig.outfit;}};window.__arenaCtl = ctl;')
     });
     page.setDefaultTimeout(12000);
     await page.click('#hero-knight');
@@ -19,10 +19,31 @@ main(async () => {
       const {gear, hp, maxHp, dmgMul, rig, beforeGear} = __arena.player;
       return {gear, hp: Math.round(hp), maxHp, dmgMul, outfit: rig.outfit, beforeGear};
     });
+    // Keep the first wave in its intro while the sprite sheets load.
+    await page.evaluate(()=>{__arena.game.phaseT=500;});
+    // Each set piece has a distinct cell, including the three class-specific Dawn Capes.
+    const sprites=await page.evaluate(async()=>{
+      const icons=[];
+      for(const [cls,armorType] of Object.entries(RunGear.proficiency)){
+        for(const style of ['base','frost','dawn','jade']){
+          for(const slot of RunGear.slots(cls))icons.push([cls,{slot,armorType,style,rank:7}]);
+        }
+        for(const [slot,style,source] of [['weapon','frost','tower'],['headwear','dawn','west'],['armor','jade','court']]){
+          icons.push([cls,{slot,armorType,style,rank:7,source:'ruins:'+source}]);
+        }
+        icons.push([cls,GearStash.dawnReward(cls,1)]);
+      }
+      return Promise.all(icons.map(async ([cls,item])=>{
+        const img=lootTest.gearIcon(cls,item.slot,item).querySelector('img');
+        await img.decode();
+        return [img.getAttribute('src'),img.style.left,img.style.top].join(' ');
+      }));
+    });
+    assert.equal(new Set(sprites).size,64);
+    assert(sprites.every(sprite=>sprite.startsWith('assets/icons/set-')));
     const initial = await read();
     const first = await page.evaluate(() => {
       const a=__arena, g=a.game;
-      g.phaseT=500;
       a.hurtEnemy(a.spawnEnemy('goblin',10,0),1e7);
       const [drop]=g.loot;
       return [g.loot.length, !!drop.g.parent, a.player.gear.bag.length, drop.item.slot, drop.item.style];
@@ -37,7 +58,18 @@ main(async () => {
     await page.keyboard.press('b');
     assert(await page.isVisible('#charPanel')&&await page.isVisible('#bagPanel'),'the compact character sheet and backpack stay open together');
     assert(await page.locator('#bagPanel').evaluate(el=>el.classList.contains('paired')));
-    assert.equal(await page.locator('#cpEquipment .cp-gear-row').count(),5);
+    assert.equal(await page.locator('#cpEquipment .cp-gear-row>.gear-icon+div').count(),5);
+    const weaponIcon=page.locator('#bagList [data-slot=weapon] .gear-icon');
+    assert.equal(await weaponIcon.getAttribute('aria-label'),'武器');
+    assert(await weaponIcon.evaluate(async badge=>{
+      await badge.querySelector('img').decode();
+      const info=badge.nextElementSibling;
+      info.append(document.createElement('br'),document.createElement('br'),document.createElement('br'));
+      return badge.clientWidth>=28 && badge.getBoundingClientRect().top===info.getBoundingClientRect().top;
+    }),'a long description should leave the gear image aligned with the name');
+    await page.click('#bagForge');
+    assert.equal(await page.locator('#forgeList .gear-icon img').count(),5);
+    await page.click('#bagForge');
     await page.click('#bagChar');
     assert(await page.isHidden('#charPanel')&&await page.isVisible('#bagList'),'the character sheet can be collapsed inside the backpack');
     await page.keyboard.press('c');
@@ -141,6 +173,18 @@ main(async () => {
     assert(await page.isVisible('#settings') && await page.isHidden('#pause'));
     await page.keyboard.press('b');await page.keyboard.press('c');
     assert(await page.isHidden('#bagPanel') && await page.isHidden('#charPanel'));
+    const attack=page.locator('#skills [data-k=atk]');
+    assert(await attack.locator('.sname .auto-tag').isVisible());
+    await page.click('#btnHideAttack');
+    assert(await attack.isHidden());
+    await page.click('#btnAutoAtk');
+    assert(await attack.isVisible() && await attack.locator('.auto-tag').isHidden());
+    await page.click('#btnAutoAtk');
+    assert(await attack.isHidden());
+    await page.click('#btnHideAttack');
+    assert(await attack.isVisible() && await attack.locator('.auto-tag').isHidden());
+    await page.click('#btnHideAttack');
+    assert(await attack.locator('.auto-tag').isVisible());
     await page.click('#btnKeybinds');
     assert(await page.isVisible('#keybinds') && await page.isHidden('#settings'));
     await page.keyboard.press('Escape');
@@ -310,6 +354,8 @@ main(async () => {
     await mobile.tap('#btnBag');
     assert.equal(await mobile.locator('#cpEquipment .cp-gear-row').count(),4);
     assert.match(await mobile.textContent('#bagList'),/Staff/);
+    assert.equal(await mobile.locator('#bagList .gear-icon').getAttribute('aria-label'),'Weapon');
+    assert.equal(await mobile.locator('#bagList .gear-icon img').evaluate(img=>img.style.left),'-200%');
     await mobile.tap('#bagList button');await mobile.tap('#bagClose');
     await mobile.evaluate(()=>{
       const g=__arena.player.gear;

@@ -32,7 +32,7 @@ function options(args){
 }
 function sourceHash(){
   const hash=createHash('sha256');
-  for(const file of ['public/index.html','public/models/arena-boss.js','public/models/run-gear.js','public/models/gear-stash.js',
+  for(const file of ['public/index.html','public/models/arena-boss.js','public/models/talents.js','public/models/run-gear.js','public/models/gear-stash.js',
     'public/pve/ruins.js','tests/tools/autoplay-policy.js','tests/tools/campaign-probe.js','tests/tools/campaign-batch.js']){
     hash.update(fs.readFileSync(path.join(root,file)));
   }

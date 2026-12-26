@@ -1,4 +1,4 @@
-// Campaign only. Casts use combat time and lock their geometry before the warning appears.
+// Arena and Moonfall. Casts use combat time and lock their geometry before the warning appears.
 window.ArenaBoss = (() => {
   const spells = {
     ogre: [
@@ -106,5 +106,34 @@ window.ArenaBoss = (() => {
     }
     return {root,animate};
   }
-  return {ready,lock,danger,blink,warning};
+  // Read remaining combat time directly, never schedule a separate wall-clock timer.
+  const names={
+    song:['月之挽歌','Elegy'],flower:['葬花','Bloom'],drain:['魂钉吸魂','Soul drain'],
+    spikes:['骨刺','Bone spikes'],slash:['顺劈','Cleave'],wave:['冲击波','Shockwave'],
+    cwind:['冲锋 · 侧移','Charge · Sidestep'],cleave:['顺劈 · 绕后','Cleave · Get behind'],
+    smash:['重砸','Smash'],rock:['落石','Rockfall'],flurry:['三连斩','Triple slash'],
+    ring:['环形暗弹','Orb ring'],blast:['咒爆','Hex'],summon:['召唤','Summon'],blink:['移形','Blink']
+  };
+  function timeline(b,r){
+    if(r){
+      const casts=[['song',r.song],['flower',r.flower],['drain',r.drain],[b.warn?.kind,b.warn]];
+      let next=null;
+      for(const [key,cast] of casts)if(cast&&names[key]&&(!next||cast.left<next[1]))next=[names[key],cast.left,cast.dur];
+      return next;
+    }
+    if(b.runner){
+      const m=b.runner;
+      return [['拦截使者','Intercept'],Math.hypot(m.x-b.x,m.z-b.z)/m.speed,4];
+    }
+    if(b.reviveT>0)return [['复生','Revival'],b.reviveT,10];
+    if(b.duel)return [b.duel.executed?['卫冕冠军参战','Champion joins']:['冠军处决','Execution'],b.duel.executed?b.duel.left:b.duel.left-1.2,b.duel.executed?1.2:3];
+    if(b.invT>0)return [['第二阶段 · 免疫','Phase II · Immune'],b.invT,1.2];
+    if(b.special)return [b.special.name,b.special.left,b.special.duration];
+    const key=b.state==='cast'?b.spell:b.state==='smash'&&b.noSlam?'rock':b.state;
+    if(names[key]&&b.t>0)return [names[key],b.t,b.t0||.8];
+    if(!b.stage2&&!b.champion&&b.hp<=.55*b.maxHp)return [['即将进入第二阶段','Phase II soon'],0,0];
+    if(b.enrageLeft>0&&b.enrageLeft<=10)return [['即将狂暴','Enrage'],b.enrageLeft,10];
+    return null;
+  }
+  return {timeline,ready,lock,danger,blink,warning};
 })();

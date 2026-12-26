@@ -15,7 +15,7 @@
 :is(#menu,#lobby) .eyebrow,:is(#menu,#lobby) .menu-bottom header,#ruinsPanel.roster .ruins-eyebrow{color:var(--brass);font:700 clamp(11px,1.4cqh,14px)/1.2 var(--f-body);text-shadow:0 2px 4px #081323;letter-spacing:.15em}
 :is(#menu,#lobby) .menu-bottom header{display:flex;align-items:center;gap:10px}
 :is(#menu,#lobby) .menu-bottom header:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,#ffd593aa,#ffd59321)}
-#menu #menuTitle,#lobbyTitle,#ruinsPanel.roster h2{font:400 clamp(30px,min(5.2cqw,8cqh),60px)/1.15 var(--f-display);color:var(--brass);letter-spacing:.04em;-webkit-text-stroke:.09em #201731;paint-order:stroke fill;text-shadow:0 3px #201731}
+#lobbyTitle,#ruinsPanel.roster h2{font:400 clamp(30px,min(5.2cqw,8cqh),60px)/1.15 var(--f-display);color:var(--brass);letter-spacing:.04em;-webkit-text-stroke:.09em #201731;paint-order:stroke fill;text-shadow:0 3px #201731}
 #menu .menu-kit-wrap{max-width:41%}
 #menu .kit-head b{color:var(--brass)}
 #menu .kit-btn{background:var(--layer);border:1px solid #c3cde468;box-shadow:0 2px 0 #09182c;border-radius:8px}
@@ -263,11 +263,9 @@
   content:'';height:1px;width:clamp(30px,6cqw,94px);background:linear-gradient(90deg,transparent,#ffda89);
 }
 .entry .eyebrow:after{transform:scaleX(-1)}
-.login-title{
-  margin:.13em 0 0;letter-spacing:.055em;color:var(--brass);font:400 clamp(32px,min(10cqh,10cqw),78px)/1.15 var(--f-display);
-  -webkit-text-stroke:.095em #17192e;paint-order:stroke fill;text-shadow:0 .055em #131227,0 8px 22px #020e20ad;
-}
-:lang(en).login-title{font-size:clamp(25px,min(9cqh,7.8cqw),74px)}
+#menu #menuTitle{margin:0;width:min(46cqw,54cqh,400px)}
+.entry .login-title{margin:1cqh auto 0;width:min(84cqw,80cqh,560px)}
+.entry .login-title img,#menuTitle img{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 5px #030e2070)}
 .gate-card,.login-mid{display:grid;gap:12px;width:min(304px,90%);margin:auto auto 7cqh;text-align:center}
 .gate-card{
   width:min(338px,94%);background:var(--panel);border:var(--panel-border);box-shadow:var(--shadow);border-radius:12px;
@@ -336,13 +334,21 @@
 
 /* In-game menus. Keep the compact HUD layout and existing input targets. */
 #ui :is(#pause,#over) .card{width:min(440px,100%);gap:17px;padding:26px}
-#ui #pause .mini-btn{color:var(--ivory);font-size:15px;min-width:0;background:#0e2036}
+#ui #pause .mini-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  color:var(--ivory);font:600 14px/1.3 var(--f-body);min-width:0;padding:10px 4px;background:#112438
+}
+#ui #pause .mini-btn .art{width:44px;height:44px}
+#ui #pause .mini-btn:is(:hover,:focus-visible,.gp-focus){color:var(--brass);border-color:var(--brass)}
+@media(max-height:480px){
+  #ui #pause .mini-btn{flex-direction:row;font-size:13px;padding:5px}
+  #ui #pause .mini-btn .art{width:29px;height:29px}
+}
 #ui #pause .row+.row{border-top:1px solid var(--edge);padding-top:16px}
 #ui #settings .card{width:min(515px,100%)}
 #ui .settings-tools .ptool{background:#0e2036;font-weight:600;gap:10px}
 #ui .settings-tools .ptool.off{color:#a8bbcf}
 #ui .settings-tools .ptool.off svg{color:#839cb5}
-#ui .settings-tools .ptool:last-child:nth-child(odd){grid-column:1/-1;justify-content:center}
 #ui .keybinds-card{width:min(560px,100%);overflow:hidden}
 #kbGrid{overflow:auto;min-height:0;overscroll-behavior:contain;padding:3px;scroll-padding:4px}
 #kbGrid .bind-btn:not(.listening){background:#0b1b31a1}
@@ -432,7 +438,6 @@
   #ui .card,#ui .card.lobby,#ui :is(#settings,#upgrade) .card{gap:6px;padding:8px 12px}
   #ui #settings .settings-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
   #ui .settings-tools .ptool{font-size:12px;gap:6px;padding:4px 7px}
-  #ui .settings-tools .ptool:last-child:nth-child(odd){grid-column:auto;justify-content:start}
   #ui .card .modal-step,#ui #kbFoot{display:none}
   .mode-btn,.diff-btn{gap:2px;padding:6px 9px}
   .mode-btn small,.diff-btn em{font-size:11px}
@@ -485,14 +490,6 @@
 #ui .pad-action{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap;gap:4px}
 #ui .pad-action svg+svg{margin-left:-3px}
 body.pad #ui #bagPadGuide{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 12px;align-items:center;--glyph-size:20px;font:500 12px/1.3 var(--f-body);color:#d5e4f1}
-body.pad #skills{padding-top:15px;background:linear-gradient(#182f48f5,#091a30f5);border-color:#0b182a;
-  box-shadow:0 0 0 1px #b59863,inset 0 1px #8fb2d136,0 3px 6px #030c19a6}
-body.pad #skills .slot{overflow:visible}
-body.pad #skills .slot .cd{border-radius:6px}
-body.pad #skills .slot .sname{border-radius:0 0 6px 6px}
-body.pad #skills .slot .key:has(svg){display:flex;justify-content:center;inset:-17px 0 auto;line-height:0;--glyph-size:24px;pointer-events:none;z-index:7}
-body.pad #skills .slot .ico{margin-top:-5px}
-body.pad #skills .slot .auto-tag{right:-2px;top:5px;line-height:1.25;padding:0 2px;font-size:8px}
 body.pad #skills .slot::after{display:none}
 body.pad #skills .slot.oom{filter:none}
 body.pad #skills .slot.oom::before{content:"";position:absolute;inset:0;border-radius:6px;background:#09132270;z-index:1}
@@ -544,4 +541,206 @@ body.pad #ui>#charPanel .hint{display:block}
   .quest-objectives,.quest-loot{margin-top:6px;padding-top:5px;gap:4px 9px}
   .quest-objectives strong{margin:0}
   #ui #ruinsPanel.quest footer{padding:8px 7px 4px}
+}
+
+/* Full-bleed sprite cells. Preserve separate cooldown masks and input hints. */
+.ic.art-items{background-image:url(assets/icons/items.webp?v=poly1)}
+.ic.art{display:block;flex:none;aspect-ratio:1;background-size:400% 400%;border-radius:5px;pointer-events:none}
+.art-heroes{background-image:url(assets/icons/heroes.webp?v=poly1)}
+.art-skills{background-image:url(assets/icons/skills.webp?v=poly1)}
+.ic.art-talents,.ic.art-enemies{background-size:600% 400%}
+.art-talents{background-image:url(assets/icons/talents.webp?v=poly1)}
+.art-enemies{background-image:url(assets/icons/enemies.webp)}
+.ic.talent-emblem{background:center/94% no-repeat url(assets/icons/talent-paths.svg)}
+.ic.settings-emblem{background:center/90% no-repeat url(assets/icons/settings.svg)}
+#ui .rune:has(.art){clip-path:none;aspect-ratio:1;height:auto;border-radius:17%;box-shadow:0 0 0 1px #dfc08399;overflow:hidden}
+#ui .rune .art,#ui #skills .ico .art,#ui .kit-btn .art{width:100%;height:100%;border-radius:inherit}
+#ui #skills .ico:has(.art){position:absolute;inset:0;filter:none;margin:0;border-radius:inherit;pointer-events:none}
+#ui .kit-btn{padding:0}
+#ui .kit-btn kbd:has(svg),#ui .hud-right kbd:has(svg){padding:0;background:none;border:none;box-shadow:none}
+#ui .kit-btn kbd:has(svg){left:-6px;top:-7px}
+#ui kbd svg.pad-glyph.shoulder{width:25px}
+#ui #skills .key:has(svg){background:none;border:none;box-shadow:none}
+body.pad #ui #bagPadGuide{--glyph-size:22px}
+#menu #talentButton,#talentPanel button{display:flex;align-items:center;gap:8px;border:1px solid var(--edge);border-radius:7px;color:var(--ivory);background:var(--rail);font:600 14px/1.3 var(--f-body);padding:7px 10px;cursor:pointer}
+#menu #talentButton .art{width:25px;height:25px}
+#menu #talentButton b{margin-left:auto;color:var(--brass);font-size:12px}
+#talentPanel{pointer-events:auto;z-index:19;background:#031021b8;container-type:size}
+.tree-book{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:clamp(5px,1.5cqh,14px);padding:clamp(10px,3cqh,24px);max-height:96cqh;width:min(96cqw,840px);color:var(--ivory);background:var(--panel);box-shadow:var(--shadow);border:var(--panel-border);border-radius:14px;text-align:left}
+.tree-book :is(header,footer){display:flex;align-items:center;gap:10px;justify-content:space-between;color:var(--brass)}
+.tree-book h2{font:400 clamp(18px,4.3cqh,32px)/1.2 var(--f-display);margin:0}
+.tree-book small{color:var(--soft);font:500 clamp(11px,2.2cqh,14px)/1.35 var(--f-body)}
+#talentStatus{color:var(--brass)}
+#branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#talentPanel #branches button{text-align:left;position:relative;font:500 13px/1.35 var(--f-body);color:var(--soft);padding:9px}
+#branches button:nth-child(n+3):before{content:"";position:absolute;bottom:100%;height:11px;width:2px;background:var(--branch);left:32px;opacity:.55}
+#branches strong{display:block;color:var(--branch);font-size:16px;margin-bottom:3px}
+#branches .art{width:46px;height:46px;border:1px solid #ffffff45}
+#branches b{margin-left:auto;white-space:nowrap;font-size:12px;color:var(--brass)}
+#branches button:not(.available,[aria-pressed=true]) .art{filter:saturate(.44) brightness(.76)}
+#talentPanel #branches button[aria-pressed=true]{border-color:var(--branch);background:linear-gradient(100deg,#2c475b,#1b3246)}
+#talentPanel #branches button.available{box-shadow:inset 3px 0 var(--branch)}
+#talentPanel #talentClose{margin-left:auto}
+#talentPanel #talentSave{background:var(--action);color:#1e2431}
+#talentPanel button:is(:hover,:focus-visible,.gp-focus),#menu #talentButton:is(:hover,:focus-visible,.gp-focus){outline:2px solid #ffdf93;outline-offset:-3px}
+@container (max-height:480px) or (max-width:650px){
+  #menu #talentButton,#talentPanel button{padding:4px 7px;font-size:12px}
+  #menu #talentButton .art{width:18px;height:18px}
+  #branches{gap:7px}
+  #talentPanel #branches button{font-size:11.5px;gap:5px;padding:6px}
+  #branches .art{width:32px;height:32px}
+  #branches strong{font-size:13px}
+  #branches button:nth-child(n+3):before{left:22px;height:8px}
+}
+@container (max-width:480px){
+  #branches button{flex-wrap:wrap;align-content:start}
+  #branches span{order:3;flex-basis:100%}
+  #branches button:before{display:none}
+}
+#dangerClock{position:relative;overflow:hidden;width:max-content;max-width:100%;margin:4px auto 0;padding:3px 10px 6px;color:#ffe3ad;background:#331822eb;border-radius:5px;font:700 clamp(11px,1.6vw,15px)/1.3 var(--f-body)}
+#dangerClock i{position:absolute;inset:auto 0 0;height:3px;background:#ff805f;transform-origin:left}
+#ui #skills .slot .sname{font-size:clamp(8px,.94vw,10px)}
+#ui .buff-btn .art{width:100%;height:100%}
+
+#talentPanel #talentClose{--glyph-size:18px}
+/* Reserve the cast row without moving speech bubbles during the wind-up. */
+#hud:has(#ruinsParty:not([hidden])) #dangerClock[hidden]{display:block!important;visibility:hidden;height:25px}
+.say-bub.ruins-speech.pop{animation-name:speech-appear}
+@keyframes speech-appear{from{opacity:0}to{opacity:1}}
+
+/* Battle HUD reuses the class hall's slate, brass and portrait frames. */
+#hud{container:hud / inline-size;--tool:42px;--tool-gap:7px;--hud-shadow:0 2px 5px #07101e50}
+#ui #hud .plate,#ui #hud .hud-right .ibtn{
+  background:var(--rail);color:var(--ivory);border:var(--panel-border);border-radius:8px;box-shadow:var(--hud-shadow);backdrop-filter:none
+}
+#hud .hero-name{font:700 14px/1.15 var(--f-body);color:var(--ivory);text-shadow:none}
+#hud .hero-info{gap:4px}
+#hud .hero-plate .bar{border:0;background:#071729;border-radius:3px}
+#hud .hero-plate .bar i{border-radius:3px}
+#hud .hero-plate .bar span{font-family:var(--f-body);font-weight:700;font-variant-numeric:tabular-nums}
+#hud #hpBar:not(.low) i{background:#3eb98b}
+#hud #resBar:not(.energy,.rage) i{background:#548ed1}
+#hud #resBar.rage i{background:#d9594f}
+#hud #resBar.energy i{background:#dfab45}
+#hud .hero-plate .rune:has(.art){border-radius:7px}
+#ui #hud .wave-plate{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;padding:7px 14px;min-height:var(--tool)}
+#hud .wave-n,#hud .wave-left{display:flex;align-items:baseline;gap:5px;color:var(--soft);font:600 13px/1 var(--f-body);text-shadow:none}
+#hud .wave-n b,#hud .wave-left b{font:800 21px/1 var(--f-body);font-variant-numeric:tabular-nums;color:var(--brass)}
+#hud .wave-left{align-items:center;padding-left:11px;border-left:1px solid var(--edge)}
+#hud .wave-left b{font-size:16px;color:var(--ivory)}
+#hud .wave-left .hud-ico{filter:none;color:var(--soft);width:16px;height:16px}
+#waveStatus.timing .foes,#waveStatus:not(.timing) .timer{display:none}
+#waveTrack{position:absolute;height:3px;inset:auto 9px 2px;background:linear-gradient(90deg,var(--brass) var(--progress),#465c71 0);mask:repeating-linear-gradient(90deg,#000 0 calc(100% / 15 - 1.5px),transparent 0 calc(100% / 15))}
+#hud .hud-right{gap:var(--tool-gap);min-width:0}
+#ui #hud .hud-right .ibtn{position:relative;flex:none;height:var(--tool);padding:0;color:var(--brass);background:#102338}
+#ui #hud .hud-right .ibtn:not(#board){width:var(--tool)}
+#ui #hud #board{padding:0 9px}
+#ui #hud .hud-right .ibtn:is(:hover,:focus-visible,[aria-expanded=true]){border-color:var(--brass);background:#30445b}
+#ui #hud .hud-right .art{width:100%;height:100%;border-radius:7px}
+#ui #hud #btnPause>svg{width:68%;height:68%}
+#ui .hud-right kbd{bottom:-5px;left:-2px;font:700 10px/14px var(--f-body);min-width:15px;text-align:center;border-radius:4px;background:#14263a;color:var(--ivory);border-color:#7790a5}
+#ui .hud-right kbd:has(svg){bottom:-6px;left:-3px;line-height:0}
+#hud :is(#bagCount,#talentCount){position:absolute;right:-4px;top:-4px;min-width:17px;padding:0 4px;border:1px solid #102338;border-radius:9px;color:#0a2031;background:var(--mint);font:800 11px/15px var(--f-body)}
+#hud #talentCount{background:var(--brass)}
+#hud #buffBar{top:calc(var(--tool) + 11px)}
+#hud .buff-btn{border:1px solid #d8bc80;border-radius:6px;box-shadow:var(--hud-shadow)}
+#hud #buffPop,#hud #lootToast,#hud #ruinsGoal:not(.hazard){background:var(--panel);border:var(--panel-border);box-shadow:var(--hud-shadow);border-radius:7px}
+#hud #buffPop{top:calc(var(--tool) + 43px)}
+#hud #ruinsGoal:not(.hazard){color:var(--brass)}
+#hud #tRune:has(.art){display:grid}
+#hud .boss-head{
+  display:flex;align-items:center;gap:8px;padding:4px 8px 4px 4px;
+  background:var(--rail);border:var(--panel-border);border-radius:8px;box-shadow:var(--hud-shadow)
+}
+#hud #bossPortrait .art{width:40px;height:40px;border-radius:6px;box-shadow:0 0 0 1px #e6bc75ae}
+#hud .boss-info{flex:1;min-width:0}
+#hud #bossName{font:700 15px/1.15 var(--f-body);color:var(--ivory);text-shadow:none}
+#hud #bossBar .bar i{background:#df5b50}
+#hud #bossBar .bar{border:1px solid #12253b;border-radius:5px}
+#hud #btnSkipWait,#hud .amod-btn{border:var(--panel-border);border-radius:7px;background:var(--panel);box-shadow:var(--hud-shadow);color:var(--ivory);font:600 13px var(--f-body)}
+#hud #btnSkipWait{background:var(--action);color:#13263c;border-color:#ffeba8}
+#hud #castBar:not(.volley){background:#0b192a;border:2px solid #102338;box-shadow:0 0 0 1px #c9b183,0 2px 6px #07101e55;border-radius:6px}
+/* Keep bindings in the caption so cooldowns never obscure them. */
+body:is(:not(.touch),.pad) #ui #skills{
+  --size:clamp(54px,8.5vh,64px);--caption:clamp(17px,2.65vh,20px);
+  --slot-width:clamp(64px,9.8vh,74px);max-width:100%;
+  gap:4px;padding:4px;background:var(--panel);border:var(--panel-border);border-radius:10px;box-shadow:var(--hud-shadow)
+}
+body.pad #ui #skills{--slot-width:clamp(72px,10.4vh,80px);--caption:20px;--size:clamp(58px,8.6vh,66px)}
+body:is(:not(.touch),.pad):lang(en) #ui #skills{--slot-width:clamp(81px,11vh,90px);--caption:22px;--size:clamp(60px,9vh,67px)}
+body:is(:not(.touch),.pad) #ui #skills .slot:not(.touch-only){
+  display:flex;justify-content:center;align-items:flex-end;gap:3px;overflow:hidden;
+  min-width:0;width:var(--slot-width);height:var(--size);border:1px solid #58738b;border-radius:7px;
+  background:linear-gradient(#112438 calc(100% - var(--caption)),#1c344b 0);box-shadow:none;filter:none
+}
+body:is(:not(.touch),.pad) #ui #skills .slot :is(.sname,.key){
+  position:relative;inset:auto;transform:none;z-index:4;padding:0;min-width:0;height:var(--caption);
+  background:none;border:0;box-shadow:none;color:var(--ivory);text-shadow:none;-webkit-text-stroke:0;
+  font:600 clamp(10px,1.5vh,11px)/var(--caption) var(--f-body);text-overflow:ellipsis;white-space:nowrap
+}
+body:is(:not(.touch),.pad):lang(en) #ui #skills .slot .sname{
+  display:flex;align-items:center;white-space:normal;line-height:1.04;font-size:10px
+}
+body:is(:not(.touch),.pad) #ui #skills .slot .key{
+  flex:none;display:flex;align-items:center;justify-content:center;--glyph-size:clamp(16px,2.3vh,18px);
+  color:var(--brass);font-weight:800
+}
+body:not(.touch,.pad) #ui #skills .slot .key{font-size:11px;max-width:39%;overflow:hidden}
+body:not(.touch,.pad) #ui #skills .slot .key::after{content:"";height:9px;width:1px;background:#89a8bd66;margin:0 1px 0 4px}
+#ui #skills .key .pad-glyph{filter:none}
+#ui #skills .key .pad-glyph>g:first-child{stroke:none}
+#ui #skills .key .pad-glyph>path[stroke="#fff"]{display:none}
+#ui #skills .key .shoulder{height:calc(var(--glyph-size) + 2px)}
+body:is(:not(.touch),.pad) #ui #skills .slot .ico:has(.art){inset:0 1px var(--caption);display:flex;justify-content:center}
+body:is(:not(.touch),.pad) #ui #skills .ico .art{width:auto;height:100%;aspect-ratio:1}
+body:is(:not(.touch),.pad) #ui #skills .slot.oom .ico{filter:saturate(.22) brightness(.6)}
+body:is(:not(.touch),.pad) #ui #skills .slot :is(.cd,.sec){bottom:var(--caption);border-radius:0}
+body:is(:not(.touch),.pad) #ui #skills .slot.auto-on{border-color:var(--brass)}
+body:is(:not(.touch),.pad) #ui #skills .slot.armed{border-color:var(--mint)}
+@container hud (width<480px){
+  body:is(:not(.touch),.pad) #ui #skills{padding:3px;gap:3px}
+  body:is(:not(.touch),.pad) #ui #skills .slot:not(.touch-only){gap:1px}
+  body:is(:not(.touch),.pad) #ui #skills .slot .sname{font-size:9px}
+}
+#skills .auto-tag{display:none}
+#skills .auto-on .sname{display:flex;align-items:center;gap:2px}
+#skills .auto-on .auto-tag{display:block;flex:none;width:12px;height:12px;fill:var(--brass)}
+#ui #skills .slot:is(.auto-on,.armed){border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
+#ui #skills .slot.armed{border-color:var(--mint);box-shadow:0 0 0 1px var(--mint)}
+#ui #skills .slot .cd{background:conic-gradient(transparent calc((1 - var(--cd,0))*360deg),#03101dd1 0)}
+body.touch:not(.pad) #ui #skills .slot:not(.armed,.auto-on){border:2px solid #15273d;box-shadow:0 0 0 1px #e4c589,0 2px 6px #07101e66}
+body.touch:not(.pad) #ui #skills .slot .sname{border:1px solid #9c906f;background:#102338;color:var(--ivory);box-shadow:none}
+body.touch:not(.pad) #ui #skills::before{display:none}
+@container hud (width < 920px){
+  #hud .hud-top{--tool:36px;--tool-gap:5px}
+  #hud .hero-name{font-size:12px}
+  #hud #bossBar{top:49px}
+  #hud #bossPortrait .art{width:31px;height:31px}
+  #hud #bossName{font-size:13px}
+  #hud #bossBar .bar{height:10px}
+  #hud .hero-info{gap:2px}
+  #ui #hud .wave-plate{padding:4px 9px;gap:7px}
+  #hud .wave-n,#hud .wave-left{font-size:11px;gap:3px}
+  #hud .wave-n b{font-size:17px}
+  #hud .wave-left{padding-left:7px}
+  #hud .wave-left b{font-size:14px}
+  #hud #buffBar{top:46px}
+  #hud .frames{flex-wrap:wrap;gap:4px}
+  #hud #ruinsGoal:not(.hazard){max-width:calc(100% - 350px)}
+  #hud #boardN{display:none}
+}
+@container hud (width < 620px){
+  #hud .hud-top{--tool:32px;--tool-gap:4px;gap:4px}
+  #hud #waveLabel{display:none}
+  #hud #pingPlate{position:absolute;right:0;top:38px;font-size:11px}
+  #hud #ruinsGoal:not(.hazard){max-width:calc(100% - 300px);padding:4px 6px}
+  #hud .hero-plate{min-width:0}
+}
+@container hud (width < 455px){
+  #hud .hud-top{position:relative}
+  #ui #hud .wave-plate{position:absolute;top:55px;left:50%;transform:translateX(-50%)}
+  #hud .frames{flex-direction:column}
+  #hud .frames .hero-plate{flex-basis:auto;width:100%}
+  #hud #bossBar{top:98px}
+  #hud #ruinsGoal:not(.hazard){top:49px;max-width:54%;left:auto;right:0;transform:none}
 }

@@ -2,11 +2,22 @@
 // Reuse the menu rig for the fitting room. Preview never touches the player's gear.
 window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
   const panel=$('stylePanel'),stage=$('styleStage');
-  const colors={
-    base:['#dd4052','#ffe8aa'],frost:['#506ed4','#a9ffff'],dawn:['#ff8334','#fff1a1'],jade:['#198572','#b4ffd5'],
-    goblin:['#b35427','#cfff62'],deepOne:['#177693','#ffb667'],skeleton:['#81445f','#ffe2bc'],cultist:['#8d48ad','#ff99f0'],
-    lich:['#5052a6','#78ffe2'],blackKnight:['#492540','#ff5863'],eclipse:['#795acd','#95ffed']
-  };
+  // Keep the sprite order in sync with scripts/render-wardrobe.js.
+  const looks=[...Object.keys(RunGear.appearances),'eclipse'];
+  const columns=HeroGear.heroes.flatMap(hero=>RunGear.slots(hero).map(part=>hero+'/'+part));
+  function thumbnail(id){
+    const art=document.createElement('i');
+    art.setAttribute('aria-hidden','true');
+    if(!id||id==='none'){
+      art.textContent=id?'∅':'↺';
+    }else{
+      art.className='look-art';
+      const x=columns.indexOf(cls+'/'+slot),y=looks.indexOf(id);
+      art.style.backgroundSize=columns.length*100+'% '+looks.length*100+'%';
+      art.style.backgroundPosition=x*100/(columns.length-1)+'% '+y*100/(looks.length-1)+'%';
+    }
+    return art;
+  }
   let cls,rig,book,draft,base,slot,angle=0,drag=null;
   const all=()=>RunGear.slots(cls);
   function button(parent,text,fn){
@@ -40,11 +51,7 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
         preview();
       });
       b.dataset.look=id;b.classList.toggle('uncollected',!unlocked);
-      const swatch=document.createElement('i');
-      if(colors[id]){
-        swatch.style.setProperty('--cloth',colors[id][0]);swatch.style.setProperty('--trim',colors[id][1]);
-      }else swatch.textContent=id?'∅':'↺';
-      b.append(swatch,document.createTextNode(name));
+      b.append(thumbnail(id),document.createTextNode(name));
       if(!unlocked){
         const lock=document.createElement('small');lock.setAttribute('aria-hidden','true');b.append(lock);
         b.setAttribute('aria-label',name+t('，未收藏，试穿',' · Locked, preview'));
@@ -86,9 +93,9 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
   function open(id,model,actual,full){
     cls=id;rig=model;base=actual;book=GearStash.wardrobe(cls);draft={...book.worn};
     panel.hidden=false;
-    const count=all().reduce((n,k)=>n+Object.keys(colors).filter(s=>GearStash.canWear(book,k,s)).length,0);
+    const count=all().reduce((n,k)=>n+looks.filter(s=>GearStash.canWear(book,k,s)).length,0);
     $('styleName').textContent=clsText(cls).name;
-    $('styleCount').textContent=t('收藏 ','Collection ')+count+' / '+all().length*Object.keys(colors).length;
+    $('styleCount').textContent=t('收藏 ','Collection ')+count+' / '+all().length*looks.length;
     $('styleTitle').textContent=t('幻化','Wardrobe');
     $('styleLeft').ariaLabel=t('向左转','Turn left');$('styleRight').ariaLabel=t('向右转','Turn right');
     $('styleSpin').textContent=t('拖动旋转','Drag to rotate');

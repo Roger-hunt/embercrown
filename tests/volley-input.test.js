@@ -9,7 +9,7 @@ main(async()=>{
  const srv=await startServer(3990);let b;
  try{
   b=await launch();
-  const {page,errors}=await openGame(b,srv.url,{init:padInit,documentTransform:s=>s.replace('window.__arenaCtl = ctl;','window.__inputTest={touch(){touchMode=true;document.body.classList.add("touch");syncStickVis();},clear(){ctl.aiming=false;player.cast=null;player.cds.u=0;player.res=100;stick.id=null;stick.dx=stick.dz=0;syncStickVis();},hideAttack(){hideTouchAttack=true;syncHideAttackUI();}};window.__arenaCtl = ctl;')});
+  const {page,errors}=await openGame(b,srv.url,{init:padInit,documentTransform:s=>s.replace('window.__arenaCtl = ctl;','window.__inputTest={touch(){touchMode=true;document.body.classList.add("touch");syncStickVis();},clear(){ctl.aiming=false;player.cast=null;player.cds.u=0;player.res=100;stick.id=null;stick.dx=stick.dz=0;syncStickVis();},hideAttack(){if(!autoAtk)toggleAutoAtk();$("btnHideAttack").click();}};window.__arenaCtl = ctl;')});
   await pickClass(page,'ranger');await page.click('#btnStart'); await page.click('#boon-0');
   await page.evaluate(()=>{__arena.player.maxHp=__arena.player.hp=1e8;});
   await page.keyboard.press('Digit4');await frames(page,3);
@@ -22,8 +22,9 @@ main(async()=>{
     const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
     const send=(target,type,px,py,id=77)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:id,clientX:px,clientY:py}));
     send(el,'pointerdown',x,y);const entered=__arenaCtl.aiming;
-    const stickShown=getComputedStyle(joy).pointerEvents==='auto';
-    send(el,'pointermove',x+35,y-18);const aimed={...__arenaCtl.pt},knobMoved=joy.firstElementChild.style.transform.includes('translate');
+    const ring=document.getElementById('volleyStick'),movement=joy.firstElementChild.style.transform;
+    const stickShown=getComputedStyle(joy).pointerEvents==='auto'&&getComputedStyle(ring).display!=='none';
+    send(el,'pointermove',x+35,y-18);const aimed={...__arenaCtl.pt},knobMoved=ring.firstElementChild.style.transform.includes('translate')&&joy.firstElementChild.style.transform===movement;
     send(el,'pointerup',x+35,y-18);const fired=!!__arena.player.cast;
     __inputTest.clear();send(el,'pointerdown',x,y,78);send(el,'pointercancel',x,y,78);
     const canceled=!__arenaCtl.aiming&&!__arena.player.cast;

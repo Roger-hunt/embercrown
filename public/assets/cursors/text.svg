@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <title>Embercrown Text</title>
+  <path fill="#182032" stroke="#182032" stroke-width="2.2" stroke-linejoin="round" d="M11 4h10l-3 3.2v6.6l2.4 2.2-2.4 2.2v6.6l3 3.2H11l3-3.2v-6.6L11.6 16l2.4-2.2V7.2Z"/>
+  <path fill="#ffdf88" d="M11 4h10l-3 3.2v17.6l3 3.2H11l3-3.2V7.2Z"/>
+  <path fill="#fff3c2" d="M11 4h5v24h-5l3-3.2V7.2Z"/>
+  <path fill="#b76a2d" d="M16 4h5l-3 3.2v17.6l3 3.2h-5Z"/>
+  <path fill="#192539" d="m16 13.1 2.9 2.9-2.9 2.9-2.9-2.9Z"/>
+  <path fill="#5ddbc6" d="m16 14 2 2-2 2-2-2Z"/>
+  <path fill="#bbf4dc" d="m16 14-2 2h2Z"/>
+</svg>

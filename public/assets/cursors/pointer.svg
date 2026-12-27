@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <title>Embercrown Hand Pointer</title>
+  <path fill="#182032" stroke="#182032" stroke-width="2.2" stroke-linejoin="round" d="M8.5 4.4 11 2.2l2.8 2.2v7l2-.9 2 1.2 2-.4 1.9 1.2 1.9.7 1.8 1.6v6.8l-2.6 3.4v4.6H9.2v-4.6l-1-1.3-4.7-4.5 1.4-2.8 3.6.5Z"/>
+  <!-- Index finger -->
+  <path fill="#ffdf88" stroke="#182032" stroke-width="1" stroke-linejoin="round" d="M8.5 4.4 11 2.2l2.8 2.2v9.4H8.5Z"/>
+  <path fill="#fff3c2" d="M9 4.7 11 2.7v10.6H9Z"/>
+  <path fill="#d88b34" d="M11 2.7 13.3 4.7v8.6H11Z"/>
+  <!-- Thumb -->
+  <path fill="#ffdf88" d="M3.5 19.3 4.9 16.5l3.9.6 1.2 4.6-1.8 2.5Z"/>
+  <path fill="#fff3c2" d="M3.5 19.3 4.9 16.5l3.9.6-3 3.7Z"/>
+  <path fill="#b76a2d" d="M5.8 20.8 10 21.7 8.2 24.2Z"/>
+  <!-- Palm -->
+  <path fill="#e8ab4c" d="M8.5 13.4H24.6l.8 2.4v5.8L22.8 25H9.2Z"/>
+  <path fill="#ffdf88" d="M8.5 13.4h7.1L14 25H9.2Z"/>
+  <path fill="#fff3c2" d="M8.5 13.4h4.3L9.8 21.6l-1.3-4.5Z"/>
+  <path fill="#b76a2d" d="M17.2 19.4h8.2v2.2L22.8 25h-6.6Z"/>
+  <!-- Curled fingers -->
+  <path fill="#ffdf88" stroke="#182032" stroke-width="1.1" stroke-linejoin="round" d="M13.8 11.4 15.8 10.5l2 1.2v6h-4Z"/>
+  <path fill="#d88b34" d="M15.8 10.5l1.5.9v5.7h-1.5Z"/>
+  <path fill="#e8ab4c" stroke="#182032" stroke-width="1.1" stroke-linejoin="round" d="M17.8 12.1 19.8 11.3l1.9 1.2v5.4h-3.9Z"/>
+  <path fill="#c4782e" d="M19.8 11.3l1.4.9v5.2h-1.4Z"/>
+  <path fill="#d88b34" stroke="#182032" stroke-width="1.1" stroke-linejoin="round" d="M21.7 13.5 23.6 13.2l1.8 1.6v4.6h-3.7Z"/>
+  <!-- Wrist cuff -->
+  <path fill="#283b54" stroke="#182032" stroke-width="1.2" stroke-linejoin="round" d="M9.2 24.4h13.6v5.2H9.2Z"/>
+  <path fill="#ffbf53" d="M9.2 24.4h13.6v1.6H9.2Z"/>
+  <path fill="#b76a2d" d="M9.2 28.2h13.6v1.4H9.2Z"/>
+  <path fill="#192539" d="m16 24.2 2.8 2.8-2.8 2.8-2.8-2.8Z"/>
+  <path fill="#5ddbc6" d="m16 25.1 1.9 1.9-1.9 1.9-1.9-1.9Z"/>
+  <path fill="#bbf4dc" d="m16 25.1-1.9 1.9H16Z"/>
+</svg>

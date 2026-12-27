@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <title>Embercrown Grabbing</title>
+  <path fill="#182032" stroke="#182032" stroke-width="2.2" stroke-linejoin="round" d="M8.5 11.4 10.6 9.6l3 .6 1.5-.9 2.9.8 1.5-.3 2.7 1.1 1.4.4 2.1 2.2-.8 8.3-2.6 3.5v4.3H9.3v-3.7l-3.6-4.7 1.1-5.6Z"/>
+  <!-- Curled knuckles -->
+  <path fill="#fff3c2" stroke="#182032" stroke-width="1" stroke-linejoin="round" d="M8.5 11.4 10.6 9.6l2.6.6v7.4l-4.2-.8Z"/>
+  <path fill="#ffdf88" stroke="#182032" stroke-width="1" stroke-linejoin="round" d="M13.2 10.2 15.1 9.3l2.7.8v7.6h-4.6Z"/>
+  <path fill="#e8ab4c" stroke="#182032" stroke-width="1" stroke-linejoin="round" d="M17.8 10.1 19.5 9.8l2.5 1.1v6.8h-4.2Z"/>
+  <path fill="#d88b34" stroke="#182032" stroke-width="1" stroke-linejoin="round" d="M22 10.9 23.6 11.3l2.1 2.2-.5 5.4-3.2-.8Z"/>
+  <!-- Palm & thumb clasp -->
+  <path fill="#e8ab4c" d="M6.8 16.4h18.4l-.8 5.4-2.1 3.2H9.3l-3.6-4.1Z"/>
+  <path fill="#ffdf88" d="M6.8 16.4h9.4l-1.4 8.6H9.3l-3.6-4.1Z"/>
+  <path fill="#b76a2d" d="M16.2 18.8h8.7l-.5 3L22.3 25h-7.5Z"/>
+  <path fill="#ffdf88" stroke="#182032" stroke-width="1.1" stroke-linejoin="round" d="M6.2 16.8 13.8 15l2.2 2.2-1.8 2.6-6.2.8Z"/>
+  <path fill="#fff3c2" d="M6.2 16.8 13.8 15l-.6 2.5-5.6 1.2Z"/>
+  <!-- Wrist cuff -->
+  <path fill="#283b54" stroke="#182032" stroke-width="1.2" stroke-linejoin="round" d="M9.3 24.4h13v5.2h-13Z"/>
+  <path fill="#ffbf53" d="M9.3 24.4h13v1.6h-13Z"/>
+  <path fill="#b76a2d" d="M9.3 28.2h13v1.4h-13Z"/>
+  <path fill="#192539" d="m15.8 24.2 2.7 2.8-2.7 2.8-2.7-2.8Z"/>
+  <path fill="#5ddbc6" d="m15.8 25.1 1.8 1.9-1.8 1.9-1.8-1.9Z"/>
+  <path fill="#bbf4dc" d="m15.8 25.1-1.8 1.9h1.8Z"/>
+</svg>

@@ -2,6 +2,7 @@
 
 ### v2.3.1 更新内容
 
+- **3D 低多边形鼠标指针**：新增与装备/头像同风格的 8 枚无描边 3D 低多边形指针（`arrow` / `pointer` / `grab` / `grabbing` / `crosshair` / `not-allowed` / `wait` / `text`，`1x` + `-2x` 高分 PNG，纯触屏设备零下载）。
 - **修复《眠月遗迹》倒悬月井卡顿**：
   - 提前创建并置顶预热黑水池材质 `inkWater` 与 `USE_MAP` 着色器（在进入 `well`/`east` 与预热 `seraya` 时即入队编译），消除首次葬花黑水落地时的数秒级着色器编译卡顿。
   - 补齐 `queueGeometry` 中魂钉（`tau` 圆环、`bright(violet, .77)` 连线、骸骨堆）、盾卫正面弧、葬花外圈金线与追踪弹锁定八面体标记的预热项。

@@ -409,13 +409,37 @@ window.GearStash = (() => {
     put(KEY,db);
     return true;
   }
-  function saveTalents(cls,ranks){
-    if(!Talents.valid(ranks,Talents.read(cls).earned))throw Error('Invalid talent build');
-    const db=load(),account=profile(db,cls);
+  function writeTalents(db,account,ranks){
     if(!account.talentVersion&&Array.isArray(account.talents)&&account.talents.includes(4))account.earlyAdvancement=true;
     account.talentVersion=2;
     account.talents=ranks;
     put(KEY,db);
   }
-  return {recordBoss,saveTalents,load,checkpoint,clearCheckpoint,migrateStyles,canWear,wardrobe,saveStyle,outfit,embers,materials,dustPerEmber,dustValue,temper,migrate,journey,migrateJourney,clapperReward,keyTier,beginRuins,fresh,restore,equip,clean,undo,save,dawnReward,finishRuins};
+  function saveTalents(cls,ranks){
+    const db=load(),account=profile(db,cls),state=Talents.read(cls,db);
+    if(!Talents.valid(ranks,state.earned)||ranks.some((depth,i)=>depth<state.ranks[i]))
+      throw Error('Invalid talent build or refund without reset');
+    writeTalents(db,account,ranks);
+  }
+  const talentResetCost=5;
+  function talentResetQuote(cls,db=load()){
+    const account=profile(db,cls),{ranks}=Talents.read(cls,db);
+    const have=dust(account),embers=balance(account);
+    const split=Math.max(0,Math.ceil((talentResetCost-have)/dustPerEmber));
+    return {cls,ranks,have,embers,split,after:have+split*dustPerEmber-talentResetCost,
+      points:Talents.spent(ranks),affordable:embers>=split};
+  }
+  function resetTalents(cls,quote){
+    // Recheck the displayed cost and ranks. The wallet and build share one write.
+    const db=load(),bill=talentResetQuote(cls,db);
+    if(!bill.points||!bill.affordable||quote?.cls!==cls||quote.have!==bill.have||
+       quote.embers!==bill.embers||quote.ranks.join()!==bill.ranks.join())return false;
+    const account=profile(db,cls);
+    account.dust=bill.after;
+    account.embers=bill.embers-bill.split;
+    delete account.lastSalvage;
+    writeTalents(db,account,[0,0]);
+    return true;
+  }
+  return {recordBoss,saveTalents,talentResetCost,talentResetQuote,resetTalents,load,checkpoint,clearCheckpoint,migrateStyles,canWear,wardrobe,saveStyle,outfit,embers,materials,dustPerEmber,dustValue,temper,migrate,journey,migrateJourney,clapperReward,keyTier,beginRuins,fresh,restore,equip,clean,undo,save,dawnReward,finishRuins};
 })();

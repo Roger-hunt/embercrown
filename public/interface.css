@@ -505,8 +505,6 @@ body.pad #ui>#charPanel .hint{display:block}
 }
 #btnSkipWait kbd,#ruinsPanel.quest kbd{font:700 11px var(--f-body);border:1px solid currentColor;border-radius:4px;padding:1px 4px;margin-left:7px}
 #btnSkipWait kbd:has(svg),#ruinsPanel.quest kbd:has(svg){border:0;padding:0}
-#ruinsQuestTrack{position:absolute;top:45px;left:50%;transform:translateX(-50%);background:#07192dd9;color:#ffda87;padding:3px 10px;font:700 12px var(--f-body);border-radius:5px}
-#ruinsQuestTrack:empty{display:none}
 
 /* The watch ledger. Keep both actions reachable when the parchment scrolls. */
 #ui #ruinsPanel.quest:before{background:radial-gradient(ellipse at center,#07111c2b,#050e20be)}
@@ -603,8 +601,6 @@ body.pad #ui #bagPadGuide{--glyph-size:22px}
 #ui .buff-btn .art{width:100%;height:100%}
 
 #talentPanel #talentClose{--glyph-size:18px}
-/* Reserve the cast row without moving speech bubbles during the wind-up. */
-#hud:has(#ruinsParty:not([hidden])) #dangerClock[hidden]{display:block!important;visibility:hidden;height:25px}
 .say-bub.ruins-speech.pop{animation-name:speech-appear}
 @keyframes speech-appear{from{opacity:0}to{opacity:1}}
 
@@ -644,19 +640,31 @@ body.pad #ui #bagPadGuide{--glyph-size:22px}
 #hud #talentCount{background:var(--brass)}
 #hud #buffBar{top:calc(var(--tool) + 11px)}
 #hud .buff-btn{border:1px solid #d8bc80;border-radius:6px;box-shadow:var(--hud-shadow)}
-#hud #buffPop,#hud #lootToast,#hud #ruinsGoal:not(.hazard){background:var(--panel);border:var(--panel-border);box-shadow:var(--hud-shadow);border-radius:7px}
+#hud #buffPop,#hud #lootToast{background:var(--panel);border:var(--panel-border);box-shadow:var(--hud-shadow);border-radius:7px}
 #hud #buffPop{top:calc(var(--tool) + 43px)}
-#hud #ruinsGoal:not(.hazard){color:var(--brass)}
 #hud #tRune:has(.art){display:grid}
-#hud .boss-head{
-  display:flex;align-items:center;gap:8px;padding:4px 8px 4px 4px;
-  background:var(--rail);border:var(--panel-border);border-radius:8px;box-shadow:var(--hud-shadow)
+/* The name and bar sit directly on the scene in both PvE modes. */
+#hud > #bossBar{top:calc(var(--tool) + 13px);width:min(222px,36%);font:600 13px/1.25 var(--f-body)}
+#hud:has(#buffBar:not(:empty):not([hidden])) > #bossBar{margin-top:36px}
+#hud #bossBar,#ruinsDetails{
+  text-shadow:0 1px 2px #071427,0 0 4px #071427,0 0 2px #071427;
+  -webkit-text-stroke:2px #09172ae0;paint-order:stroke fill
 }
-#hud #bossPortrait .art{width:40px;height:40px;border-radius:6px;box-shadow:0 0 0 1px #e6bc75ae}
-#hud .boss-info{flex:1;min-width:0}
-#hud #bossName{font:700 15px/1.15 var(--f-body);color:var(--ivory);text-shadow:none}
-#hud #bossBar .bar i{background:#df5b50}
-#hud #bossBar .bar{border:1px solid #12253b;border-radius:5px}
+#hud .boss-head{display:flex;align-items:center;gap:7px}
+#hud #bossPortrait .art{width:32px;height:32px;border-radius:5px;box-shadow:0 0 0 1px #e6bc75ae}
+#hud .boss-info{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px}
+#hud #bossName{font:700 14px/1.15 var(--f-body);color:var(--ivory);margin:0;text-shadow:inherit}
+#hud #bossName small{display:none}
+#hud #bossPercent{color:#ffccae;font:700 13px/1 var(--f-body);font-variant-numeric:tabular-nums}
+#hud #bossBar .bar i{background:#f5655c}
+#hud #bossBar .bar{grid-column:1/-1;height:8px;border:1px solid #0b1729;border-radius:4px;background:#271927;box-shadow:0 1px 3px #07142780}
+#hud #bossCast,#hud #dangerClock{width:100%;border:0;padding:2px 0 5px;background:none;box-shadow:none;gap:4px;margin:4px 0 0;font-size:inherit;white-space:normal}
+#hud #bossCast{justify-content:flex-end;color:#ffcd87}
+#hud #bossCast.safe{color:#87facc}
+#hud #bossTime{white-space:nowrap}
+#hud #bossSpell{display:none}
+#hud #dangerClock,#hud #bossEnrage{text-align:right}
+#hud #bossProgress,#hud #dangerClock i{height:2px;box-shadow:0 0 1px #081322}
 #hud #btnSkipWait,#hud .amod-btn{border:var(--panel-border);border-radius:7px;background:var(--panel);box-shadow:var(--hud-shadow);color:var(--ivory);font:600 13px var(--f-body)}
 #hud #btnSkipWait{background:var(--action);color:#13263c;border-color:#ffeba8}
 #hud #castBar:not(.volley){background:#0b192a;border:2px solid #102338;box-shadow:0 0 0 1px #c9b183,0 2px 6px #07101e55;border-radius:6px}
@@ -714,10 +722,10 @@ body.touch:not(.pad) #ui #skills::before{display:none}
 @container hud (width < 920px){
   #hud .hud-top{--tool:36px;--tool-gap:5px}
   #hud .hero-name{font-size:12px}
-  #hud #bossBar{top:49px}
-  #hud #bossPortrait .art{width:31px;height:31px}
+  #hud > #bossBar{top:48px;width:min(194px,38%);font-size:12px}
+  #hud #bossPortrait .art{width:28px;height:28px}
   #hud #bossName{font-size:13px}
-  #hud #bossBar .bar{height:10px}
+  #hud #bossBar .bar{height:7px}
   #hud .hero-info{gap:2px}
   #ui #hud .wave-plate{padding:4px 9px;gap:7px}
   #hud .wave-n,#hud .wave-left{font-size:11px;gap:3px}
@@ -726,14 +734,12 @@ body.touch:not(.pad) #ui #skills::before{display:none}
   #hud .wave-left b{font-size:14px}
   #hud #buffBar{top:46px}
   #hud .frames{flex-wrap:wrap;gap:4px}
-  #hud #ruinsGoal:not(.hazard){max-width:calc(100% - 350px)}
   #hud #boardN{display:none}
 }
 @container hud (width < 620px){
   #hud .hud-top{--tool:32px;--tool-gap:4px;gap:4px}
   #hud #waveLabel{display:none}
   #hud #pingPlate{position:absolute;right:0;top:38px;font-size:11px}
-  #hud #ruinsGoal:not(.hazard){max-width:calc(100% - 300px);padding:4px 6px}
   #hud .hero-plate{min-width:0}
 }
 @container hud (width < 455px){
@@ -741,6 +747,115 @@ body.touch:not(.pad) #ui #skills::before{display:none}
   #ui #hud .wave-plate{position:absolute;top:55px;left:50%;transform:translateX(-50%)}
   #hud .frames{flex-direction:column}
   #hud .frames .hero-plate{flex-basis:auto;width:100%}
-  #hud #bossBar{top:98px}
-  #hud #ruinsGoal:not(.hazard){top:49px;max-width:54%;left:auto;right:0;transform:none}
+  #hud > #bossBar{top:94px;width:44%}
+  #hud > #bossBar #bossPortrait{display:none}
 }
+
+/* Battle cues sit on the same slots in keyboard, controller and touch layouts. */
+#skills .spirit-ring{display:none;position:absolute;inset:0;width:100%;height:100%;z-index:3;fill:none;pointer-events:none}
+#skills .gathering .spirit-ring{display:block}
+#skills .spirit-ring rect{
+  x:1.25px;y:1.25px;width:calc(100% - 2.5px);height:calc(100% - 2.5px);
+  rx:5px;stroke-width:2.5px;stroke:#347e77
+}
+#skills .spirit-ring rect+rect{stroke:#64f5df}
+#skills .charged .spirit-ring rect+rect{stroke:#d0fff4}
+#ui #hud #skills .slot.primed{
+  border-color:#ffdc8c;box-shadow:0 0 0 1.5px #ffbe55,inset 0 0 12px #ffaf335e,0 0 7px #ffae477a
+}
+body.touch:not(.pad) #skills .spirit-ring rect{rx:50%}
+body.touch:not(.pad) #skills .gathering.oom{filter:none}
+body.touch:not(.pad) #skills .gathering.oom .ico{filter:saturate(.3) brightness(.72)}
+#ui #banner.wave{
+  margin-top:max(56px,calc(var(--vh)*.11));padding:7px 22px;max-width:58%;
+  border-block:1px solid #efcc86ba;background:var(--rail);
+  clip-path:polygon(0 50%,12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%);
+  font-variant-numeric:tabular-nums
+}
+#ui #banner.wave.show{animation-name:wave-in}
+#banner.wave :is(h2,p){text-shadow:none;-webkit-text-stroke:0;font-family:var(--f-body)}
+#banner.wave h2{font-size:clamp(15px,2.6vh,21px);font-weight:800;color:var(--brass);line-height:1.24}
+#banner.wave h2:before,#banner.wave h2:after{content:"";display:inline-block;vertical-align:middle;margin:0 10px 3px;width:7px;height:7px;transform:rotate(45deg);background:var(--action)}
+#banner.wave p{color:var(--ivory);font-size:clamp(11px,1.7vh,14px);margin:3px 9px 0}
+#banner.wave p:empty{display:none}
+@keyframes wave-in{from{opacity:0;transform:translateY(-5px)}12%,74%{opacity:1;transform:none}to{opacity:0}}
+@keyframes wave-still{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#ui #banner.wave.show{animation:wave-still 2.2s step-end forwards}}
+
+#hud #arenaModBar{width:min(730px,98%);display:flex;flex-wrap:nowrap;gap:7px}
+#hud .amod-btn{flex:1;min-width:0;max-width:244px;padding:9px;display:grid;grid-template-columns:42px minmax(0,1fr);gap:3px 9px;align-content:start;line-height:1.35}
+#hud .amod-btn .mod-art{width:100%;height:auto;grid-column:1;grid-row:1/3;align-self:start;filter:drop-shadow(0 2px 1px #020d1d66)}
+#hud .amod-btn b{display:flex;align-items:center;justify-content:space-between;color:var(--brass);line-height:1.2;font-size:14px;margin:0}
+#hud .amod-btn kbd{font:700 12px/1.35 var(--f-body);color:var(--soft);padding:0 5px;border:1px solid var(--edge);border-radius:4px;--glyph-size:19px}
+#hud .amod-btn kbd:has(svg){padding:0;border:0;line-height:1}
+#hud .amod-btn span{color:var(--soft);font-size:12px}
+#hud .amod-btn:hover{border-color:var(--brass);background:#203851}
+@container hud (width < 720px){
+  #hud .amod-btn{grid-template-columns:27px minmax(0,1fr);padding:6px;gap:4px}
+  #hud .amod-btn .mod-art{grid-row:1}
+  #hud .amod-btn b{font-size:12px}
+  #hud .amod-btn span{grid-column:1/-1;font-size:11px}
+}
+@container hud (width < 470px){
+  #hud #arenaModBar{flex-direction:column;align-items:center;gap:4px}
+  #hud .amod-btn{width:100%;max-width:310px;grid-template-columns:32px 1fr}
+  #hud .amod-btn .mod-art{grid-row:1/3}
+  #hud .amod-btn span{grid-column:2}
+}
+
+.kb-layout{display:contents}
+#ui #keybinds.pad-config .card{width:min(800px,100%);gap:clamp(5px,1.6cqh,12px)}
+.pad-config .kb-layout{display:grid;grid-template-columns:1fr minmax(270px,46%);align-items:center;gap:2%;min-height:0;width:100%;height:min(46cqh,310px)}
+#padFigure{width:100%;height:100%;display:grid;align-items:center;min-height:0}
+#padFigure>svg{display:block;width:100%;height:100%;min-height:0;filter:drop-shadow(0 6px 4px #030c19a1)}
+#padFigure .halo{fill:#243952;stroke:#0a192b;stroke-width:2}
+#padFigure .mapped .halo{fill:#e29829;stroke:#ffce60;stroke-width:4;filter:drop-shadow(0 0 5px #ffa31e)}
+#padFigure .pressed .halo{fill:#60e6c3;stroke:#5effd1;stroke-width:5;filter:drop-shadow(0 0 6px #00ca98)}
+#ui .pad-config #kbGrid{height:100%;grid-template-columns:1fr;grid-template-rows:repeat(6,minmax(29px,1fr));gap:clamp(3px,.9cqh,7px);padding:5px}
+#ui .pad-config #kbGrid .bind-btn{min-height:0;padding:0 10px;gap:9px;font:700 clamp(12px,2.2cqh,15px)/1.1 var(--f-body)}
+#ui .pad-config .bind-btn .art{flex:none;width:clamp(22px,4.6cqh,35px);height:clamp(22px,4.6cqh,35px)}
+.pad-config .bind-btn kbd{margin-left:auto;display:flex;align-items:center;gap:3px;padding:1px 6px;--glyph-size:clamp(18px,3.6cqh,25px)}
+#ui .pad-config #kbFoot:not([hidden]){display:grid;grid-template-columns:repeat(2,1fr);gap:3px 8px;overflow:auto;max-height:100%;margin:0;text-align:left;font-size:13px;--glyph-size:21px}
+.pad-config #kbFoot strong{grid-column:1/-1;color:var(--brass);border-bottom:1px solid var(--edge);padding:3px 0}
+.pad-config #kbFoot .pad-action{display:flex;gap:5px;align-items:center;white-space:nowrap}
+#ui .pad-config .row .go{min-width:0}
+@container (height < 540px){
+  #ui .pad-config .kb-layout{height:57cqh}
+  #ui .pad-config #kbSub{font-size:12px;--glyph-size:17px}
+  #ui .pad-config #kbFoot:not([hidden]){gap:0 6px;--glyph-size:16px;font-size:11px}
+  #ui .pad-config #kbFoot strong{padding:0}
+}
+@container (width < 545px){
+  #ui .pad-config .kb-layout{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(200px,1.5fr);height:65cqh}
+  #ui .pad-config .row .go{font-size:12px;padding:6px 3px}
+}
+
+/* Combat effects sit outside the frame so the health bar never moves. */
+#hud #tFrame{position:relative;overflow:visible}
+#targetEffects{position:absolute;inset:calc(100% + 5px) 0 auto;display:flex;align-items:start;gap:4px;pointer-events:auto;flex-wrap:wrap;z-index:3}
+#hud :is(#buffBar,#targetEffects){--size:26px;gap:4px 5px}
+#hud #buffBar{max-width:min(34%,310px)}
+#hud #targetEffects{--size:24px}
+#hud .buff-btn{width:var(--size);height:var(--size);padding:1px;background:#10233b;cursor:pointer}
+#hud .buff-btn.debuff{border-color:#ff796f;background:#381e33}
+#hud .buff-btn:is(:hover,.active){border-color:#fff3c7;box-shadow:0 0 0 1px #fff0be}
+#hud .buff-btn .ic{width:100%;height:100%}
+#hud .buff-btn b{height:auto;padding:0 2px;background:#081322ed;border:0;border-radius:3px;color:#fff3bd;font:800 10px/12px var(--f-body);font-variant-numeric:tabular-nums}
+#hud .buff-btn b:not(.timer){inset:-3px -3px auto auto;min-width:10px;font:800 9px/11px var(--f-body)}
+#hud .buff-btn.lit{border-color:#6cffe7;box-shadow:0 0 5px #40f3d4}
+#hud .debuff b{color:#ffb6a7}
+#hud #buffPop.target-pop{left:0;right:auto;top:112px}
+#hud #buffPop .bp-h .ic{width:25px;height:25px}
+@container hud (width < 920px){
+  #hud #buffBar,#hud #targetEffects{--size:21px;gap:4px}
+  #hud .buff-btn b{font-size:9px;line-height:10px}
+}
+#hud .buff-btn b.timer{right:50%;transform:translateX(50%);bottom:-7px;white-space:nowrap}
+#hud #targetEffects{row-gap:10px}
+
+#talentPanel button:disabled{opacity:.48;cursor:default}
+#talentBill{display:grid;justify-items:center;align-content:center;gap:12px;min-height:0;padding:clamp(8px,4cqh,28px) 8px;background:#0c1e32;border:1px solid var(--edge);border-radius:9px;text-align:center;overflow:auto}
+#talentBill strong{font:700 clamp(16px,3.4cqh,21px)/1.2 var(--f-body)}
+#talentBill p{margin:0;color:var(--soft);font-size:14px}
+#talentBill b{color:var(--brass);font-size:14px}
+#branches b{flex:none}

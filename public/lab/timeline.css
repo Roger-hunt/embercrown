@@ -85,3 +85,20 @@ body{background:radial-gradient(ellipse at 10% 0,#2b38272b,transparent 40%),var(
 #gearCompare [aria-pressed=true] strong{color:var(--gold)}
 #gearCompare button:hover,#gearCompare [aria-pressed=true]{border-color:var(--gold)}
 @media(max-width:640px){#gearCompare button{font-size:11px;padding:7px 4px;justify-content:center;text-align:center}}
+#builds .section-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+#builds details{padding:12px 0;border-top:1px solid var(--line)}
+#builds summary{cursor:pointer;color:var(--gold);font-size:14px}
+#builds table{font-variant-numeric:tabular-nums;white-space:nowrap}
+#builds td,#builds th{text-align:right}
+#builds th:first-child{text-align:left}
+#builds tbody tr:nth-child(odd){color:var(--muted)}
+#builds tbody tr:nth-child(even) th{color:var(--gold)}
+#builds .filter{gap:6px}
+#builds select{min-width:0}
+.build-hint{display:none}
+@media(max-width:850px){
+  .build-hint{display:block}
+  #builds tr th:first-child{position:sticky;left:0;background:var(--bg);padding-right:12px}
+  #builds .run-filters{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  #builds .filter select{flex:1}
+}

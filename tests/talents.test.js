@@ -10,7 +10,7 @@ main(async()=>{
     const {page,errors}=await openGame(browser,server.url,{
       context:{locale:'zh-CN',viewport:{width:812,height:375}},
       documentTransform:html=>html.replace('window.__arenaCtl = ctl;',
-        'window.probe={updateEnemies,updateHUD,updateWave,heroAttack,useSkill,ultCast,updateZones,updatePlayer,clearWorld,gpMenuNav,padGlyph};window.__arenaCtl = ctl;')
+        'window.probe={hurtPlayer,updateEnemies,updateHUD,updateWave,heroAttack,useSkill,ultCast,updateZones,updatePlayer,clearWorld,gpMenuNav,padGlyph};window.__arenaCtl = ctl;')
     });
     const click=id=>page.click('#'+id);
     await click('talentButton');
@@ -19,6 +19,52 @@ main(async()=>{
     await page.locator('#branches button').first().click();
     assert.match(await page.textContent('#talentStatus'),/不足/);
     await page.keyboard.press('Escape');
+    // Each milestone is independently idempotent, including a W15 first kill
+    // saved before its wave-clear checkpoint. A fourth dungeon gives no point.
+    await page.evaluate(()=>{
+      for(const cls of ['knight','ranger','mage']){
+        const records=[];
+        const check=earned=>{
+          const state=Talents.read(cls);
+          if(state.earned!==earned)throw Error(cls+' expected '+earned+' points');
+          for(const ranks of [[4,0],[0,4],[4,1],[1,4],[3,3],[4,2],[4,4]]){
+            const cost=ranks.reduce((s,r)=>s+[0,1,3,5,8][r],0);
+            if(Talents.valid(ranks,earned)!==(cost<=earned))throw Error('Budget '+ranks);
+          }
+        };
+        check(0);
+        for(let cycle=0;cycle<3;cycle++){
+          for(const [i,wave] of [5,15].entries()){
+            if(!GearStash.recordBoss(cls,cycle,wave)||GearStash.recordBoss(cls,cycle,wave)||
+              GearStash.recordBoss(cls,cycle,10))throw Error('Unexpected repeat reward');
+            check(cycle*3+i+1);
+          }
+          records.push({[cls]:1});
+          localStorage.ec_ruins_collection_v1=JSON.stringify({records});
+          check(cycle*3+3);
+        }
+        localStorage.ec_ruins_collection_v1=JSON.stringify({records:[...records,{[cls]:1}]});
+        check(9);
+        GearStash.saveTalents(cls,[3,0]);GearStash.saveTalents(cls,[4,1]);
+        for(const ranks of [[1,4],[0,0],[4,0]]){
+          let locked=false;
+          try{GearStash.saveTalents(cls,ranks);}catch{locked=true;}
+          if(!locked||Talents.read(cls).free!==0)throw Error('Unpaid refund');
+        }
+        if(GearStash.resetTalents(cls,GearStash.talentResetQuote(cls)))throw Error('Empty wallet');
+        const stash=GearStash.load();
+        Object.assign(stash.profiles[cls],{dust:8,embers:2,lastSalvage:'old'});
+        localStorage.ec_gear_stash_v1=JSON.stringify(stash);
+        const bill=GearStash.talentResetQuote(cls);
+        if(bill.split||!GearStash.resetTalents(cls,bill)||GearStash.resetTalents(cls,bill))throw Error('Dust payment');
+        const paid=GearStash.load().profiles[cls];
+        if(paid.dust!==3||paid.embers!==2||paid.lastSalvage||Talents.read(cls).free!==9)throw Error('Dust balance');
+        GearStash.saveTalents(cls,[1,4]);
+        if(GearStash.resetTalents(cls,bill))throw Error('Stale reset');
+        localStorage.removeItem('ec_gear_stash_v1');
+        localStorage.removeItem('ec_ruins_collection_v1');
+      }
+    });
     const earned=await page.evaluate(()=>{
       const db=GearStash.load();
       db.profiles.knight={journey:{waves:[15,15,15],legacyTier:-1,endless:{}}};
@@ -31,7 +77,7 @@ main(async()=>{
     await page.evaluate(()=>{
       if(GearStash.recordBoss('ranger',0,10))throw Error('W10 granted a new point');
       const db=GearStash.load();
-      db.profiles.knight.talents=[2,4];
+      Object.assign(db.profiles.knight,{talents:[2,4],dust:7,embers:1});
       db.profiles.ranger={talents:[4,0],journey:{waves:[15,15,0]}};
       localStorage.ec_gear_stash_v1=JSON.stringify(db);
       if(Talents.read('knight').ranks.join()!=='1,4'||Talents.read('ranger').ranks.join()!=='4,0')throw Error('legacy specialization');
@@ -40,7 +86,7 @@ main(async()=>{
         try{GearStash.saveTalents('knight',ranks);}catch{refused=true;}
         if(!refused)throw Error('accepted over-budget build');
       }
-      GearStash.saveTalents('knight',[0,0]);
+      if(!GearStash.resetTalents('knight',GearStash.talentResetQuote('knight')))throw Error('legacy reset');
     });
     await click('talentButton');
     await page.evaluate(()=>{
@@ -64,13 +110,24 @@ main(async()=>{
     assert.equal(await page.textContent('#btnTalents kbd'),'N');
     await page.keyboard.press('n');
     assert(await page.isVisible('#talentPanel')&&await page.isHidden('#menu'));
-    await click('talentReset');await page.keyboard.press('Escape');
+    await page.locator('#branches button').first().click();
+    assert.match(await page.textContent('#talentStatus'),/不能单独退点/);
+    await click('talentReset');
+    assert.match(await page.textContent('#talentBill'),/分解 1 碎片.*剩余 7 粉尘/);
+    await page.keyboard.press('Escape');
+    assert(await page.isHidden('#talentBill'));
+    assert.deepEqual(await page.evaluate(()=>GearStash.materials('knight')),{dust:2,embers:1});
+    await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(()=>__arena.player.talents.join()),'4,1');
     await click('btnTalents');
     const stopped=await page.evaluate(()=>__arena.game.time);
     await click('talentReset');
     assert.equal(await page.evaluate(()=>__arena.game.time),stopped);
     await click('talentSave');
+    assert.deepEqual(await page.evaluate(()=>GearStash.materials('knight')),{dust:7,embers:0});
+    assert.deepEqual(await page.evaluate(()=>GearStash.materials('mage')),{dust:0,embers:0});
+    assert(await page.isDisabled('#talentReset'));
+    await click('talentClose');
     assert.deepEqual(await page.evaluate(()=>[__arena.game.state,__arena.player.talents,Talents.read('knight').free]),['playing',[0,0],9]);
     assert.equal(await page.textContent('#talentCount'),'9');
     await click('btnPause');
@@ -134,6 +191,10 @@ main(async()=>{
       p.res=0;h.useSkill(p,0,0);ok(!p.freeFan&&g.projectiles.length===7,'free fan');
       p=run(18,'ranger');p.talents=[0,4];p.res=0;e=boss('ogre');e.z=3;
       h.heroAttack(p,0,e);ok(!g.projectiles.length&&p.res===5,'twin strikes');
+      const health=p.hp;p.inv=0;h.hurtPlayer(20,0,3);
+      ok(!p.bladeGuard&&health-p.hp===Math.round(20*p.armor*.65),'one guarded hit');
+      p.inv=0;h.hurtPlayer(20,0,3);
+      ok(health-p.hp===Math.round(20*p.armor*.65)+Math.round(20*p.armor),'guard consumed');
       p=run(18,'mage');p.talents=[4,0];e=boss('ogre');e.z=3;
       h.useSkill(p,0,0);hit(e,1,{kind:'fire',act:{}});
       ok(p.iceWard>0&&!e.chill,'boss shatter');

@@ -123,8 +123,14 @@ window.RunGear = (() => {
   function add(result,key,n) { result[key]=(result[key]||0)+n; }
   function attributes(item,upgrade=0) {
     const key=stat(item);
-    const result={[key]:value(item)+upgrade*stats[key][3]};
-    if(item.slot==='armor'&&key!=='maxHp') add(result,'maxHp',roundStat(8+(growth(item)+upgrade)*4));
+    // Above the campaign ceiling, keep forged slots relevant without changing GS.
+    const late=Math.max(0,growth(item)-8);
+    const temper=upgrade*(1+Math.min(.25,late*.05));
+    const result={[key]:value(item)+temper*stats[key][3]};
+    if(item.slot==='armor'){
+      if(key!=='maxHp')add(result,'maxHp',8+(growth(item)+temper)*4);
+      add(result,'maxHp',late*2);
+    }
     if(item.slot==='armor' && item.armorType) add(result,armorTypes[item.armorType].trait,1+tier(item));
     if(item.prefix && tier(item)<3) add(result,prefixes[item.prefix].stat,1+tier(item));
     if(item.special && specialties[item.special] && tier(item)>=3)

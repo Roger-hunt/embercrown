@@ -25,7 +25,7 @@ function instrument(html) {
       }
     };
     window.labPolicy = ${policy.toString()};
-    window.labBegin = (cls,mode,tier,gear,start) => {
+    window.labBegin = (cls,mode,tier,gear,start,stream) => {
       clearWorld(); clearInputs(); selCls=cls;
       game.state='menu'; game.time=0; game.cycle=0;
       if (mode==='ruins') {
@@ -33,13 +33,16 @@ function instrument(html) {
         $('ruinsStart').click();
       } else if(!gear){
         if(ruins.path(cls).highest<tier)throw Error('Arena still locked');
+        if(tier===3&&stream!==ruins.stream(cls)){
+          $('cycleButton').click();$('streamMode').click();$('cycle-3').click();
+        }
         startGame(null,tier);
-      } else startGame({wave:start,cycle:tier,cls,gear,boons:[],res:RES[CLASSES[cls].res].start});
+      } else startGame({wave:start,cycle:tier,stream,cls,gear,boons:[],res:RES[CLASSES[cls].res].start});
     };
     ${anchor}`);
 }
 
-function probe({cls,mode,tier,seed,profile,until,boon,start=1}) {
+function probe({cls,mode,tier,seed,profile,until,boon,start=1,branch,stream=false,forge=3}) {
   const a=__arena,g=a.game,ctl=__arenaCtl,keys=a.keys;
   const dungeon=mode==='ruins';
   const round=n=>Math.round(n*100)/100;
@@ -68,13 +71,13 @@ function probe({cls,mode,tier,seed,profile,until,boon,start=1}) {
     if(profile==='bossLoot'){
       // Independent late waves: only prior guaranteed boss drops, with the same
       // family throughout one run. Each slot gets the observed +3 temper level.
-      if(tier!==3||dungeon||start<26)throw Error('Boss loot requires late endless waves');
+      if(tier!==3||dungeon||start<16)throw Error('Boss loot requires late endless waves');
       const runId=RunGear.newId();
       gear.temper={};
       for(let wave=5;wave<start;wave+=5){
         const item=RunGear.roll(cls,wave,100,{boss:true},gear,3,runId);
         gear.worn[item.slot]=item;
-        gear.temper[item.slot]=3;
+        gear.temper[item.slot]=forge;
       }
     }else if(rank){
       gear.temper={};
@@ -84,10 +87,27 @@ function probe({cls,mode,tier,seed,profile,until,boon,start=1}) {
       }
     }
     if(!natural)localStorage.ec_gear_stash_v1=JSON.stringify({v:1,classes:{[cls]:gear},claims:{},imported:{},profiles:{[cls]:{journey:{legacyTier:tier,waves:[0,0,0],keys:[1,1,1,1],endless:{}}}}});
+    if(branch){
+      if(!natural){
+        const stash=JSON.parse(localStorage.ec_gear_stash_v1);
+        stash.profiles[cls].journey.waves=[15,15,15];
+        localStorage.ec_gear_stash_v1=JSON.stringify(stash);
+        localStorage.ec_ruins_collection_v1=JSON.stringify({records:[1,2,3].map(()=>({[cls]:1}))});
+      }
+      const earned=Talents.read(cls).earned;
+      const ranks=[0,0],side=branch==='right'?1:0;
+      if(branch!=='none'){
+        while(ranks[side]<4&&Talents.spent(ranks)+Talents.costs[ranks[side]]<=earned)ranks[side]++;
+        if(earned===9)ranks[1-side]=1;
+      }
+      GearStash.saveTalents(cls,ranks);
+    }
     window.labSeed=seed;
-    labBegin(cls,mode,tier,natural?null:gear,start);
+    labBegin(cls,mode,tier,natural?null:gear,start,stream);
     const p=a.player,r=g.ruins;
     if(p.def.id!==cls || (dungeon?r?.difficulty:g.cycle)!==tier)throw Error('Unexpected stage');
+    if(branch&&(!natural&&Talents.read(cls).earned!==9||p.talents.join()!==Talents.read(cls).ranks.join()))throw Error('Talent mismatch');
+    if(!dungeon&&tier===3&&g.stream!==stream)throw Error('Spawn mode mismatch');
     const bot=labPolicy(true);
     const choices=[];
     const choose=index=>{
@@ -100,7 +120,7 @@ function probe({cls,mode,tier,seed,profile,until,boon,start=1}) {
       slot:item.slot,rank:item.rank,style:item.style,affix:item.special||item.prefix,
       level:RunGear.level(p.gear,item.slot),set:RunGear.setId(item)
     }));
-    const result={loadout,party:r?.party.map(n=>n.id),maxHp:p.maxHp,points:[],bosses:[],events:{}};
+    const result={loadout,talents:p.talents,party:r?.party.map(n=>n.id),maxHp:p.maxHp,points:[],bosses:[],events:{}};
     const distance=n=>Math.hypot(p.x-n.x,p.z-n.z);
     const nearest=list=>list.slice().sort((x,y)=>distance(x)-distance(y))[0];
     function dungeonMove() {
@@ -172,11 +192,13 @@ function probe({cls,mode,tier,seed,profile,until,boon,start=1}) {
         if(g.state==='ruinsFailed'){result.stop='death';break;}
       } else {
         if(p.dead){result.stop='death';break;}
-        if(g.phase==='cleared'){
+        if(g.phase==='cleared'||g.wave!==wave||g.state==='cycleClear'){
           point(true);
           if(wave===until){result.stop='target';break;}
-          if(natural)window.labEquip();
-          document.getElementById('btnSkipWait').click();
+          if(g.wave===wave){
+            if(natural)window.labEquip();
+            document.getElementById('btnSkipWait').click();
+          }
           since=elapsed;wave=g.wave;entry=snapshot();
         }
       }

@@ -279,7 +279,12 @@ window.MoonRuins = function (h) {
       }
       btn.setAttribute('aria-pressed',selection===cls);
     }
-    add(card,'p',squad.map(k=>t(...jobs[k])).join('   /   ')).className='ruins-team';
+    const roster=add(card,'p','');roster.className='ruins-team';
+    for(const id of squad){
+      const member=add(roster,'span','');
+      allyPortrait(member,id);
+      member.append(t(...jobs[id]));
+    }
     add(card,'p',selection==='knight'?
       t('你负责拉怪。破釜沉舟同时嘲讽 7 米内的敌人。','You are the tank. Last Stand also taunts enemies within 7 m.'):
       t('等洛铎拉稳首领，和泠纱站在首领背后，避开攻击。','Let Lodor turn the boss away. Stand with Lingsha behind it to avoid attacks.')).className='ruins-tactics';
@@ -359,6 +364,7 @@ window.MoonRuins = function (h) {
       return {maxHp,hp:maxHp,healCD:0,wardCD:0,tauntCD:0,lightCD:0,inv:0,cd:0,...saved,resource,res,
         id,rig,root:rig.root,r:.44,style:id==='priest'?'cast':CLASSES[id].style,seed:i,atkDur:.32,walk:0,atkT:0,windK:0};
     });
+    $('ruinsDetails').prepend($('bossBar'));
     $('ruinsParty').replaceChildren();show('ruinsParty',true);
     for(const n of r.party)n.frame=partyFrame(n);
     if(!enter(run.room,!data)){
@@ -373,6 +379,7 @@ window.MoonRuins = function (h) {
   function leave(){
     h.stopDialogue();h.clearSpeech();
     for(const n of r.party)scene.remove(n.root);
+    $('hud').querySelector('.hud-mid').before($('bossBar'));
     stage.leave();show('ruinsHUD',false);show('ruinsParty',false);show('ruinsPanel',false);$('menu').inert=false;
     g.ruins=r=p=film=null;
   }
@@ -1443,7 +1450,7 @@ window.MoonRuins = function (h) {
     if(r.room==='stairs'&&!r.second){if(r.elapsed<5)return;r.second=true;spawn('hunter',4,-5);}
     if(!g.enemies.length&&!r.bones.length&&!p.dead)clearRoom();
   }
-  function goal(){
+  function goal(inPool){
     const d=r.done,b=g.boss;
     if(r.pending)return t('胜利 · 选择祝福','Victory · Choose a blessing');
     if(p.dead)return t('等待救援 ','Rescue ')+r.down.toFixed(1)+'s · '+Math.floor(r.progress*50)+'%';
@@ -1461,7 +1468,7 @@ window.MoonRuins = function (h) {
       return atRim(m)?t('留在外圈 ','Hold rim ')+timer:
         t('跑出金线 ','Move past gold ring ')+timer+t(' · 内圈全队 −45%',' · Inside −45% party');
     }
-    if(r.pools.some(o=>o.kind==='flower'&&dist(p,o)<=o.r))return r.difficulty>=2?t('黑水','Black water'):t('离开黑水 · 每秒失血 18%','Leave black water · −18% HP/s');
+    if(inPool)return r.difficulty>=2?t('黑水','Black water'):t('离开黑水 · 每秒失血 18%','Leave black water · −18% HP/s');
     if(r.drain)return r.difficulty>=2?t('紫晶魂钉 ×','Pins ×')+pins().length+' · '+r.drain.left.toFixed(1)+'s':t('击碎紫晶魂钉 ×','Break pins ×')+pins().length+' · '+r.drain.left.toFixed(1)+t('s 后全队失血 ','s party −')+r.drain.percent+'%';
     if(r.reviving)return t('扶起队友 ','Reviving ')+Math.floor(r.reviving.progress*50)+'%';
     if(b?.immune)return t('仪式转换','Ritual shift');
@@ -1481,10 +1488,15 @@ window.MoonRuins = function (h) {
     return dest?t('前往金色信标 · ','Gold beacon · ')+name(dest):'';
   }
   const shortName=id=>t(...jobs[id]).split(' · ')[0];
+  function allyPortrait(parent,id){
+    const face=add(parent,'i','');
+    face.className='ally-portrait '+id;
+    face.setAttribute('aria-hidden','true');
+  }
   function partyFrame(n){
     const el=add($('ruinsParty'),'div','');el.className='ally '+n.id;
+    allyPortrait(el,n.id);
     const head=add(el,'div','');head.className='ally-head';
-    head.innerHTML=h.icon({knight:'bash',priest:'heal',mage:'fire',ranger:'shoot'}[n.id]);
     const title=add(head,'b',''),skill=add(head,'span','');
     skill.className='ally-skill';
     const hp=add(el,'div','');hp.className='bar ally-hp';
@@ -1526,12 +1538,15 @@ window.MoonRuins = function (h) {
     skill.style.setProperty('--progress',Math.round(progress*100)+'%');
   }
   function hud(){
-    const alert=r.song||r.flower||r.drain;
+    const inPool=r.pools.some(o=>o.kind==='flower'&&dist(p,o)<=o.r);
+    r.goalCast=r.song||r.flower||(!inPool&&r.drain);
+    const alert=r.goalCast||inPool||p.dead;
     setText($('ruinsQuestTrack'),r.combat||r.entry||r.room==='gate'?'':r.quest==='clapper'?fragmentText():
       r.quest==='priest'?(r.done.well?t('大祭司已击败','High Priestess defeated'):t('击败大祭司','Defeat the High Priestess')):'');
     $('ruinsGoal').classList.toggle('hazard',!!alert);
-    setText($('ruinsGoal'),(alert?'':name(r.room)+'   ✧   ')+goal()+(r.entry?' · '+retryText(r.retries):''));
-    setText($('ruinsCue'),r.until>r.time?r.message:'');
+    setText($('ruinsArea'),g.boss||alert?'':name(r.room));
+    setText($('ruinsGoal'),goal(inPool)+(r.entry?' · '+retryText(r.retries):''));
+    setText($('ruinsCue'),r.until>r.time&&r.message!==$('ruinsQuestTrack').textContent?r.message:'');
     for(const n of r.party)partyHUD(n);
   }
   function tick(dt){

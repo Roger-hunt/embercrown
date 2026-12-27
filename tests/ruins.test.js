@@ -176,9 +176,11 @@ main(async()=>{
     assert.equal(await page.locator('.say-bub,#feed .fd.boss').count(),0);
     await enter();await speech('court','captain');
     assert.ok(await page.evaluate(()=>{
-      const bottom=sel=>document.querySelector(sel).getBoundingClientRect().bottom;
-      return document.querySelector('.say-bub').getBoundingClientRect().top>=Math.max(bottom('#bossBar'),bottom('#ruinsGoal'));
-    }),'Captain speech clears the objective and boss health bar');
+      const rect=sel=>document.querySelector(sel).getBoundingClientRect();
+      const bubble=rect('.say-bub'),map=rect('#ruinsMap'),bar=rect('#bossBar'),goal=rect('#ruinsGoal');
+      return bar.top>=map.bottom&&goal.top>=bar.bottom&&bar.right<=map.right+1&&
+        (bubble.right<=bar.left||bubble.top>=goal.bottom||bubble.bottom<=bar.top);
+    }),'Captain summary and objective sit below the map, clear of speech');
     assert(await page.isVisible('#bossPortrait .art-enemies'));
     assert.match(await page.textContent('#bossName small'),/白枝铁卫指挥官|Whitebough/);
     await act(()=>{a.game.boss.hp=2000;});

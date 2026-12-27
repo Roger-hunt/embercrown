@@ -11,46 +11,8 @@ window.MoonModels=function(host){
   const fixed=new WeakSet();
   const create=HeroGear.factory({P,Gp,bake:group=>bake(group,{fixed}),toon,M,buildVariant});
 
-  // Lingsha keeps the mage's combat role, but never reads or modifies the player's outfit.
-  const white=0xffffff, pearl=0xe9eff8, fold=0xd5deed;
-  const radiance=new T.MeshBasicMaterial({color:white});
-  // Balance the warm sunlight on the cloth without changing the character's face.
-  const linen=new T.MeshToonMaterial({vertexColors:true,gradientMap:toon(white).gradientMap,
-    color:0xe7f4ff,emissive:0x151f33});
-  function priest({humanoid,slot,form,sweep,oval,mantle,robe}){
-    const g=humanoid({skin:0xffd3b1,top:white,bottom:pearl,boot:white,cuff:white,glove:white,
-      eye:0x364966,brow:0x938180,trim:pearl,bulk:.94});
-    g.sockets.belt.clear();robe(g,white,pearl,true);mantle(g,white,pearl,.423);
-    const skirt=g.sockets.skirt.children[0],veil=slot(g,'headwear',g.head);
-    const train=slot(g,'cape',g.torso,0,.42,-.24);
-    form(train,pearl,[[-.827,.46,.09,-.167],[-.4,.406,.083,-.106],[.05,.283,.061]],12);
-    form(veil,white,[[.382,.394,.37],[.524,.386,.363],[.677,.302,.278],[.747,.122,.141]],14);
-    form(veil,pearl,[[.393,.4,.376],[.462,.401,.376],[.512,.386,.364]],14);
-    form(veil,white,[[-.33,.392,.106,-.303],[.23,.423,.153,-.233],[.52,.354,.139,-.188]],12);
-    for(const s of sides){
-      sweep(veil,fold,[[0,.56,.317,.055],[s*.157,.475,.327,.085],[s*.282,.319,.224,.056],[s*.256,.108,.197,.002]]);
-      sweep(veil,white,[[s*.307,.511,.074,.083],[s*.376,.236,.034,.086],[s*.389,.003,-.036,.104],[s*.487,-.295,-.187,.029]]);
-      sweep(g.torso,pearl,[[s*.191,.444,.262,.071],[s*.125,.248,.241,.062],[s*.13,.01,.211,.056]]);
-      sweep(skirt,pearl,[[s*.13,.037,.21,.057],[s*.176,-.361,.324,.072],[s*.199,-.46,.344,.009]]);
-      oval(g.head,0xf19c90,s*.183,.203,.277,.045,.014,.009);
-      for(let i=0;i<3;i++)sweep(train,i%2?pearl:white,[[s*(.047+i*.088),0,-.057,.069],[s*(.071+i*.143),-.431,-.19,.119],[s*(.09+i*.179),-.87+i*.073,-.25,.007]]);
-    }
-    const staff=slot(g,'mainHand',g.handR);staff.rotation.x=pi/2;
-    form(staff,white,[[-.602,.012],[-.491,.038],[.708,.034],[.781,.064]],9);
-    for(const y of [-.51,-.133,.133,.709])P(staff,'cyl',[.055,.056,.046,8],pearl,0,y);
-    function cross(parent,x,y,z,d){
-      P(parent,'box',[d*.27,d,d*.23],radiance,x,y,z);
-      P(parent,'box',[d*.8,d*.24,d*.24],radiance,x,y+d*.091,z);
-    }
-    P(staff,'torus',[.189,.026,6,24],pearl,0,.965,0);
-    cross(staff,0,.959,0,.46);cross(veil,0,.495,.382,.15);
-    for(const s of sides)for(let i=0;i<3;i++)sweep(staff,white,[[s*.045,.753,0,.051],[s*(.188+i*.027),.808+i*.043,0,.049],[s*(.267+i*.058),.843+i*.109,0,.002]]);
-    g.nimbus=Gp(g.head,0,.843,-.035);
-    P(g.nimbus,'torus',[.309,.018,6,28],radiance,0,0,0,1.33);
-    return g;
-  }
+  const elfSkin=0xc1a5e9;
   function buildVariant(kind,parts){
-    if(kind==='priest')return priest(parts);
     const {humanoid,slot,form,sweep,oval,cape,mantle,hood,quiver,robe}=parts;
     const captain=kind==='captain', shield=kind==='shield', hunter=kind==='hunter', archer=kind==='archer';
     const queen=kind==='seraya', singer=kind==='singer', ghost=kind==='ghost', binder=kind==='binder';
@@ -65,6 +27,42 @@ window.MoonModels=function(host){
       for(const s of sides)sweep(arc,color,[[0,-.82,0,.21,.13],[s*.53,-.61,0,.18,.12],
         [s*.78,-.12,0,.14,.1],[s*.69,.43,0,.089,.07],[s*.39,.87,0,.004,.005]],6);
       return arc;
+    }
+    // Seraya and her apprentice share the same ears, earrings and hairline.
+    function moonElf(g){
+      const hair=slot(g,'hair',g.head);
+      form(hair,silver,[[.373,.369,.347],[.544,.364,.327],[.703,.167,.194],[.716,.054,.056]],12);
+      for(const s of sides){
+        sweep(g.head,0xcca3d6,[[s*.28,.234,.021,.112],[s*.453,.293,.012,.077],[s*.647,.472,-.071,.003]]);
+        gem(g.head,gold,s*.406,.168,.064,.061);
+      }
+      return hair;
+    }
+    if(kind==='priest'){
+      const pearl=0xe9eff8,shadow=0x939dd6;
+      const healer=humanoid({skin:elfSkin,top:jade,bottom:pearl,boot:steel,cuff:jade,glove:pearl,
+        eye:night,brow:plum,trim:gold,bulk:.94});
+      healer.sockets.belt.clear();robe(healer,pearl,gold,true);mantle(healer,jade,gold,.423);
+      const hair=moonElf(healer),band=slot(healer,'headwear',healer.head);
+      const train=slot(healer,'cape',healer.torso,0,.42,-.24);
+      form(train,jade,[[-.827,.46,.09,-.167],[-.4,.406,.083,-.106],[.05,.283,.061]],12);
+      form(hair,shadow,[[-.29,.321,.098,-.31],[.17,.363,.142,-.24],[.5,.342,.144,-.189]],12);
+      for(const s of sides){
+        sweep(hair,silver,[[s*.073,.642,.212,.09],[s*.213,.581,.263,.092],[s*.341,.39,.106,.04]]);
+        sweep(hair,shadow,[[s*.292,.48,.172,.068],[s*.314,.268,.181,.064],[s*.282,.049,.152,.031]]);
+        sweep(hair,silver,[[s*.305,.471,.085,.078],[s*.353,.183,.104,.082],[s*.394,-.112,.012,.093],[s*.457,-.342,-.148,.004]]);
+        sweep(hair,silver,[[s*.114,.571,-.182,.137],[s*.177,.18,-.312,.122],[s*.214,-.261,-.38,.104],[s*.124,-.404,-.378,.006]]);
+        sweep(band,gold,[[0,.439,.352,.03],[s*.171,.462,.32,.026],[s*.31,.491,.209,.022]]);
+        sweep(healer.torso,jade,[[s*.191,.444,.262,.071],[s*.125,.248,.241,.062],[s*.13,.01,.211,.056]]);
+        sweep(train,gold,[[s*.233,0,-.057,.03],[s*.376,-.431,-.19,.03],[s*.43,-.806,-.227,.01]]);
+      }
+      gem(band,gold,0,.461,.367,.09);gem(band,mint,0,.461,.392,.065);
+      const staff=slot(healer,'mainHand',healer.handR);staff.rotation.x=pi/2;
+      form(staff,jade,[[-.602,.012],[-.491,.038],[.708,.034],[.781,.064]],9);
+      for(const y of [-.51,-.133,.133,.709])P(staff,'cyl',[.055,.056,.046,8],gold,0,y);
+      moon(staff,0,.968,0,.249,gold);
+      gem(staff,mint,0,.995,0,.104);
+      return healer;
     }
     if(kind==='pin'){
       const root=Gp(),core=Gp(root,0,1.32),orbit=Gp(core);
@@ -82,7 +80,7 @@ window.MoonModels=function(host){
       return {root,core,orbit};
     }
     const mage=ghost||singer||queen||binder;
-    const g=humanoid({skin:queen?0xc1a5e9:mage?night:bone,top:mage?cloth:night,bottom:night,
+    const g=humanoid({skin:queen?elfSkin:mage?night:bone,top:mage?cloth:night,bottom:night,
       boot:night,sleeve:mage?cloth:bone,cuff:mage?cloth:steel,socket:night,eye:mage?light:night,trim:gold,
       bulk:captain?1.24:shield?1.14:ghost||archer?.89:1});
     g.inner.scale.setScalar(captain||queen||singer?1.08:1.12);
@@ -208,11 +206,8 @@ window.MoonModels=function(host){
       sweep(panel,i%2?cloth:ghost?0x78d2df:steel,[[0,0,.187,.083,.028],[0,-.29,.332,.138,.046],[0,-.48,.396,.113,.042],[.047,-.66-(i%3)*.055,.46,.002]]);
     }
     if(queen){
-      const hair=slot(g,'hair',head),crown=slot(g,'headwear',head);
-      form(hair,silver,[[.373,.369,.347],[.544,.364,.327],[.703,.167,.194],[.716,.054,.056]],12);
+      const hair=moonElf(g),crown=slot(g,'headwear',head);
       for(const s of sides){
-        sweep(head,0xcca3d6,[[s*.28,.234,.021,.112],[s*.453,.293,.012,.077],[s*.647,.472,-.071,.003]]);
-        gem(head,gold,s*.406,.168,.064,.061);
         for(let i=0;i<3;i++){
           const x=s*(.325-.094*i);
           sweep(hair,i%2?0x939dd6:silver,[[x,.451,.097-.163*i,.1],[x*1.12,.186,.088-i*.218,.096],[x*1.29,-.144,-.06-i*.182,.087],[x*1.58,-.48-i*.18,-.326-i*.164,.005]]);
@@ -292,10 +287,8 @@ window.MoonModels=function(host){
   return function makeModel(kind){
     const g=create(kind,host.quality),pose=g.adjustPose;
     if(kind==='priest'){
-      g.root.traverse(o=>{if(o.isMesh&&o.material.isMeshToonMaterial&&o.parent!==g.head)o.material=linen;});
       g.adjustPose=(e,time)=>{
         pose(e,time);
-        g.nimbus.position.y=.858+.023*Math.sin(time*2.4);
         const cast=e.atkT>0?Math.sin(pi*e.atkT/e.atkDur):0;
         g.armR.rotation.z-=.28;
         wrist(g.armR,g.foreR,g.handR,-1.42+.51*cast,-.32,0);

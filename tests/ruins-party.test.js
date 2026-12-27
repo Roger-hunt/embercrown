@@ -21,6 +21,8 @@ main(async()=>{
       await page.fill('#inPass',PASS);await page.click('#btnGate');await page.click('#ruinsStart');
       const ids=()=>page.evaluate(()=>__arena.game.ruins.party.map(n=>n.id));
       assert.deepEqual(await ids(),[partner,'priest']);
+      assert.deepEqual(await page.locator('#ruinsParty .ally-portrait').evaluateAll(list=>
+        list.map(face=>[face.classList[1],face.offsetWidth>0&&getComputedStyle(face).backgroundImage.includes('party.webp')])),[[partner,true],['priest',true]]);
       await page.reload();await page.click('#ruinsContinue');assert.deepEqual(await ids(),[partner,'priest']);
       await page.evaluate(()=>{const p=__arena.player;p.z=2;p.hp=p.maxHp*.53;});
       await page.waitForFunction(()=>__arena.game.ruins.party[1].healCD>0);

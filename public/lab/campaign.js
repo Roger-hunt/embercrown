@@ -228,7 +228,6 @@ window.CampaignLab=(()=>{
     if(!data?.jobs?.length){
       report=null;
       $('campaignStatus').textContent='暂无 P2 样本，历史对照仍可查看。';
-      $('arenaBadge').textContent='P2 待采样';
       $('campaignData').hidden=true;
       return;
     }
@@ -237,7 +236,6 @@ window.CampaignLab=(()=>{
     const current=data.jobs[data.current],stale=Date.now()-Date.parse(data.updated)>90000;
     const status=data.status==='complete'?'已完成':data.status==='interrupted'?'已中断':stale?'进度未更新':'正在采样';
     const badge=status+' · '+n+' / '+total+' 局';
-    $('arenaBadge').textContent=badge;
     $('campaignStatus').innerHTML='<strong>'+badge+'</strong><span>'+esc(current?titles[current.stage]+' · '+cls[current.cls]+' · 种子 '+current.seed:'连续样本 '+data.updated.slice(0,10)+' · 固定步长 '+data.stepMs+' ms')+'</span>';
     $('runProgress').firstElementChild.style.width=n*100/total+'%';
     if(report?.updated===data.updated&&report.hash===data.hash)return;

@@ -20,6 +20,10 @@ main(async()=>{
         .replace('renderer.render(scene, camera);','')
         .replace('window.__arenaCtl = ctl;',`
           window.__arenaCtl=ctl;
+          window.selectPin=()=>{
+            ctl.target=game.ruins.manual=game.enemies.find(e=>e.kind==='pin');
+            ctlTarget(player);
+          };
           const gl=renderer.getContext(),upload=gl.bufferData.bind(gl);
           const vao=gl.createVertexArray?gl:gl.getExtension('OES_vertex_array_object');
           const key=vao===gl?'createVertexArray':'createVertexArrayOES',create=vao[key].bind(vao);
@@ -71,6 +75,19 @@ main(async()=>{
       if(r.drain?.dur!==14)throw Error('Missing twin pins');
       return {well,pin,shift,twins,after:await runFrame()};
     });
+    await page.evaluate(async()=>{if(document.fullscreenElement)await document.exitFullscreen();selectPin();});
+    for(const [width,height] of [[812,375],[640,320]]){
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(w=>window.innerWidth===w,width);
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      assert.ok(await page.evaluate(()=>{
+        const rect=sel=>document.querySelector(sel).getBoundingClientRect();
+        const hero=rect('.hero-plate'),target=rect('#tFrame'),boss=rect('#bossBar');
+        return target.left>hero.right&&target.top===hero.top&&rect('#ruinsParty').top>hero.bottom&&
+          boss.top>=rect('#ruinsMap').bottom&&rect('#ruinsDetails').bottom<rect('.slot[data-k=u]').top&&
+          document.querySelector('#tName').textContent.includes('魂钉')&&document.querySelector('#bossPercent').textContent.endsWith('%');
+      }), 'Pin selection keeps boss information below the map and above skills at '+width);
+    }
     release();
     await page.waitForFunction(()=>readyVoice('well'));
     assert.equal(requests,1,'no second media request while decoding');

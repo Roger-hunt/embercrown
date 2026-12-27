@@ -42,6 +42,25 @@ main(async () => {
     await page.waitForSelector('#content:not([hidden])');
     assert((await page.textContent('#finding')).includes('正常时钟 3/3'));
     assert((await page.textContent('#updated')).includes('备用静态快照'));
+    await page.waitForSelector('#buildReport:not([hidden])');
+    assert.equal(await page.locator('#buildMetrics tbody tr').count(),6);
+    assert.match(await page.textContent('#buildMetrics'),/狂战士/);
+    await page.selectOption('#buildClass','ranger');
+    await page.selectOption('#buildGear','empty');
+    await page.selectOption('#buildMode','stream');
+    assert.match(await page.textContent('#buildMetrics'),/刺客/);
+    assert.match(await page.textContent('#buildJourney'),/一周目/);
+    assert.match(await page.textContent('#buildBadge'),/调整前后各/);
+    assert.match(await page.textContent('#buildMetrics'),/峰值敌数/);
+    await page.selectOption('#buildWave','boss');
+    assert(await page.isDisabled('#buildMode'));
+    assert.equal(await page.inputValue('#buildMode'),'standard');
+    assert.equal(await page.locator('#buildEvents tbody tr').count(),12);
+    assert.equal(await page.locator('#buildBoons tbody tr').count(),12);
+    assert.match(await page.textContent('#buildMetrics'),/转阶段次数/);
+    await page.selectOption('#buildWave','early');
+    assert.equal(await page.inputValue('#buildMode'),'stream');
+    assert.doesNotMatch(await page.textContent('#buildMetrics'),/NaN|undefined/);
     assert.equal(await page.locator('#stageGrid button').count(),8);
     await page.click('[data-stage="blood"]');
     assert.equal(await page.locator('#bossMetrics tbody tr').count(),9);
@@ -88,16 +107,13 @@ main(async () => {
       return output;
     });
     assert(skills.every(s=>s.ok&&s.finite));
-    assert.equal(skills.find(s=>s.cls==='ranger'&&s.slot==='u').initial,0.85);
-    assert.equal(skills.find(s=>s.cls==='mage'&&s.slot==='u').initial,1.8);
+    assert.equal(skills.find(s=>s.cls==='ranger'&&s.slot==='u').initial,0.32);
+    assert.equal(skills.find(s=>s.cls==='mage'&&s.slot==='u').initial,undefined);
     const volley=skills.find(s=>s.cls==='ranger'&&s.slot==='u').samples;
-    assert(!volley[0].draw && volley.slice(7,16).every(s=>s.draw) && volley.slice(18).every(s=>!s.draw),
+    assert(volley.slice(3,6).every(s=>s.draw) && volley.slice(7).every(s=>!s.draw),
       'one draw, hold until the end of the cast, release without drawing twice');
-    const channel=skills.find(s=>s.cls==='mage'&&s.slot==='u').samples;
-    assert(channel[0].pitch>channel[3].pitch && channel[31].pitch<channel[34].pitch && channel[34].pitch<channel[35].pitch,
-      'mage raises the staff gradually and eases back to idle at the end of the channel');
     assert(await page.evaluate(()=>__arenaTest.logs.demo.some(e=>e.cls==='ranger'&&e.message.includes('读条完成'))));
-    assert(await page.evaluate(()=>__arenaTest.logs.demo.some(e=>e.cls==='mage'&&e.message.includes('引导结束'))));
+    assert(await page.evaluate(()=>__arenaTest.logs.demo.some(e=>e.cls==='mage'&&e.message.includes('炼狱火海'))));
     const previous=await page.evaluate(()=>__arenaTest.logs.demo.filter(e=>e.label==='技能').length);
     await page.evaluate(()=>__arenaTest.queueSkills());
     await page.click('#motionToggle');
@@ -143,6 +159,7 @@ main(async () => {
     assert.equal(await page.locator('#arenaLog .log-repeat').filter({hasText:/^×5$/}).count(),1);
     await page.setViewportSize({width:390,height:1000});
     await page.selectOption('#classFilter','mage');
+    assert.match(await page.textContent('#buildMetrics'),/白袍法师/);
     assert(await page.evaluate(()=>__arenaTest.actors.every(a=>a.group.visible===(a.cls==='mage'))));
     assert(await page.evaluate(()=>{const roster=document.getElementById('partyRoster'),member=document.querySelector('[data-member="mage"]');const r=roster.getBoundingClientRect(),m=member.getBoundingClientRect();return m.left>=r.left-1&&m.right<=r.right+1;}),'report filter scrolls the selected mobile skill card into view');
     await page.selectOption('#classFilter','all');
@@ -165,7 +182,7 @@ main(async () => {
     assert((await f.textContent('#updated')).includes('备用静态快照'));
     assert.equal(await f.locator('#stageGrid button').count(),8);
     await fallback.close();
-    console.log('PASS timeline: 12 original skills, channel timings/labels, auto rotation, compact attack counts, frozen journal/unread count, skill filter, mobile class focus, 5 widths, reduced motion and WebGL fallback');
+    console.log('PASS timeline: 12 original skills, cast timings/labels, P4 build filters, auto rotation, compact attack counts, frozen journal/unread count, skill filter, mobile class focus, 5 widths, reduced motion and WebGL fallback');
     return 0;
   } finally { if(browser)await browser.close();await srv.stop(); }
 });

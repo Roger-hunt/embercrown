@@ -40,14 +40,23 @@ main(async()=>{
         pillars.push({x:0,z:5,r:1});shot(p);advance();pillars.pop();
         checks.cover=p.hp===saved&&!g.projectiles.length;
         g.cycle=3;startWave(38);
-        checks.growth=g.packDmg<g.waveDmg&&Math.abs(g.bossHp-(.85+.08*37)*1.48)<.001;
+        const {BAL}=fireTest;
+        checks.growth=g.packDmg<g.waveDmg&&Math.abs(g.bossHp-(.85+.08*(19+18*.64))*1.48)<.001;
+        checks.pack= Math.abs(g.waveHp-BAL.hp(20+18*.34)*1.30)<.001;
+        checks.cap=BAL.endlessCap(20,false)===20&&BAL.endlessCap(38,false)===12&&BAL.endlessCap(45,true)===9;
+        checks.ramp=[15,20,21,37,38,39,49,100].every(n=>
+          BAL.packWave(n)>BAL.packWave(n-1)&&BAL.bossWave(n)>BAL.bossWave(n-1)&&
+          (n>20||BAL.packWave(n)===n&&BAL.bossWave(n)===n));
+        p.nextLockAt=0;
+        checks.packLock=fireTest.reserveLock(p)&&Math.abs(p.nextLockAt-g.time-3.1)<1e-5;
+        checks.escort=BAL.escortBudget(20)===BAL.budget(20)&&BAL.escortBudget(40)===BAL.budget(20)+5;
         const oldBoss=g.boss;
         g.wave=45;
         g.boss={type:'blackKnight',state:'cwind',r:.97};
         p.nextLockAt=0;
         checks.charge=!fireTest.reserveLock(p)&&fireTest.chargeRadius(g.boss,p)===g.boss.r+p.r+.55;
         g.boss.state='cleave';checks.cleave=!fireTest.reserveLock(p);
-        g.boss.state='rec';checks.recovery=fireTest.reserveLock(p)&&Math.abs(p.nextLockAt-g.time-3.2)<1e-5;
+        g.boss.state='rec';checks.recovery=fireTest.reserveLock(p)&&Math.abs(p.nextLockAt-g.time-4.2)<1e-5;
         g.boss=oldBoss;
         return checks;
       });

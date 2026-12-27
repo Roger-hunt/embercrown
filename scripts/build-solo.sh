@@ -157,7 +157,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         keys.add('song')
     for key in keys:
         archive.getinfo(root + 'assets/voice/en/' + key + '.mp3')
-    for sheet in ('skills', 'talents', 'heroes', 'items', 'set-arms', 'set-helms', 'set-garb', 'set-ruins', 'wardrobe', 'enemies'):
+    for sheet in ('skills', 'talents', 'heroes', 'items', 'set-arms', 'set-helms', 'set-garb', 'set-ruins', 'wardrobe', 'enemies', 'party'):
         archive.getinfo(root + 'assets/icons/' + sheet + '.webp')
     bad = archive.testzip()
     if bad is not None:

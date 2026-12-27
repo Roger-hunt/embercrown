@@ -18,6 +18,7 @@ def block(start, end):
 
 
 sections = [
+    block('const angDiff =', '\n'),
     block('const gradMap = new T.DataTexture', 'M.efire ='),
     block('const geoCache = new Map();', 'function flatDecal'),
     block('const vcMat =', '/* ================= arena'),
@@ -27,11 +28,12 @@ sections = [
     block('const PN = 700;', '/* ---- 破釜沉舟').replace('const PN = 700;', 'const PN = 96;'),
     block('const WALL_DOME_GEO =', 'function lineFx('),
     block('const RES = {', 'const ENEMY = {'),
-    block('function heroAttack(', '/* ---- 5 号位移技能'),
+    block('function onHasteSeal(', '/* ---- 5 号位移技能'),
     block('function makeMark(', 'function canStartUlt('),
-    block('function ultCast(', 'function castStop('),
+    block('function ultCast(', 'function castStop(').replace("    $('castBar').classList.add('volley');", ''),
     block('function castDone(', 'function updatePlayer('),
-    block('function projMesh(', 'function potionMesh('),
+    block('function mobileVolley()', 'function volleyStickAim('),
+    block('const volleyTrail =', 'function potionMesh('),
     block('function updateFx(', '/* ================= waves'),
 ]
 # Keep the actual spin tick logic as well, rather than recreating an animation.
@@ -45,12 +47,14 @@ window.ArenaGameAnimation = {
   sourceHash: 'DIGEST',
   create(scene, onEvent = () => {}) {
     const T = THREE, TAU = Math.PI * 2;
-    const game = {time:0, state:'solo', enemies:[], critters:[], projectiles:[], zones:[], fx:[], shake:0};
+    const game = {time:0, state:'playing', props:[], enemies:[], critters:[], projectiles:[], zones:[], fx:[], shake:0};
     const quality = 'high', dummy = new T.Object3D(), tmpC = new T.Color();
     const clamp = (v,a,b) => Math.max(a,Math.min(b,v)), lerp = (a,b,k) => a+(b-a)*k;
     const rand = (a=1,b) => b === undefined ? Math.random()*a : a+Math.random()*(b-a);
     const pick = a => a[Math.floor(Math.random()*a.length)];
     const noop = () => {}, sfx = new Proxy({}, {get:()=>noop});
+    const held=()=>false, hasArenaMod=()=>false, restingKeg=()=>false;
+    const hitKegsInArc=noop, hitKegsInRadius=noop, detonateKeg=noop, tone=noop, healingPulse=noop;
     const buildKnight=noop, buildRanger=noop, buildMage=noop;
     const hitCrittersInArc=noop, hitCrittersInRadius=noop, hurtEnemy=noop, hurtPlayer=noop, killCritter=noop;
     const floatText=noop, castShow=noop, castEnd=noop, castProg=noop, noise=noop, stopMoveInput=noop, showErr=noop;
@@ -60,10 +64,11 @@ window.ArenaGameAnimation = {
     function pay(p,i) { return true; } // Isolated preview: no resource accounting or invented damage results.
 '''.replace('DIGEST', digest)
 suffix = '''
+    const volleyGuide=makeVolleyGuide();
     function makeActor(cls) {
       const def=CLASSES[cls], rig=makeRig(cls);
       if (!def || !rig) throw Error('Missing game rig: '+cls);
-      const p={def,rig,root:rig.root,x:0,y:0,z:0,r:.5,face:0,aimA:0,mastery:0,atkMul:1,cdr:1,
+      const p={def,rig,talents:[0,0],root:rig.root,x:0,y:0,z:0,r:.5,face:0,aimA:0,mastery:0,atkMul:1,cdr:1,
         atkDur:def.atkDur,style:def.style,seed:0,walk:0,windK:0,atkT:0,landT:0,
         air:false,moving:false,dead:false,casting:false,cast:null,res:100,spinUltT:0,spinT:0,
         spinTickT:0,spinHealed:0,wallT:0,cds:{atk:0,q:0,e:0,u:0},cdMax:{},shield:makeWallDome()};
@@ -93,7 +98,13 @@ suffix = '''
       player=p; game.time=time;
       for (const key in p.cds) p.cds[key]=Math.max(0,p.cds[key]-dt);
       p.wallT=Math.max(0,p.wallT-dt);
-      if(p.cast) {p.cast.t+=dt;if(p.cast.t>=p.cast.dur) {const channel=!!p.cast.chan;castDone(p);onEvent({phase:'castDone',name:p.def.ult.name,channel});}}
+      if(p.cast) {
+        const c=p.cast;
+        c.t+=dt;
+        const sweep=c.mark?.userData.sweep;
+        if(sweep)sweep.scale.setScalar(4+(p.def.ult.range-4)*Math.min(1,c.t/c.dur));
+        if(c.t>=c.dur) {castDone(p);onEvent({phase:'castDone',name:p.def.ult.name,channel:!!c.chan});}
+      }
       __SPIN_TICK__
       p.atkT=Math.max(0,p.atkT-dt);p.casting=!!p.cast;
       poseHumanoid(p.rig,p);

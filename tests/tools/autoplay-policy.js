@@ -55,7 +55,7 @@ module.exports = (manual = false) => {
         if (g.phase === 'cleared') { if (window.__bossMode) return; row.cleared = true; document.getElementById('btnSkipWait').click(); return; }
         if (g.phase !== 'fight') return;
         const foes = g.enemies.filter(e => !e.dead && !e.cine);
-        const target = foes.sort((x, y) => Math.hypot(x.x - p.x, x.z - p.z) - Math.hypot(y.x - p.x, y.z - p.z))[0];
+        const target = foes.find(e=>e.messenger) || foes.filter(e=>!e.immune).sort((x, y) => Math.hypot(x.x - p.x, x.z - p.z) - Math.hypot(y.x - p.x, y.z - p.z))[0];
         if (!target) return;
         ctl.target = target; ctl.yaw = Math.atan2(target.x - p.x, target.z - p.z);
         a.aim.x = target.x; a.aim.z = target.z;
@@ -66,7 +66,10 @@ module.exports = (manual = false) => {
           return;
         }
         const distance = Math.hypot(target.x - p.x, target.z - p.z);
-        const melee = p.def.id === 'knight', mage = p.def.id === 'mage';
+        // Close with an isolated foe for twin strikes, avoid diving into a crowd.
+        const ambush = p.def.id==='ranger' && p.talents?.[1]===4 && distance<7 &&
+          foes.filter(e=>Math.hypot(e.x-target.x,e.z-target.z)<5).length<=2;
+        const melee = p.def.id === 'knight'||ambush, mage = p.def.id === 'mage';
         // Break out of a stand-off with a ranged foe or a pillar.
         const remaining = foes.reduce((n,e)=>n+e.hp,0);
         if (health !== remaining) { health = remaining; lastHit = g.time; }
@@ -74,7 +77,7 @@ module.exports = (manual = false) => {
           a.keys.KeyW = true;
           a.keys.KeyD = (g.time - lastHit) % 4 < 1.2;
           a.keys.Digit1 = true;
-          if (melee && distance > 4 && p.cds.dodge <= 0) press('Digit5');
+          if (p.def.id === 'knight' && distance > 4 && p.cds.dodge <= 0) press('Digit5');
           return;
         }
         // Evaluate candidate movement against projected hostile shots and ground AoEs.
@@ -110,7 +113,8 @@ module.exports = (manual = false) => {
           return score;
         };
         const stationaryRisk = risk(0, 0);
-        if (stationaryRisk < 10 && (!mage || (distance > 10 && shots.length === 0 && zones.length === 0))) {
+        // Arena Inferno no longer channels. It can be placed in a short opening.
+        if (mage ? distance<19 && stationaryRisk<70 : stationaryRisk<10) {
           if (p.cast) return;
           if (ctl.aiming || (g.time >= nextUlt && p.cds.u <= 0 && p.res >= p.def.cost[3] && !p.air && !(p.dashT > 0))) {
             press('Digit4'); if (!ctl.aiming) nextUlt = g.time + 2; return;

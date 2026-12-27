@@ -119,7 +119,7 @@ body.rot90 #ui{
 #bossEnrage{text-shadow:0 1px 2px #160d22,0 0 4px #160d22}
 @media(max-width:680px){#bossCast{gap:.32em;padding:4px 5px 6px}#bossSpell{display:none}}
 #bossProgress{position:absolute;bottom:0;left:0;height:3px;width:100%;background:currentColor;transform-origin:left}
-#bossBar{position:absolute;left:50%;top:56px;transform:translateX(-50%);width:min(440px,52vw);text-align:center;pointer-events:none;z-index:2}
+#bossBar{position:absolute;right:0;top:56px;width:202px;text-align:left;pointer-events:none;z-index:2}
 .boss-name{font-family:var(--f-display);font-size:16px;line-height:1.15;margin-bottom:2px;text-shadow:0 2px 0 var(--ink),0 0 8px var(--ink)}
 .bar.boss{height:14px}
 .bar.boss i{background:linear-gradient(#ffb066,var(--blood))}
@@ -665,7 +665,7 @@ body.touch .ibtn,body.rot90 .ibtn{width:32px;height:32px;font-size:13px;border-r
 body.touch #board,body.rot90 #board{width:auto;height:32px;padding:0 8px;font-size:11.5px;gap:4px}
 body.touch #board svg,body.rot90 #board svg{width:14px;height:14px}
 body.touch #board b,body.rot90 #board b{font-size:12.5px}
-body.rot90 #bossBar{top:42px;width:min(300px,45%)}
+
 body.touch #feed,body.rot90 #feed{font-size:11px;gap:2px;max-width:48%}
 /* Keep the lower-left anchor fixed and let touches pass through to the stick. */
 body.touch:not(.pad) #feed .fd.boss:has(~ .fd.boss){display:none}
@@ -704,7 +704,7 @@ body.rot90 #rosterPanel{width:min(480px,92%);max-height:82%}
   .bar{height:15px}.bar span{font-size:10px}.bar.res{height:13px}.bar.res span{font-size:9.5px}
   .wave-plate{padding:0 6px}.wave-n{font-size:15px}.wave-n b{font-size:19px}.wave-left{font-size:11px}
   .ibtn{width:34px;height:34px;font-size:14px;border-radius:9px}
-  #bossBar{top:42px;width:min(300px,38vw)}
+
   .boss-name{font-size:13.5px}
   .bar.boss{height:11px}
   #buffBar{top:38px;max-width:190px;gap:4px}
@@ -910,8 +910,8 @@ body.touch:not(.pad) #btnKeybinds{display:none}
   .cp-gear-row{padding:3px 6px}#charPanel .hint{display:none}
 }
 </style>
-<link rel="stylesheet" href="pve/ruins.css?v=quest1">
-<link rel="stylesheet" href="interface.css?v=hud4">
+<link rel="stylesheet" href="pve/ruins.css?v=party3">
+<link rel="stylesheet" href="interface.css?v=hud7">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -922,7 +922,17 @@ body.touch:not(.pad) #btnKeybinds{display:none}
   <div id="afkTip" hidden></div>
   <div id="ruinsPanel" class="screen center" role="dialog" aria-labelledby="ruinsTitle" hidden><section></section></div>
   <div id="hud" hidden>
-    <div id="ruinsHUD" hidden><div id="ruinsGoal"></div><div id="ruinsQuestTrack"></div><div id="ruinsCue"></div><canvas width="220" height="220" id="ruinsMap"></canvas></div>
+    <div id="ruinsHUD" hidden>
+      <div id="ruinsTrack">
+        <canvas width="220" height="220" id="ruinsMap"></canvas>
+        <div id="ruinsDetails">
+          <div id="ruinsArea"></div>
+          <div id="ruinsGoal"></div>
+          <div id="ruinsQuestTrack"></div>
+          <div id="ruinsCue"></div>
+        </div>
+      </div>
+    </div>
     <div class="hud-top">
       <div class="frames">
         <div class="plate hero-plate">
@@ -935,6 +945,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
         </div>
         <div id="ruinsParty" hidden></div>
         <div class="plate hero-plate foe" id="tFrame" hidden>
+          <div id="targetEffects" hidden></div>
           <div class="rune" id="tRune">敌</div>
           <div class="hero-info">
             <div class="hero-name" id="tName"></div>
@@ -971,7 +982,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <div class="boss-head">
         <div id="bossPortrait" aria-hidden="true"></div>
         <div class="boss-info">
-          <div class="boss-name" id="bossName"></div>
+          <div class="boss-name" id="bossName"></div><span id="bossPercent"></span>
           <div class="bar boss"><i id="bossFill"></i></div>
         </div>
       </div>
@@ -1044,7 +1055,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <h2 id="verTitle">版本 v2.3.0 · 最近更新</h2>
       <p id="verStale" class="ver-stale" hidden><span id="verStaleText"></span></p>
       <ul id="verList">
-        <li>职业天赋树与六大进阶（P4）：骑士/游侠/法师独立天赋树（各 2 分支、每职业 9 点、投入 8 点进阶，共 6 种进阶），通过周目首领首杀与副本首通获取并支持旧档补算、免费洗点；联机对战保持基础职业不变。</li>
+        <li>职业天赋树与六大进阶（P4）：骑士/游侠/法师独立天赋树（各 2 分支、每职业 9 点、投入 8 点进阶，共 6 种进阶），通过周目首领首杀与副本首通获取并支持旧档补算，整套重置消耗 5 余烬粉尘；联机对战保持基础职业不变。</li>
         <li>战斗机制全面升级（P3）：竞技场首领加入 55% 预告/半血转阶段、设置内可切换完整/精简/关闭预警；二周目起精英带狂怒/再生词缀，技能命中 3 次可破银盾并击晕；补强三职业精英/首领单体联动；无尽第 20/25/30+ 波加入食人魔复生使者、巫妖蚀目凝视与黑暗骑士卫冕冠军塞维尔，并可选「持续增援」实验开关。</li>
         <li>核心乐趣与节奏重构（P2.5）：《眠月遗迹》四档倍率拉升并从史诗/传说渐进撤除教学与安全高亮提示；竞技场改为前期逐个出怪、提高单体血量/伤害并降低密度；加入余烬火药桶（独立于大招 CD）、战魂圈、抱桶刺客/战旗狂战变体与第 3/6 波非阻塞场地词条；三职业加入动作级命中减大招 CD 与冲锋顺劈/减速点射/冻结碎冰联动，炼狱火海脱手可移动，游侠大招支持移动蓄力。</li>
         <li>装备经济与图标美术更新：下调部位强化消耗（盾牌半价）、提高分解粉尘收益并收紧掉落装等地板，过期普通装自动转粉尘；新增职业/技能/套装/天赋/衣橱等全新图标资源与 SVG 图标（server.js 补齐 .webp MIME）。</li>
@@ -1170,6 +1181,9 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <header><h2 id="talentTitle"></h2><b id="talentPoints"></b></header>
       <small id="talentInfo"></small>
       <div id="branches"></div>
+      <div id="talentBill" hidden>
+        <strong></strong><p></p><b></b>
+      </div>
       <small id="talentStatus" aria-live="polite"></small>
       <footer><button id="talentReset"></button><button id="talentClose"></button><button id="talentSave"></button></footer>
     </section>
@@ -1368,9 +1382,13 @@ body.touch:not(.pad) #btnKeybinds{display:none}
     <div class="plate card keybinds-card">
       <h2 id="kbTitle">键位设置</h2>
       <p id="kbSub">点击动作后按新键 · Esc 取消</p>
-      <div class="kb-grid" id="kbGrid"></div>
-      <div class="kb-foot" id="kbFoot"></div>
+      <div class="kb-layout">
+        <div id="padFigure" hidden></div>
+        <div class="kb-grid" id="kbGrid"></div>
+        <div class="kb-foot" id="kbFoot"></div>
+      </div>
       <div class="row">
+        <button type="button" class="go alt" id="btnPadGuide" hidden></button>
         <button type="button" class="go alt" id="btnResetBinds">恢复默认</button>
         <button type="button" class="go" id="btnCloseBinds">完成</button>
       </div>
@@ -1446,15 +1464,15 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 <script src="vendor/three.min.js"></script>
 <script src="models/model-motion.js?v=p25a"></script>
 <script src="models/model-upgrade.js?v=p25a"></script><script src="models/equipment.js"></script>
-<script src="models/run-gear.js?v=p25a"></script>
+<script src="models/run-gear.js?v=p4b"></script>
 <script src="models/arena-boss.js?v=trees1"></script>
-<script src="models/talents.js?v=2"></script>
-<script src="models/gear-stash.js?v=sets1"></script>
+<script src="models/talents.js?v=4"></script>
+<script src="models/gear-stash.js?v=respec1"></script>
 <script src="models/wardrobe.js?v=2"></script>
-<script src="pve/ruins-models.js?v=pins1"></script>
+<script src="pve/ruins-models.js?v=elf1"></script>
 <script src="pve/ruins-stage.js?v=p25a"></script>
 <script src="pve/ruins-story.js?v=quest1"></script>
-<script src="pve/ruins.js?v=sets1"></script>
+<script src="pve/ruins.js?v=party2"></script>
 <script>
 (() => {
 'use strict';
@@ -1559,7 +1577,7 @@ function enemyText(def) {
 function boonText(b) {
   if(!game.ruins && OPENING_BOONS.includes(b)){
     const desc=b===BOONS[1]?t('基础攻速 +9%','Base attack speed +9%'):
-      b===BOONS[6]?t('技能冷却缩短 6%','Skill cooldowns −6%'):
+      b===BOONS[6]?t('技能冷却缩短 8%','Skill cooldowns −8%'):
       t('生命上限 +','Max HP +')+Math.round(player.def.hp*0.09);
     return {...b,name:lang==='en'?EN_DATA.boons[b.name].name:b.name,desc};
   }
@@ -3305,7 +3323,7 @@ const sfx = {
 const game = {
   state: 'login', time: 0, wave: 0, kills: 0, phase: '', phaseT: 0, waveHp: 1, waveDmg: 1, packDmg: 1, bossHp: 1,
   enemies: [], critters: [], critterTimers: [], corpses: [], projectiles: [], zones: [], pickups: [], loot: [], props: [], fx: [], spawnQ: [], spawnT: 0,
-  shake: 0, hitstop: 0, excite: 0, boss: null, arenaMods: [],
+  shake: 0, hitstop: 0, excite: 0, boss: null, arenaMods: [], arenaOffers: [],
 };
 /* 页面自认为的版本。与 wrangler.jsonc 的 vars.APP_VERSION、package.json 的 version 三处保持一致。
    加载后若服务器上的版本比它新，左下角版本按钮变成「待更新」——只改文案，不弹窗、不打断。 */
@@ -3712,7 +3730,7 @@ const BOONS = [
   { rune: '风', ico: 'dash', name: '迅捷之靴', limit:3, desc: '基础移速 +4%', apply: (p,n) => p.speed = p.def.speed*(1+0.04*n) },
   { rune: '血', ico: 'fang', name: '嗜血獠牙', limit:2, desc: '每次击杀回复 1 点生命，每秒最多回复生命上限的 1%', apply: (p,n) => p.killHeal = n },
   { rune: '暴', ico: 'crit', name: '致命直觉', limit:4, desc: '暴击率 +6%，暴击造成双倍伤害', apply: (p,n) => p.crit = 0.05 + 0.06*n },
-  { rune: '智', ico: 'nova', name: '奥术沙漏', limit:4, desc: '技能冷却缩短 6%', apply: (p,n) => p.cdr = 0.94**n },
+  { rune: '智', ico: 'nova', name: '奥术沙漏', limit:4, desc: '技能冷却缩短 6%', apply: (p,n) => p.cdr = (game.ruins ? 0.94 : 0.92)**n },
   { rune: '艺', ico: 'blade', name: '武艺精通', limit:2, desc: p => p.def.mastery, apply: (p,n) => p.mastery = n },
   { rune: '盾', ico: 'bash', name: '守护符文', limit:4, desc: '受到的伤害 -5%', apply: (p,n) => p.armor = (p.def.armor??1)*0.95**n },
   { rune: '愈', ico: 'heal', instant: true, name: '生命泉水', desc: '本次回复提高至生命上限的 35%', apply: p => heal(p.maxHp*0.35), cond: p => p.hp < p.maxHp*0.7 },
@@ -3748,25 +3766,66 @@ const ARENA_MODS = [
   { id: 'spiritHaste', name: ['战魂狂潮', 'War Spirit Frenzy'], desc: ['阵内攻速 +25%，击杀 4 个敌人引爆战魂', '+25% attack speed on seal, 4 kills to trigger'] },
   { id: 'chainWave', name: ['连杀震波', 'Killstreak Nova'], desc: ['1 秒内连杀 3 只触发清场震波', '3 kills within 1s trigger a shockwave'] },
 ];
+// Faceted silhouettes use the same palette as the physical props.
+const modArt={
+  kegFire:`<path fill="#e4562e" d="M9 47 2 31l9 5-2-19 10 6L32 1l2 14 9-5-1 15 12-7-2 19 9-5-6 19-23 11Z"/>
+    <path fill="#ffb03f" d="m6 38 11 5-4-15 13 3 6-20 5 18 12-4-3 17 10-3-7 15-23 4Z"/>
+    <g transform="rotate(12 32 38)"><path fill="#783d29" d="m17 23 14-5 15 3 5 17-3 16-15 6-17-4-3-15Z"/>
+    <path fill="#c06a39" d="m17 23 10 4-2 16 2 15-11-2-3-15Z"/><path fill="#994d28" d="m27 27 12-1 2 15-2 17-12 1-2-16Z"/>
+    <path fill="#f39f52" d="m17 23 12-6 13 1 5 5-9 5-12-1Z"/><path fill="#4d3340" d="m14 29 12 4 13-1 10-4 1 6-11 4-13 1-13-4Zm-1 16 12 4 15-1 11-5-1 6-11 5-14 1-11-4Z"/>
+    <path fill="#988589" d="m14 29 12 4-1 5-12-4Zm0 16 11 4v5l-11-4Z"/></g><path fill="#ffdf78" d="m29 21 6-13 4 8-3 7Z"/>`,
+  pillarSlam:`<path fill="#5b6780" d="m29 9 22-4 8 6-4 7-2 26 7 4-1 8-27 5-8-6 1-7 7-3 2-26-7-4Z"/>
+    <path fill="#e6d5b1" d="m33 17 13-2-2 30-13 2Z"/><path fill="#a39791" d="m46 15 9-2-2 31-9 1Z"/>
+    <path fill="#f4dfb3" d="m26 9 22-7 11 6-23 7Z"/><path fill="#bf985d" d="m26 9 10 6 23-7-1 7-22 6-10-6Z"/>
+    <path fill="#d4baa0" d="m24 48 8-5 20-3 8 7-26 6Z"/><path fill="#c18845" d="m24 48 10 5 26-6-1 7-25 6-10-5Z"/>
+    <path fill="#4d4750" d="m31 22 10 7 2-8 4 11-7 3 2 10-11-12Z"/>
+    <path fill="#ef7137" d="M1 36 19 30 9 13l20 11 3-11 5 16 12 2-14 6-5 14-5-11-16 7 9-10Z"/><path fill="#ffe68a" d="m8 34 19-3-5-8 12 8 9 1-12 4-7 5 2-6Z"/>`,
+  spiritHaste:`<path fill="#b17736" d="M1 44 16 32l17-4 19 5 11 11-11 11-20 6-20-6Z"/>
+    <path fill="#ffcf6c" d="m1 44 15-12 17-4 19 5 11 11-11 8-20 6-19-5Z"/><path fill="#284765" d="m8 44 11-8 14-4 16 5 7 7-10 6-14 4-15-4Z"/>
+    <path fill="#63ead6" d="M32 49 18 38l-6-19 11 9 2-14 7-12 6 17 5 7 9-11-3 20-8 10Z"/>
+    <path fill="#26a8af" d="m32 49-4-18 6-10 5 13 11-11-3 15Z"/><path fill="#fff0aa" d="m25 36 7-9 7 9-7 10Zm-16 7 7-2 4 6Zm46 0-7-2-4 6Z"/>`,
+  chainWave:`<path fill="#de7434" d="m32 2 6 21L55 9 44 28l19 4-20 6 13 18-19-12-5 18-6-20L8 54l10-17-17-5 19-5L7 9l19 13Z"/>
+    <path fill="#ffcf5b" d="m2 28 12-11 14-4-14 8-6 10 8 10 17 5 20-8 4-8-4-7-11-7 14 4 7 11-8 13-22 8-21-5L1 36Z"/>
+    <path fill="#fff2b6" d="m13 31 14-5 5-16 6 16 13 5-12 4-7 11-5-11Z"/><path fill="#e66036" d="m25 30 7-10 7 10-7 9Z"/>`
+};
 const arenaModButtons = [2, 3, 1]; // Same order as the opening blessing.
 function arenaModOpen() {
   return game.state === 'playing' && game.phase === 'cleared' && !$('arenaModBar').hidden;
 }
+function arenaModOffers(wave){
+  if(game.ruins||![3,6].includes(wave))return [];
+  return ARENA_MODS.filter(m=>!game.arenaMods.includes(m.id)).slice(0,3);
+}
+function grantArenaMod(m,random=false){
+  if(!game.arenaOffers.includes(m))return;
+  game.arenaOffers=[];
+  game.arenaMods.push(m.id);
+  $('arenaModBar').hidden=true;
+  syncSkipWaitBtn();
+  sfx.bless();burst(player.x,1,player.z,0xffd266,18,6,.2,.65);
+  floatText(player.x,2.5,player.z,(random?t('随机 · ','Random · '):'')+t(...m.name),'crit');
+  renderBuffs();
+}
+function modIcon(id){
+  return '<svg class="ic mod-art" aria-hidden="true" viewBox="0 0 64 64">'+modArt[id]+'</svg>';
+}
+function modDescription(m){
+  return m.id==='pillarSlam'&&player.def.id!=='knight'
+    ? (player.def.id==='mage'?t('陨石','Meteor'):t('齐射','Fan Shot'))+t('推敌撞柱，晕 1.2 秒，易伤 25%',' pushes into pillars. Stun 1.2s, +25% taken')
+    : t(...m.desc);
+}
 function openArenaModBar() {
-  const el = $('arenaModBar'); if (!el || game.ruins) return;
-  const avail = ARENA_MODS.filter(m => !game.arenaMods.includes(m.id));
-  if (!avail.length) return;
-  el.innerHTML = '';
-  for (const m of avail.slice(0, 3)) {
+  const el=$('arenaModBar');
+  el.replaceChildren();
+  for(const m of game.arenaOffers){
     const b = document.createElement('button'); b.type = 'button'; b.className = 'amod-btn';
-    b.innerHTML = '<b></b><span></span>';
-    b.children[0].textContent = t(...m.name); b.children[1].textContent = t(...m.desc);
+    b.innerHTML = '<b></b><span></span>'+modIcon(m.id);
+    b.children[0].textContent = t(...m.name);
+    b.children[1].textContent = modDescription(m);
     inputHint(b.firstChild.appendChild(document.createElement('kbd')),String(el.childElementCount+1),arenaModButtons[el.childElementCount]);
     b.addEventListener('click', () => {
       if (!arenaModOpen() || b.parentNode !== el) return;
-      if (!game.arenaMods.includes(m.id)) game.arenaMods.push(m.id);
-      el.hidden = true; sfx.bless(); burst(player.x, 1, player.z, 0xffd266, 18, 6, 0.2, 0.65);
-      floatText(player.x, 2.5, player.z, t(...m.name), 'crit');
+      grantArenaMod(m);
       saveSoloState();
     });
     el.appendChild(b);
@@ -3785,11 +3844,14 @@ function clearArenaProps() {
   game.props.length = 0;
 }
 function findPropSpot(minR, maxR, pad = 2.2) {
-  for (let tries = 0; tries < 24; tries++) {
+  for (let tries = 0; tries < 80; tries++) {
     const a = rand(0, TAU), r = rand(minR, maxR), x = Math.sin(a) * r, z = Math.cos(a) * r;
     if (player && Math.hypot(x - player.x, z - player.z) < 4.5) continue;
     if (pillars.some(p => Math.hypot(x - p.x, z - p.z) < p.r + pad)) continue;
+    // A keg may still be here when a different seal activates.
+    if (SPIRIT_SITES.some(s=>Math.hypot(x-s.x,z-s.z)<SPIRIT_RADIUS+KEG_RADIUS))continue;
     if (game.props.some(k => Math.hypot(x - k.x, z - k.z) < k.r + pad + 1.2)) continue;
+    if (game.props.some(k=>k.flight&&Math.hypot(x-k.flight.x-k.flight.dx,z-k.flight.z-k.flight.dz)<2*KEG_RADIUS))continue;
     return { x, z };
   }
   return null;
@@ -3819,14 +3881,17 @@ function spawnSpiritSeal(wave){
     m.rotation.z=Math.PI/2-(i+1)*step+.037;
     segments.push(m);
   }
-  game.props.push({kind:'spirit',g,x,z,r:SPIRIT_RADIUS,kills:0,segments,idle,lit,gold,materials:[idle,lit,gold]});
+  game.props.unshift({kind:'spirit',g,x,z,r:SPIRIT_RADIUS,kills:0,segments,idle,lit,gold,materials:[idle,lit,gold]});
 }
-const KEG_BLAST=5.4, KEG_FLIGHT=.46, KEG_DELAY=.85;
+const KEG_COUNT=2, KEG_RADIUS=.56, KEG_BLAST=5.4, KEG_FLIGHT=.46, KEG_DELAY=.85;
 function spawnArenaProps(wave) {
-  clearArenaProps();
-  if (game.ruins || game.state === 'mp') return;
+  if (game.ruins || game.state === 'mp') return clearArenaProps();
+  // Rotate only the seal. Live kegs keep their meshes, trajectories and fuses.
+  const previous=game.props.findIndex(k=>k.kind==='spirit');
+  if(previous>=0)detachProp(game.props.splice(previous,1)[0]);
+  const remaining=game.props.filter(k=>k.kind==='keg'&&!k.dead).length;
   spawnSpiritSeal(wave);
-  for(let i=0;i<2;i++){
+  for(let i=remaining;i<KEG_COUNT;i++){
     const pt=findPropSpot(7,16,2.2);if(!pt)continue;
     const g=Gp(scene,pt.x,0,pt.z),body=Gp(g,0,.55);
     P(body,'cyl',[.48,.51,1.06,10],0x934520);
@@ -3836,7 +3901,7 @@ function spawnArenaProps(wave) {
     const marker=P(g,'ring',[.95,1,40],fxMat(0xff933a,.62),0,.04,0,-Math.PI/2);
     marker.castShadow=false;marker.scale.setScalar(.65);
     game.props.push({kind:'keg',g,body,fuseLight,marker,materials:[fuseLight.material,marker.material],
-      x:pt.x,z:pt.z,r:.56,fuse:0,flight:null,dead:false});
+      x:pt.x,z:pt.z,r:KEG_RADIUS,fuse:0,flight:null,dead:false});
   }
 }
 function restingKeg(k){return k.kind==='keg'&&!k.dead&&!k.flight&&k.fuse<=0;}
@@ -3978,8 +4043,9 @@ function healKill(v) {
   p.hkGot = (p.hkGot || 0) + g;
   heal(g);
 }
-function banner(h, sub = '') {
+function banner(h, sub = '', wave = false) {
   const b = $('banner'); $('banH').textContent = h; $('banP').textContent = sub;
+  b.classList.toggle('wave',wave);
   b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
 }
 
@@ -4362,10 +4428,11 @@ function pay(p, i) {
 }
 function hurtPlayer(dmg, sx, sz, kb = 7) {
   const p = player; if (!p || p.dead || p.inv > 0) return;
-  const ward=p.iceWard>0;
+  const ward=p.iceWard>0,guard=p.bladeGuard>0;
+  if(guard)p.bladeGuard=0;
   if(ward)p.iceWard=0;
   if(p.def.id==='knight'&&p.talents[0]&&p.wallT>0)gainRage(p,6);
-  const v = Math.max(1, Math.round(dmg * p.armor * (p.wallT > 0 ? 0.2 : ward?.4:1)));
+  const v = Math.max(1, Math.round(dmg * p.armor * (p.wallT > 0 ? 0.2 : ward?.4:guard?.65:1)));
   tpHurt(v);
   p.hp -= v; p.inv = 0.5; p.flash = 0.1; setFlash(p, true); gainRage(p, v * 0.65);
   const dx = p.x - sx, dz = p.z - sz, d = Math.hypot(dx, dz) || 1, k = kb * (p.def.id === 'knight' ? 0.6 : 1);
@@ -4465,8 +4532,11 @@ function healingPulse(p,fraction){
     if(gain>0){ally.hp+=gain;floatText(ally.x,2,ally.z,'+'+gain,'heal');}
   }
 }
+function onHasteSeal(p){
+  return !game.ruins && hasArenaMod('spiritHaste') && game.props.some(k => !k.dead && k.kind === 'spirit' && Math.hypot(p.x - k.x, p.z - k.z) < k.r);
+}
 function heroAttack(p, fa, lock=null) {
-  const inSpirit = !game.ruins && hasArenaMod('spiritHaste') && game.props.some(k => !k.dead && k.kind === 'spirit' && Math.hypot(p.x - k.x, p.z - k.z) < k.r);
+  const inSpirit=onHasteSeal(p);
   const d = p.def; p.cds.atk = d.atkCd / (p.atkMul * (inSpirit ? 1.25 : 1)); p.atkT = p.atkDur; p.castRelease = false; p.aimA = fa; p.aimT = 0.45;
   const act = { used: false };
   if (d.id === 'knight') {
@@ -4491,7 +4561,8 @@ function heroAttack(p, fa, lock=null) {
       }
     }
     hitCrittersInArc(p.x, p.z, fa, range, half);
-    hitKegsInArc(p.x, p.z, fa, range, half);
+    // Let a same-frame charge launch the barrel. The swing still hits its normal targets.
+    if(!held('dodge')||p.cds.dodge>0)hitKegsInArc(p.x, p.z, fa, range, half);
   } else if (d.id === 'ranger') {
     if(p.talents[1]===4){
       const foe=lock||game.enemies.find(e=>!e.dead&&!e.immune&&!e.cine&&Math.hypot(e.x-p.x,e.z-p.z)<=4&&Math.abs(angDiff(Math.atan2(e.x-p.x,e.z-p.z),fa))<1.1);
@@ -4502,6 +4573,7 @@ function heroAttack(p, fa, lock=null) {
         hurtEnemy(foe,14,{act,kind:'blade'});
         if(!foe.dead&&!foe.immune){
           hurtEnemy(foe,12,{act,kind:'blade',second:true});
+          p.bladeGuard=1.2;
           p.res=Math.min(100,p.res+5);
         }
         return;
@@ -4880,6 +4952,7 @@ function updatePlayer(dt) {
   if (p.inv > 0) p.inv -= dt; if (p.aimT > 0) p.aimT -= dt; if (p.landT > 0) p.landT -= dt;
   if(p.iceWard>0)p.iceWard-=dt;
   if(p.venom>0)p.venom-=dt;
+  if(p.bladeGuard>0)p.bladeGuard-=dt;
   if(p.renewCD>0)p.renewCD-=dt;
   if (p.wallT > 0) {
     p.wallT -= dt;
@@ -5232,9 +5305,7 @@ function noteBreak(e){
 function enemyLabel(e){
   if(e.champion)return t('「银冠」塞维尔','Sylas Silvercrown');
   if(e.messenger)return t('复生使者','Soul Runner');
-  const name=enemyText(e.d).name;
-  if(e.affix)return affixLabel(e)+' · '+name;
-  return name;
+  return enemyText(e.d).name;
 }
 // Only direct player hits advance a rotation. Environment, splash and NPC hits cannot cash it out.
 function rotationHit(p,e,o){
@@ -5277,6 +5348,20 @@ function rotationHit(p,e,o){
   }
   return factor;
 }
+// Aimed skills can finish a shove into a nearby pillar without scattering the
+// rest of a frozen or slowed pack. The collision itself still has to happen.
+function rangedSlam(e,o){
+  if(e.boss||e.messenger||e.slamCd>game.time||!(o.kind==='meteor'||o.kind==='arrow'&&o.sk)||!hasArenaMod('pillarSlam'))return;
+  const dx=e.x-player.x,dz=e.z-player.z,d=Math.hypot(dx,dz);
+  if(!d)return;
+  for(const post of pillars){
+    const x=post.x-e.x,z=post.z-e.z,r=Math.hypot(x,z);
+    if(!r||r-post.r-e.r>1.6||dx*x+dz*z<.8*d*r)continue;
+    // Several arrows from the same fan should produce only one impulse.
+    e.kx=x/r*21;e.kz=z/r*21;
+    return;
+  }
+}
 function hurtEnemy(e, base, o = {}) {
   if(e.invT>0){
     if(!e.immuneAt||game.time-e.immuneAt>.45){floatText(e.x,e.h,e.z,t('免疫','Immune'),'note');e.immuneAt=game.time;}
@@ -5308,6 +5393,7 @@ function hurtEnemy(e, base, o = {}) {
   if (game.ruins) v = ruins.damage(e,v,o);
   e.hp -= v; e.flash = 0.09; setFlash(e, true); e.barT = 3.5;
   if (o.kb) { const fx = o.fx === undefined ? p.x : o.fx, fz = o.fz === undefined ? p.z : o.fz, dx = e.x - fx, dz = e.z - fz, d = Math.hypot(dx, dz) || 1; e.kx += dx / d * o.kb / e.mass; e.kz += dz / d * o.kb / e.mass; }
+  if(e.hp>0&&o.sk)rangedSlam(e,o);
   if (o.slow) e.slow = Math.max(e.slow, o.slow);
   const cc = o.stun || o.freeze;
   if (cc) {
@@ -5440,10 +5526,13 @@ function aiMelee(e, dt, P_) {
 // A pack shares one aimed shot at a time. Other archers still fire along a line.
 function reserveLock(p){
   if(game.time<(p.nextLockAt||0))return false;
-  // In late boss fights, leave room to dodge the telegraphed attack.
+  // Later packs share a longer lock interval. Boss wind-ups also reserve a dodge window.
   const lateBoss=game.cycle===3&&game.boss&&game.wave>20;
   if(lateBoss&&['cwind','charge','cleave'].includes(game.boss.state))return false;
-  p.nextLockAt=game.time+2.2+(lateBoss?Math.min(1,(game.wave-20)*.05):0);
+  const delay=game.cycle===3&&!game.ruins?Math.min(1,Math.max(0,game.wave-20)*.05):0;
+  // A boss already contributes its own targeted attacks and ground warnings.
+  const bossGap=lateBoss?Math.min(1,Math.max(0,game.wave-30)*.1):0;
+  p.nextLockAt=game.time+2.2+delay+bossGap;
   return true;
 }
 function fireRanged(e,a){
@@ -5888,6 +5977,9 @@ function updateAlerts(b){
   const current=alertMode&&b&&!b.cine&&!player.dead&&game.state==='playing'?ArenaBoss.timeline(b,game.ruins):null;
   if(!current){bar.hidden=true;alertBeat='';return;}
   const [name,left,duration]=current;
+  // Localized instructions already include the time. Retain distinct, simultaneous warnings.
+  const tracked=game.ruins?.goalCast;
+  bar.classList.toggle('shared',!!tracked&&tracked.left===left&&tracked.dur===duration);
   const beat=name[1]+Math.ceil(left);
   if(alertMode===2&&beat!==alertBeat&&duration>=1.5&&left<=3&&left>0)tone(left<=1?880:620,.09,'sine',.085);
   alertBeat=beat;
@@ -6365,13 +6457,18 @@ const BAL = {
   elite: { from: 15, step: 5, max: 3, hp: 1.6, dmg: 1.35, speed: 0.92, scale: 1.18, resist: 0.15 },
   enrage: { from: 15, warn: 10, ogre: 90, lich: 90, blackKnight: 90, damage: 1.2, ogreSpeed: 1.25, ogreCd: 0.8, lichCd: 0.7, knightCd: 1 / 1.3 },
   cap:    n => Math.min(20, 4 + Math.floor(n * 0.85)),
-  // Endless keeps adding monsters. Ease the simultaneous load and pack HP slope.
-  packWave: n => n<=20?n:20+(n-20)*.65,
+  // Preserve ordinary-wave budgets. Boss escorts grow more slowly after W20.
+  escortBudget: n => n<=20?BAL.budget(n):BAL.budget(20)+(n-20)*.25,
+  packWave: n => n<=20?n:20+(n-20)*.34,
+  bossWave: n => n<=20?n:20+(n-20)*.64,
+  endlessCap: (n,boss) => Math.min(BAL.cap(n),boss
+    ? Math.max(9,14-Math.floor(Math.max(0,n-20)/3))
+    : Math.max(12,20-Math.floor(Math.max(0,n-20)/2))),
   packGap: n => Math.min(1.25,Math.max(0,n-14)*.055),
 };
 function buildWave(n) {
   const q = []; const bossWave = n % 5 === 0;
-  let budget = BAL.budget(n);
+  let budget = bossWave&&game.cycle===3?BAL.escortBudget(n):BAL.budget(n);
   if (bossWave) q.push(BOSS_ROT[(n / 5 - 1) % BOSS_ROT.length]);
   const pool = Object.keys(ENEMY).filter(k => ENEMY[k].cost && (!ENEMY[k].arenaOnly || !game.ruins) && ENEMY[k].from <= n+(game.cycle||0)*3);
   // Reserve part of each wave for light melee packs, including late cycles.
@@ -6396,6 +6493,8 @@ function buildWave(n) {
   return q;
 }
 function startWave(n) {
+  // A timeout, skipping the wait and resuming a cleared checkpoint all enter here.
+  if(game.arenaOffers?.length)grantArenaMod(pick(game.arenaOffers),true);
   clearSpecial(game.boss);
   if (devStartWave > 1 && n < devStartWave) n = devStartWave;   // 仅当服务器设置了 DEV_START_WAVE
   const cycle=game.cycle??0;
@@ -6407,8 +6506,9 @@ function startWave(n) {
   game.waveHp=BAL.hp(packWave)*[1,1.12,1.24,1.30][cycle];
   const damageScale=[1,1.07,1.14,1.20][cycle];
   game.packDmg=BAL.dmg(packWave)*damageScale;
-  game.waveDmg=BAL.dmg(n)*damageScale;
-  game.bossHp = BAL.bossHp(n)*[1,1.20,1.36,1.48][cycle];
+  const bossWave=cycle===3?BAL.bossWave(n):n;
+  game.waveDmg=BAL.dmg(bossWave)*damageScale;
+  game.bossHp = BAL.bossHp(bossWave)*[1,1.20,1.36,1.48][cycle];
   game.streaming=cycle===3&&game.stream&&n>=16&&n%5!==0;
   game.spawnQ = buildWave(n); game.spawnT = 0; game.packLeft = 0; game.packCount=0; game.phase = 'intro'; game.phaseT = 1.5;
   if(game.streaming)game.phaseT=.35;
@@ -6418,7 +6518,9 @@ function startWave(n) {
   saveSoloState();
   const boss = n % 5 === 0 ? ENEMY[game.spawnQ[0]] : null;
   const lb = boss ? enemyText(boss) : null;
-  banner(ruins.cycleName(cycle)+' · '+t('第 ' + n + ' 波', 'Wave ' + n), game.streaming?t('持续增援 · 清空本波','Reinforcements · Clear the wave'):lb ? t('首领登场：', 'Boss Appears: ') + lb.name : n===1?t('击杀小怪回复资源，加快攻击技能冷却','Kills restore resources and recharge attack skills'):t('闸门升起，怪物涌入', 'The gates rise—monsters pour in!'));
+  const intro=lb?lb.name:game.streaming?t('持续增援','Reinforcements'):
+    n===1?t('击杀回能，加快技能冷却','Kills restore resources and shorten cooldowns'):'';
+  banner(ruins.cycleName(cycle)+' · '+t('第 '+n+' 波','Wave '+n),intro,true);
   sfx.horn();
   if (!(boss && boss.cine)) { setGates(true); sfx.thud(); }
   tpWaveStart(n);
@@ -6428,7 +6530,7 @@ function updateWave(dt) {
   else if (game.phase === 'bossIntro') { if (!game.cine) game.phase = 'fight'; }
   else if (game.phase === 'fight') {
     game.spawnT -= dt;
-    const cap = game.cycle===3?Math.min(game.boss?14:20,BAL.cap(game.wave)):BAL.cap(game.wave);
+    const cap = game.cycle===3?BAL.endlessCap(game.wave,game.boss):BAL.cap(game.wave);
     if (game.spawnQ.length && game.spawnT <= 0 && game.enemies.length < cap) {
       const entry = game.spawnQ.shift(), type = typeof entry === 'string' ? entry : entry.type, boss = ENEMY[type].boss;
       // Early waves trickle in 1 by 1 from random gates; later waves ramp up to small packs.
@@ -6454,6 +6556,7 @@ function updateWave(dt) {
       game.phase = 'cleared'; game.phaseT = 2; game.excite = 1; sfx.cheer(); setGates(false);
       tpWaveEnd();
       heal(player.maxHp * 0.06);
+      game.arenaOffers=arenaModOffers(game.wave);
       const saved=saveSoloState();
       for (const p of game.projectiles) scene.remove(p.mesh); game.projectiles.length = 0;
       if(game.streaming&&game.wave%5!==4&&saved){
@@ -6469,10 +6572,9 @@ function updateWave(dt) {
 function waveCleared(saved){
   if(game.cycle<3&&game.wave===15)return finishCycle(saved);
   $('skipWaitWrap').hidden = false; syncSkipWaitBtn();
-  if ((game.wave === 3 || game.wave === 6) && !game.ruins) openArenaModBar();
+  if(game.arenaOffers.length)openArenaModBar();
   const reward=(game.talentWon?t(' · 天赋点 +1',' · +1 Talent point'):'')+(game.waveEmbers?t(' · 余烬碎片 +',' · Embers +')+game.waveEmbers:'');
-  banner(ruins.waveNotice(game.wave)||t('肃清！', 'Wave Cleared!'),
-    t(game.phaseT+' 秒后进入下一波', 'Next wave in '+game.phaseT+'s') + reward);
+  banner(ruins.waveNotice(game.wave)||t('本波肃清', 'Wave cleared'),reward.replace(/^ · /,''),true);
 }
 function finishCycle(saved=true){
   const i=game.cycle;
@@ -6506,7 +6608,7 @@ function finishCycle(saved=true){
 }
 function syncSkipWaitBtn() {
   const b = $('btnSkipWait'); if (!b) return;
-  b.textContent=t('下一波','Next wave');
+  b.textContent=game.arenaOffers?.length?t('随机并继续','Random & continue'):t('下一波','Next wave');
   inputHint(b.appendChild(document.createElement('kbd')),'Space',0);
 }
 function skipWaveWait() {
@@ -6643,8 +6745,9 @@ function talentPadButton(){
   return PAD_USED.has(14)||padZoomButton()===14?null:14;
 }
 function talentHints(){
-  $('talentClose').innerHTML=(padMode?padGlyph(1):'')+t('返回','Back');
-  $('talentSave').textContent=t('保存天赋','Apply');
+  const confirming=!$('talentBill').hidden;
+  $('talentClose').innerHTML=(padMode?padGlyph(1):'')+(confirming?t('取消','Cancel'):t('返回','Back'));
+  $('talentSave').textContent=confirming?t('确认重置','Confirm reset'):t('保存天赋','Apply');
 }
 function refreshInputHints(){
   if(!$('talentPanel').hidden)talentHints();
@@ -6693,6 +6796,8 @@ function buildSkillBar(d = player.def) {
   slots = defs.map(([k, name], i) => {
     const s = document.createElement('div'); s.className = 'slot' + (k === 'jump' ? ' touch-only' : ''); s.dataset.k = k;
     s.innerHTML = '<span class="key"></span><span class="ico"></span><span class="sname"></span><i class="cd"></i><span class="sec"></span>';
+    if(k==='q'||k==='e')s.insertAdjacentHTML('beforeend',
+      '<svg class="spirit-ring" aria-hidden="true"><rect pathLength="100"/><rect pathLength="100"/></svg>');
     skillHint(s.children[0],k); s.children[1].innerHTML = abilityArt(d.id,i); s.children[2].textContent = name;
     if (k === 'atk') s.children[2].insertAdjacentHTML('beforeend',
       '<svg class="auto-tag" viewBox="0 0 16 16" role="img" aria-label="'+t('自动普攻','Auto attack')+'"><path d="M2 8a6 6 0 0 1 10-4l1-2 1 5-5-1 2-1a4.4 4.4 0 0 0-7 3zm12 0a6 6 0 0 1-10 4l-1 2-1-5 5 1-2 1a4.4 4.4 0 0 0 7-3z"/></svg>');
@@ -6798,6 +6903,30 @@ function slotCd(s, left, max, res) {
   const oom = res < s.cost; if (oom !== s.oom) { s.oom = oom; s.el.classList.toggle('oom', oom); }
   const armed = s.k === 'u' && ctl.aiming; if (armed !== s.armed) { s.armed = armed; s.el.classList.toggle('armed', armed); }
 }
+// The combat skills share the seal counter. A primed cleave or fan has its own gold rim.
+function skillRings(p){
+  const seal=game.ruins?null:game.props.find(o=>o.kind==='spirit');
+  const full=!game.ruins&&p.spiritPulse>game.time;
+  const active=full||seal&&(seal.kills||Math.hypot(p.x-seal.x,p.z-seal.z)<seal.r);
+  const count=seal?.segments.length||spiritGoal(),lit=full?count:seal?.kills||0;
+  for(const slot of slots){
+    if(slot.k!=='q'&&slot.k!=='e')continue;
+    const primed=slot.k==='q'&&!!(p.chargeCleaveBuff||p.freeFan);
+    if(slot.primed!==primed){
+      slot.primed=primed;slot.el.classList.toggle('primed',primed);
+    }
+    const state=active?count*10+lit:0;
+    if(slot.ring===state)continue;
+    slot.ring=state;
+    slot.el.classList.toggle('gathering',!!active);
+    slot.el.classList.toggle('charged',full);
+    if(!active)continue;
+    const ring=slot.el.querySelector('.spirit-ring'),step=100/count;
+    ring.firstChild.setAttribute('stroke-dasharray',(step-1.6)+' 1.6');
+    ring.lastChild.setAttribute('stroke-dasharray',((step-1.6)+' 1.6 ').repeat(lit)+'0 100');
+    ring.lastChild.style.visibility=lit?'visible':'hidden';
+  }
+}
 function updateHUD() {
   const p = player; if (!p) return;
   hpHUD(Math.ceil(p.hp), p.maxHp, p.dead); resHUD(p.res, p.def);
@@ -6825,6 +6954,7 @@ function updateHUD() {
       $('bossPortrait').innerHTML=portraitIcon(look);
     }
     const k = clamp(boss.hp / boss.maxHp, 0, 1);
+    setTxt('bossPercent',Math.ceil(k*100)+'%');
     if (hudC.boss !== k) { hudC.boss = k; $('bossFill').style.width = (k * 100) + '%'; }
   }
   updateAlerts(boss);
@@ -6832,6 +6962,8 @@ function updateHUD() {
   else $('bossCast').hidden=true;
   enrage.hidden = !boss || boss.enrageLeft == null || !alertMode || !!boss.duel || !!boss.runner || boss.reviveT>0;
   if (!enrage.hidden) setTxt('bossEnrage', boss.enraged ? t('狂暴中', 'Enraged') : t('狂暴倒计时 ', 'Enrage in ') + Math.ceil(boss.enrageLeft) + 's');
+  renderBuffs(false);
+  skillRings(p);
   for (const s of slots) if (s.k === 'jump') continue; else slotCd(s, p.cds[s.k], s.k === 'atk' ? p.def.atkCd / p.atkMul : p.cdMax[s.k], s.k==='q'&&(p.freeFan||p.chargeCleaveBuff)?100:p.res);
 }
 
@@ -6963,19 +7095,23 @@ function openTalents(){
   const draft=ranks.slice();
   show('menu',false);show('talentPanel',true);
   $('talentInfo').textContent=t('每周目第 5、15 波首杀和对应副本首通各得 1 点。主系进阶需 8 点，副系最多再学第一层。仅单人和副本生效。','Earn 1 point each for first kills at waves 5 and 15 and the dungeon clear per cycle. Advancing costs 8, leaving 1 for the other path. PvE only.');
-  $('talentReset').textContent=t('免费重置','Reset free');
+  const bill=$('talentBill'),reset=$('talentReset'),cost=GearStash.talentResetCost;
+  let quote=null;
+  reset.textContent=t('重置 · '+cost+' 粉尘','Reset · '+cost+' dust');
+  bill.hidden=true;reset.hidden=false;$('talentSave').disabled=false;
   talentHints();
   const list=$('branches');list.replaceChildren();
   function refresh(message){
     const free=earned-Talents.spent(draft);
     $('talentTitle').textContent=progressTitle(cls,draft)+t(' · 天赋',' · Talents');
     $('talentPoints').textContent=t('可用 ','Free ')+free+t(' · 已获 ',' · Earned ')+earned+'/'+Talents.limit;
-    $('talentStatus').textContent=message||t('依次学习，点击已学节点可退回该节点及后续投入。','Learn in order. Select a learned talent to refund it and subsequent talents.');
+    reset.disabled=!Talents.spent(ranks);
+    $('talentStatus').textContent=message||t('保存后不能单独退点。返回可放弃未保存的加点。','Applied talents are locked. Back discards unsaved choices.');
     for(const {button,i,j} of nodes){
       const bought=draft[i]>j;
       button.setAttribute('aria-pressed',bought);
       button.classList.toggle('available',draft[i]===j&&free>=Talents.costs[j]);
-      button.lastChild.textContent=bought?'✓':Talents.costs[j]+t(' 点',' pt');
+      button.lastChild.textContent=ranks[i]>j?'✓':bought?t('待保存','New'):Talents.costs[j]+t(' 点',' pt');
     }
   }
   for(let j=0;j<4;j++)for(let i=0;i<2;i++){
@@ -6983,30 +7119,59 @@ function openTalents(){
     button.style.setProperty('--branch',['#ffcd6f','#ff8779','#8be3b3','#c6a1ff','#8cdfef','#db9bff'][cols+i]);
     button.innerHTML=tile('talents',cols+i+6*j)+'<span><strong>'+t(name,en)+'</strong>'+t(desc,detail)+'</span><b></b>';
     button.onclick=()=>{
-      if(draft[i]>j)draft[i]=j;
+      if(ranks[i]>j)return refresh(t('已保存的天赋不能单独退点，请重置整套天赋。','Applied talents are locked. Reset both paths to reallocate points.'));
+      if(draft[i]>j)return refresh(t('尚未保存。返回可放弃本次加点。','Not yet applied. Back discards these choices.'));
       else if(draft[i]<j)return refresh(t('请先学习上方的天赋。','Learn the talent above first.'));
-      else if(Talents.spent(draft)+Talents.costs[j]>Talents.limit)return refresh(t('每个职业最多 9 点，请先退回其他天赋。','Each class has 9 points. Refund another talent first.'));
-      else if(Talents.spent(draft)+Talents.costs[j]>earned)return refresh(t('天赋点不足。可以退点或挑战新的首领。','Not enough points. Refund a talent or defeat a new boss.'));
+      else if(Talents.spent(draft)+Talents.costs[j]>Talents.limit)return refresh(t('每个职业最多 9 点。','Each class can earn up to 9 points.'));
+      else if(Talents.spent(draft)+Talents.costs[j]>earned)return refresh(t('天赋点不足。挑战新的首领可获得天赋点。','Not enough points. Defeat a new boss to earn more.'));
       else draft[i]++;
       sfx.ui();refresh();
     };
     nodes.push({button,i,j});list.append(button);
   }
-  $('talentReset').onclick=()=>{draft.fill(0);refresh();};
+  function applyBuild(){
+    if(!inRun)return;
+    player.talents=draft.slice();
+    $('hRune').innerHTML=heroPortrait(player);
+    $('hName').textContent=progressTitle(cls,player.talents);
+    syncTalentCount();
+  }
+  function backToTree(message){
+    quote=null;bill.hidden=true;reset.hidden=list.hidden=false;
+    $('talentSave').disabled=false;talentHints();refresh(message);clearGpFocus();
+    (reset.disabled?nodes[0].button:reset).focus({preventScroll:true});
+  }
+  reset.onclick=()=>{
+    try{quote=GearStash.talentResetQuote(cls);}catch{return refresh(t('无法读取存档。','Cannot read save.'));}
+    if(!quote.points||quote.ranks.join()!==ranks.join())return backToTree(t('天赋已变更，请重新打开。','Talents changed. Reopen the panel.'));
+    const {points,split,have,embers,after,affordable}=quote;
+    bill.querySelector('strong').textContent=t('重置两系天赋，返还 '+points+' 点？','Reset both paths and recover '+points+' points?');
+    bill.querySelector('p').textContent=t('持有 '+have+' 粉尘 · '+embers+' 碎片',have+' dust · '+embers+' shards available');
+    bill.querySelector('b').textContent=affordable?
+      (split?t('自动分解 '+split+' 碎片为 '+split*GearStash.dustPerEmber+' 粉尘 · ','Break '+split+' shard into '+split*GearStash.dustPerEmber+' dust · '):'')+
+        t('消耗 '+cost+' 粉尘，剩余 '+after+' 粉尘','Spend '+cost+' dust · '+after+' dust left'):
+      t('还差 '+(cost-have)+' 粉尘，也没有可分解的余烬碎片。','Need '+(cost-have)+' more dust or a shard to break down.');
+    list.hidden=reset.hidden=true;bill.hidden=false;$('talentSave').disabled=!affordable;
+    $('talentStatus').textContent=t('确认后立即生效，未保存的加点也会清空。','Takes effect immediately and clears any unsaved choices.');
+    talentHints();clearGpFocus();$('talentClose').focus();
+  };
   $('talentClose').onclick=()=>{
+    if(quote)return backToTree();
     show('talentPanel',false);clearGpFocus();
     if(!inRun){show('menu',true);syncTalents();$('talentButton').focus();return;}
     $('hud').inert=false;game.state=from;clearInputs();last=performance.now();
     if(!playing){show('pause',true);$('pauseTalents').focus();}
   };
   $('talentSave').onclick=()=>{
-    try{GearStash.saveTalents(cls,draft);}catch{return refresh(t('保存失败，请检查存储空间。','Save failed. Check local storage.'));}
-    if(inRun){
-      player.talents=draft.slice();
-      $('hRune').innerHTML=heroPortrait(player);
-      $('hName').textContent=progressTitle(cls,player.talents);
-      syncTalentCount();
-    }
+    try{
+      if(quote){
+        if(!GearStash.resetTalents(cls,quote))return backToTree(t('材料或天赋已变化，请重新确认。','Balance or talents changed. Check the cost again.'));
+        ranks.fill(0);draft.fill(0);applyBuild();sfx.ui();
+        return backToTree(t('天赋已重置，消耗 '+cost+' 粉尘。','Talents reset for '+cost+' dust.'));
+      }
+      GearStash.saveTalents(cls,draft);
+    }catch{return backToTree(t('保存失败，请检查存档后重试。','Save failed. Check your save and try again.'));}
+    applyBuild();
     sfx.ui();$('talentClose').click();
   };
   refresh(adjusted&&t('旧方案已按新额度收回超额天赋。保存后确认新方案。','Your old build exceeded the new cap. Apply to keep the adjusted build.'));nodes[0].button.focus({preventScroll:true});list.scrollTop=0;
@@ -7099,7 +7264,7 @@ function syncStickVis() {
   document.body.classList.toggle('aiming',ctl.aiming && inPlay());
   if (!showStick || (stick.id === null && !uDrag)) { el.style.left = ''; el.style.right = ''; el.style.top = ''; el.firstElementChild.style.transform = ''; }
 }
-function enterMobileFs(toggle) {
+function gameFullscreen(toggle = false) {
   const doc = document, el = doc.documentElement;
   const isFs = doc.fullscreenElement || doc.webkitFullscreenElement;
   if (isFs) {
@@ -7109,15 +7274,19 @@ function enterMobileFs(toggle) {
     }
     return;
   }
+  // Request synchronously while the start click still has browser activation.
+  const mobile = touchMode;
+  if (!mobile && navigator.userActivation?.isActive === false) return;
   const req = el.requestFullscreen || el.webkitRequestFullscreen;
   if (req) {
     try {
       const p = req.call(el, { navigationUI: 'hide' });
       if (p && p.then) p.then(() => {
-        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+        if (mobile && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
       }).catch(() => {});
     } catch (e) {}
   }
+  if (!mobile) return;
   if (screen.orientation && screen.orientation.lock) {
     try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
   }
@@ -7189,7 +7358,7 @@ function saveSoloState() {
     const rewards=cleared?[...gear.bag,...Object.values(gear.worn)].filter(x=>pendingLoot.includes(x.id)):null;
     const payout=GearStash.save('solo',{
       v: 1,cycle:game.cycle,runId:game.soloId,pendingLoot:cleared?[]:pendingLoot,cls:player.def.id,wave:game.wave|0,kills:game.kills|0,cleared,
-      opening: true,stream:!!game.stream,pendingSalvage:cleared?[]:game.pendingSalvage,arenaMods:game.arenaMods,
+      opening: true,stream:!!game.stream,pendingSalvage:cleared?[]:game.pendingSalvage,arenaMods:game.arenaMods,pendingArenaMod:cleared&&!!game.arenaOffers?.length,
       hp: Math.max(1, Math.round(player.hp)), res: Math.round(player.res || 0), boons, gear, ts: Date.now()
     },rewards,cleared?game.pendingSalvage:[]);
     if(cleared){
@@ -7219,7 +7388,7 @@ function syncContinueBtn() {
 }
 function startGame(resumeData = null,retryCycle = null) {
   if (!demoToken) { lockGate(t('请先输入访问口令', 'Please enter the access passcode first')); return; }
-  if (touchMode) enterMobileFs(false);
+  gameFullscreen();
   audioInit(); mpLeave(); clearWorld();
   if (preview) { scene.remove(preview.rig.root); preview = null; }
   const useResume = resumeData && CLASSES[resumeData.cls] && resumeData.wave >= 1;
@@ -7232,6 +7401,7 @@ function startGame(resumeData = null,retryCycle = null) {
   player = makePlayer(selCls); game.kills = useResume ? (resumeData.kills | 0) : 0; game.excite = 0.6;
   game.waveEmbers=0;
   game.arenaMods=useResume&&Array.isArray(resumeData.arenaMods)?resumeData.arenaMods.filter(id=>ARENA_MODS.some(m=>m.id===id)):[];
+  game.arenaOffers=useResume&&resumeData.cleared&&resumeData.pendingArenaMod?arenaModOffers(resumeData.wave):[];
   game.soloId=useResume&&resumeData.runId||RunGear.newId();
   game.pendingLoot=useResume&&Array.isArray(resumeData.pendingLoot)?resumeData.pendingLoot:[];
   game.pendingSalvage=useResume&&!resumeData.cleared&&Array.isArray(resumeData.pendingSalvage)
@@ -7279,31 +7449,189 @@ function toMenu() {
   if (ruins.standalone) { location.href='index.html'; return; }
   setPreview(selCls); renderMenu(); syncContinueBtn(); refreshMenuBadge();
 }
-let activeBuffKey = '';
-function closeBuffPop() { activeBuffKey = ''; $('buffPop').hidden = true; for (const b of $('buffBar').children) b.classList.remove('active'); }
-function renderBuffs() {
-  const bar = $('buffBar'), list = game.state === 'playing' && player ? player.boons : [];
-  bar.innerHTML = ''; closeBuffPop(); bar.hidden = !list.length;
-  for (const item of list) {
-    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'buff-btn';
-    btn.setAttribute('aria-label', boonText(item.boon).name);
-    btn.innerHTML = boonArt(item.boon) + (item.count > 1 ? '<b>×' + item.count + '</b>' : '');
-    btn.addEventListener('click', e => {
-      e.stopPropagation(); audioInit(); sfx.ui();
-      if (activeBuffKey === item.boon.name) { closeBuffPop(); return; }
-      closeBuffPop(); activeBuffKey = item.boon.name; btn.classList.add('active');
-      const lb = boonText(item.boon), desc = typeof lb.desc === 'function' ? lb.desc(player) : lb.desc;
-      $('buffPop').innerHTML = '<div class="bp-h">' + boonArt(item.boon) + '<span></span><small></small></div><div class="bp-d"></div>';
-      $('buffPop').querySelector('.bp-h span').textContent = lb.name;
-      $('buffPop').querySelector('.bp-h small').textContent = item.count > 1 ? '×' + item.count : '';
-      $('buffPop').querySelector('.bp-d').textContent = desc;
-      $('buffPop').hidden = false;
-    });
-    bar.appendChild(btn);
-  }
+// HUD reads the same timers, flags and hit radii as combat. A field is not a
+// lingering DoT. Moving out drops its icon even if its slow is still active.
+const statusInfo={
+  renew:[16,'再生','Regeneration','每 5 秒恢复 6% 生命。技能命中消去一层，破盾后失效。','Heals 6% every 5s. Skill hits strip one layer. Break the shield to stop it.'],
+  fury:[1,'狂怒','Fury','半血后移速提高 40%。技能命中消去一层，破盾后失效。','Moves 40% faster below half HP. Skill hits strip one layer. Break the shield to stop it.'],
+  broken:[13,'破盾','Guard broken','精英减伤和词缀已解除。','Elite resistance and affix removed.'],
+  banner:[12,'战旗鼓舞','War banner','战旗使移动速度提高 25%。','The banner boosts movement speed by 25%.'],
+  enrage:[1,'狂暴','Enraged','首领伤害提高。','Boss damage increased.'],
+  immune:[0,'免疫','Immune','暂时免疫伤害。','Temporarily immune to damage.'],
+  stun:[6,'眩晕','Stunned','无法行动。','Unable to act.'],
+  freeze:[10,'冻结','Frozen','无法行动，可触发碎冰。','Unable to act. Can be shattered.'],
+  slow:[9,'减速','Slowed','移动速度降低。','Movement speed reduced.'],
+  chill:[4,'寒意','Chilled','火球或陨石可触发碎冰。','Fireball or Meteor can trigger Shatter.'],
+  hex:[5,'暗印','Shadow mark','有邪眼天赋时，陨石引爆暗印，伤害提高 40%。','With Evil Eye, Meteor consumes this mark for 40% extra damage.'],
+  breach:[13,'破甲','Breach','重斩伤害提高 30%。','Heavy Strike deals 30% more damage.'],
+  arrows:[14,'弱点','Weak spot','对减速目标的第三次普攻造成额外伤害。','Every third basic hit against this slowed target deals bonus damage.'],
+  vuln:[17,'易伤','Vulnerable','受到的伤害提高 25%。','Takes 25% more damage.'],
+  revived:[7,'复生虚弱','Revival sickness','受到的伤害提高 15%。','Takes 15% more damage.'],
+  rain:['s7','箭雨','Arrow Rain','在箭雨范围内持续受伤。','Taking repeated damage inside Arrow Rain.'],
+  inferno:['s13','炼狱火海','Inferno','每次灼烧造成的伤害逐渐提高。','Repeated burns deal increasing damage.'],
+  kegfire:['kegFire','余烬残留','Lingering Embers','在燃烧带内持续受伤。','Taking damage in the burning patch.'],
+  wall:['s2','破釜沉舟','Last Stand','受到的伤害降低 80%。','Reduces damage taken by 80%.'],
+  spin:['s3','旋风斩','Whirlwind','持续攻击周围的敌人。','Striking nearby enemies repeatedly.'],
+  cleave:['s1','势如破竹','Momentum','下一次顺劈斩免费且必定暴击。','Your next Cleave is free and always crits.'],
+  blood:[7,'血饮','Bloodlust','每第三次重斩命中回复 3% 生命。','Every third Heavy Strike hit heals 3% HP.'],
+  fan:['s6','神射手','Sharpshooter','下一次扇形齐射不消耗能量。','Your next Fan Shot costs no energy.'],
+  guard:[3,'双刃格挡','Blade guard','下一次受伤降低 35%。','The next hit deals 35% less damage.'],
+  venom:[15,'蛇吻','Venom','下一次近身普攻必定暴击。','Your next close basic hit always crits.'],
+  ice:[4,'霜盾','Ice Ward','下一次受伤降低 60%。','The next hit deals 60% less damage.'],
+  focus:[2,'连击','Focus','继续攻击同一目标，伤害提高 12%。','Hitting the same target deals 12% more damage.'],
+  ward:[0,'月光护盾','Moon ward','冷纱的护盾吸收伤害。','The healer’s ward absorbs damage.'],
+  flower:[11,'葬花点名','Bloom','去外圈放下黑水，随后离开水面。','Drop the pool at the rim, then step out.'],
+  pool:[5,'黑水','Black water','每秒失去 18% 生命，立即离开。','Lose 18% HP per second. Step out.'],
+  hazard:[9,'暗蚀','Blight','站在池中会持续受伤。','Step out of the pool to stop taking damage.'],
+  drain:[17,'魂钉汲取','Soul drain','摧毁魂钉，阻止全队周期性失血。','Destroy the pins to stop repeated party damage.'],
+  pin:[0,'魂钉庇护','Soul ward','魂钉使首领受到的伤害降低。','Active pins reduce damage taken by the boss.'],
+  block:[0,'举盾','Shield raised','正面受伤降低 70%。','Frontal damage reduced by 70%.'],
+  taunt:[1,'嘲讽','Taunted','强制攻击嘲讽者。','Forced to attack the taunter.'],
+  light:[12,'圣光印记','Light mark','受到的伤害提高 8%。','Takes 8% more damage.']
+};
+function statusArt(key){
+  const id=statusInfo[key][0];
+  if(typeof id==='number')return tile('talents',id);
+  if(modArt[id])return modIcon(id);
+  return tile('skills',Number(id.slice(1)));
 }
-$('buffPop').addEventListener('click', () => closeBuffPop());
-document.addEventListener('pointerdown', e => { if (!$('buffPop').hidden && !$('buffPop').contains(e.target) && !$('buffBar').contains(e.target)) closeBuffPop(); });
+function combatEffects(unit,self,mp){
+  const effects=[];
+  if(!unit||unit.dead||unit.isCritter)return effects;
+  const add=(key,negative=false,time=0,count=0)=>{
+    const old=effects.find(s=>s.key===key);
+    if(old){old.time=Math.max(old.time,time);return;}
+    effects.push({key,negative,time,count});
+  };
+  const timed=(key,left,negative=false)=>{if(left>0)add(key,negative,left);};
+  if(mp){
+    const flags=unit.flags;
+    for(const [bit,key,bad] of [[128|2,'immune'],[262144,'wall'],[524288,'spin'],[32,'stun',true],[16,'freeze',true],[64,'slow',true]])
+      if(flags&bit)add(key,bad);
+    for(const b of FUN_BUFFS)if(flags&b.bit)effects.push({key:b.key,negative:!!b.debuff,fun:b});
+  }
+  const r=game.ruins;
+  if(!mp&&self){
+    const p=unit;
+    timed('wall',p.wallT);timed('spin',p.spinUltT);timed('guard',p.bladeGuard);
+    timed('immune',p.inv);timed('ice',p.iceWard);timed('venom',p.venom);
+    if(p.chargeCleaveBuff)add('cleave');
+    if(p.freeFan)add('fan');
+    if(p.bloodHits%3)add('blood',false,0,p.bloodHits%3);
+    if(p.classSet==='leather'&&p.setTarget&&!p.setTarget.dead)timed('focus',p.setTime+2-game.time);
+    if(!r)for(const id of game.arenaMods){
+      const mod=ARENA_MODS.find(m=>m.id===id);
+      if(mod)effects.push({key:id,mod,lit:id==='spiritHaste'&&onHasteSeal(p)});
+    }
+    if(r){
+      if(p.ward>0)timed('ward',p.wardUntil-r.time);
+      if(r.flower?.target===p)timed('flower',r.flower.left,true);
+      if(r.drain)timed('drain',r.drain.left,true);
+      for(const o of r.pools||[])if(Math.hypot(p.x-o.x,p.z-o.z)<=o.r)timed(o.kind==='flower'?'pool':'hazard',o.left,true);
+    }
+  }else if(!mp){
+    const e=unit;
+    if(e.affix){
+      if(e.guard)add(e.affix,false,0,e.guard);
+      else add('broken',true);
+    }
+    if(e.bannerBoostT>0)add('banner');
+    if(e.enraged)add('enrage');
+    if(e.immune||e.invT>0)add('immune',false,e.invT||0);
+    if(e.revived)add('revived',true);
+    if(e.arrows)add('arrows',true,0,e.arrows);
+    for(const key of ['stun','freeze','slow','chill','hex','breach'])timed(key,e[key],true);
+    timed('vuln',e.vulnT,true);
+    if(r){
+      if(e.kind==='shield'&&!(e.open>0))add('block');
+      if(e.kind==='captain'||e.kind==='seraya'&&e.phase===2){
+        const n=game.enemies.filter(foe=>foe.kind==='pin'&&!foe.dead).length;
+        if(n)add('pin',false,0,n);
+      }
+      timed('vuln',e.stagger,true);timed('light',e.lightUntil-r.time,true);timed('taunt',e.taunt-r.time,true);
+    }
+  }
+  if(mp||!self)for(const z of game.zones){
+    if(!z.done||z.done>=z.ticks||!statusInfo[z.kind])continue;
+    if(mp?(!z.mp||z.casterId===unit.id):z.team!==0)continue;
+    if(Math.hypot(unit.x-z.x,unit.z-z.z)<z.r+unit.r)timed(z.kind,z.delay+z.interval*(z.ticks-1)-z.t,true);
+  }
+  return effects;
+}
+let activeEffect=null;
+function closeBuffPop(){
+  activeEffect?.classList.remove('active');activeEffect=null;
+  $('buffPop').hidden=true;
+}
+function effectButton(effect){
+  const {key,boon,fun,negative}=effect;
+  let name,desc,art;
+  if(effect.mod){
+    name=t(...effect.mod.name);desc=modDescription(effect.mod);art=modIcon(key);
+  }else if(boon){
+    const lb=boonText(boon);
+    name=lb.name;desc=typeof lb.desc==='function'?lb.desc(player):lb.desc;art=boonArt(boon);
+  }else if(fun){
+    name=t(fun.zh,fun.en);desc=t(fun.dz,fun.de);art=powerUpArt(fun.key,fun.ico);
+  }else{
+    const [,cn,en,zhText,enText]=statusInfo[key];
+    name=t(cn,en);desc=t(zhText,enText);art=statusArt(key);
+    if(game.state==='mp'&&key==='wall')desc=t('受到的伤害降低 55%。','Reduces damage taken by 55%.');
+  }
+  const btn=document.createElement('button');
+  btn.type='button';btn.dataset.effect=key;btn.className='buff-btn'+(negative?' debuff':'');
+  btn.setAttribute('aria-label',name);btn.title=name+' · '+desc;
+  btn.innerHTML=art+'<b hidden></b>';
+  btn.onclick=ev=>{
+    ev.stopPropagation();audioInit();sfx.ui();
+    if(activeEffect===btn)return closeBuffPop();
+    closeBuffPop();activeEffect=btn;btn.classList.add('active');
+    const pop=$('buffPop');
+    pop.classList.toggle('target-pop',btn.parentNode.id==='targetEffects');
+    pop.innerHTML='<div class="bp-h">'+art+'<span></span><small></small></div><div class="bp-d"></div>';
+    pop.querySelector('span').textContent=name;pop.querySelector('small').textContent=btn.lastChild.textContent;
+    pop.querySelector('.bp-d').textContent=desc;pop.hidden=false;
+  };
+  return btn;
+}
+// Reuse the button while a timer ticks so pointer capture and open details survive.
+function syncEffects(bar,owner,list){
+  if(bar.owner!==owner||bar.locale!==lang){
+    if(bar.contains(activeEffect))closeBuffPop();
+    bar.replaceChildren();bar.owner=owner;bar.locale=lang;
+  }
+  for(const btn of Array.from(bar.children))if(!list.some(x=>x.key===btn.dataset.effect)){
+    if(btn===activeEffect)closeBuffPop();
+    btn.remove();
+  }
+  list.forEach((s,i)=>{
+    let btn=bar.children[i];
+    if(btn?.dataset.effect!==s.key){
+      const found=Array.from(bar.children).find(b=>b.dataset.effect===s.key);
+      btn=bar.insertBefore(found||effectButton(s),btn||null);
+    }
+    if(s.mod)btn.classList.toggle('lit',!!s.lit);
+    const label=s.count?String(s.count):s.time>0?(s.time<2?(Math.ceil(s.time*10)/10).toFixed(1):Math.ceil(s.time))+'s':'';
+    if(btn.lastChild.textContent!==label){
+      btn.lastChild.classList.toggle('timer',s.time>0);
+      btn.lastChild.textContent=label;btn.lastChild.hidden=!label;
+      if(btn===activeEffect)$('buffPop').querySelector('small').textContent=label;
+    }
+  });
+  if(bar.hidden!==!list.length)bar.hidden=!list.length;
+}
+function renderBuffs(force=true){
+  const mp=game.state==='mp',p=mp?net.me:game.state==='playing'?player:null;
+  const enemy=p&&!$('tFrame').hidden?ctl.target:null;
+  if(!force&&hudC.effectTarget===enemy&&hudC.effectOwner===p&&hudC.effectsNext>game.time)return;
+  hudC.effectsNext=game.time+.08;hudC.effectTarget=enemy;hudC.effectOwner=p;
+  const list=combatEffects(p,true,mp);
+  if(p&&!mp)for(const item of p.boons)list.push({key:'boon'+BOONS.indexOf(item.boon),boon:item.boon,count:item.count>1?item.count:0});
+  syncEffects($('buffBar'),p,list);
+  syncEffects($('targetEffects'),enemy,combatEffects(enemy,false,mp));
+}
+$('buffPop').addEventListener('click',closeBuffPop);
+document.addEventListener('pointerdown',e=>{if(activeEffect&&!e.target.closest('#buffPop,.buff-btn'))closeBuffPop();});
 function dungeonPicks(p,savedPicks) {
   const pool=BOONS.filter(b=>!b.instant&&canOfferBoon(p,b));
   const kept=Array.from({length:3},(_,i)=>{
@@ -7404,6 +7732,7 @@ const pad = { lx: 0, ly: 0, rx: 0, ry: 0, prev: [], bagHeld:new Set() };
 let padMode = false, padIdx = -1, padWasPlay = false;
 function setPad(on) {
   if (padMode === on) return;
+  if(!$('keybinds').hidden){bindWait='';padHelp=false;}
   padMode = on;
   if(on) {stick.id=null;stick.dx=stick.dz=0;}
   else clearGpFocus();
@@ -7522,6 +7851,10 @@ function gpMenuNav(dt, lx, ly, down, edge) {
     if (gpFocusEl === el) return;
     if (gpFocusEl) gpFocusEl.classList.remove('gp-focus');
     gpFocusEl = el;
+    if(scr.id==='keybinds'&&el.dataset.bind){
+      padHighlight(el.dataset.bind);
+      el.scrollIntoView({block:'nearest'});
+    }
     gpFocusEl.classList.add('gp-focus');
     if (scr.id === 'talentPanel' || scr.id === 'stylePanel' || scr.id === 'ruinsPanel' || scr.id === 'lobbyRooms' || scr.id === 'rosterPanel' || scr.id === 'settings' || scr.id === 'bagPanel') gpFocusEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
@@ -7553,7 +7886,8 @@ function gpMenuNav(dt, lx, ly, down, edge) {
     const items = gpMenuItems(scr);
     if (!items.length) { clearGpFocus(); return; }
     if (!gpFocusEl || !items.includes(gpFocusEl)) {
-      const pref = items.find(el => el.classList.contains('primary') || el.classList.contains('on'))
+      const pref = (scr.id==='keybinds'&&padMode&&items.find(el=>padHelp?el.id==='btnPadGuide':el.dataset.bind===guideAction))
+        || items.find(el => el.classList.contains('primary') || el.classList.contains('on'))
         || items.find(el => el.classList.contains('go') && !el.classList.contains('alt'))
         || items[0];
       setFocus(pref);
@@ -7626,11 +7960,15 @@ function pollGamepad(dt) {
     bumpInp('pad');
   }
   pad.lx = lx; pad.ly = ly; pad.rx = rx; pad.ry = ry;
+  if(padMode&&!$('keybinds').hidden)padPreview(down,lx,ly,rx,ry);
   if (bindWait && $('keybinds') && !$('keybinds').hidden) {
     if (edge(9) || edge(8)) { bindWait = ''; renderControlGuide(); sfx.ui(); syncPadPrev(gp); return; }
     for (let i = 0; i < Math.min(16, gp.buttons.length); i++) {
       if (!edge(i) || FIXED_PAD.has(i)) continue;
-      for (const k in PADMAP) PADMAP[k] = PADMAP[k].filter(b => b !== i);
+      // Keep every action reachable when moving its only button.
+      for(const k in PADMAP)if(k!==bindWait&&PADMAP[k].includes(i)){
+        PADMAP[k]=PADMAP[k].length===1?[PADMAP[bindWait][0]]:PADMAP[k].filter(b=>b!==i);
+      }
       PADMAP[bindWait] = [i];
       bindWait = '';
       savePadmap(); rebuildPadUsed(); refreshInputHints(); renderControlGuide(); sfx.ui();
@@ -7775,7 +8113,7 @@ function rebuildPadUsed() {
   for (const k in PADMAP) for (const i of PADMAP[k]) PAD_USED.add(i);
 }
 rebuildPadUsed();
-let bindWait = '';
+let bindWait = '', padHelp=false, guideAction='atk';
 const ndc = new T.Vector2(), ray = new T.Raycaster(), ground = new T.Plane(new T.Vector3(0, 1, 0), 0), hitV = new T.Vector3();
 function held(k) { if (act[k] || taps[k]) return true; for (const c of KEYMAP[k]) if (keys[c]) return true; return false; }
 function clearTaps() { for (const k in taps) taps[k] = false; }
@@ -8103,6 +8441,7 @@ function useKeyboardMouse(){
   else{refreshInputHints();syncStickVis();}
 }
 window.addEventListener('pointerdown',ev=>{
+  if(padMode&&ev.target.closest?.('#keybinds,#btnKeybinds'))return;
   // Ignore compatibility clicks on touch-only screens. Keep the original
   // skill elements alive through pointerup when switching input mid-gesture.
   if(ev.pointerType==='mouse'&&!ev.sourceCapabilities?.firesTouchEvents&&matchMedia('(any-pointer: fine)').matches)useKeyboardMouse();
@@ -8278,7 +8617,7 @@ window.addEventListener('touchstart', () => bumpInp('touch'), { passive: true })
 $('btnStart').addEventListener('click', () => startGame());
 $('btnChar').addEventListener('click', () => { audioInit(); toggleChar(); });
 $('cpClose').addEventListener('click', () => toggleChar(false));
-$('btnFs').addEventListener('click', () => { audioInit(); sfx.ui(); enterMobileFs(true); });
+$('btnFs').addEventListener('click', () => { audioInit(); sfx.ui(); gameFullscreen(true); });
 const DIFF_NAMES = { easy: '简单', normal: '普通', hard: '困难' };
 let selDiff = 'normal', selFun = false, diffFrom = 'create';
 function setDiff(d) {
@@ -8300,7 +8639,7 @@ function openDiffModal(from) {
   $('btnDiffGo').textContent = isCreate ? t('创建并进入', 'Create & Enter') : t('开始匹配', 'Find Match');
   showLobbyStep('diff');
 }
-$('btnOnline').addEventListener('click', () => { if (touchMode) enterMobileFs(false); openLobby(); });
+$('btnOnline').addEventListener('click', () => { if (touchMode) gameFullscreen(); openLobby(); });
 $('btnQuick').addEventListener('click', () => { sfx.ui(); openDiffModal('quick'); });
 $('btnOpenRooms').addEventListener('click', () => { sfx.ui(); showLobbyStep('rooms'); });
 $('btnRefreshRooms').addEventListener('click', () => { sfx.ui(); loadRooms(); });
@@ -8314,7 +8653,6 @@ $('btnCreateGo').addEventListener('click', () => {
   openDiffModal('create');
 });
 $('btnDiffGo').addEventListener('click', () => {
-  if (touchMode) enterMobileFs(false);
   if (diffFrom === 'create') {
     const bots = clamp(parseInt($('inBots').value, 10) || 0, 0, 7);
     const pwd = ($('inCreatePwd') ? $('inCreatePwd').value : '').trim();
@@ -8325,7 +8663,6 @@ $('btnDiffGo').addEventListener('click', () => {
 });
 $('btnDiffBack').addEventListener('click', () => { sfx.ui(); mpLeave(); mpStatus(''); showLobbyStep(diffFrom === 'create' ? 'create' : 'main'); });
 $('btnJoinGo').addEventListener('click', () => {
-  if (touchMode) enterMobileFs(false);
   const code = $('inJoinRoom').value.trim().toUpperCase();
   if (!code) { mpStatus('请输入要加入的房间号', true); $('inJoinRoom').focus(); return; }
   const pwd = ($('inJoinPwd') ? $('inJoinPwd').value : '').trim();
@@ -8355,8 +8692,8 @@ document.querySelectorAll('.pwd-eye').forEach(b => b.addEventListener('click', (
 $('btnBotDec').addEventListener('click', () => { sfx.ui(); $('inBots').value = clamp((parseInt($('inBots').value, 10) || 0) - 1, 0, 7); });
 $('btnBotInc').addEventListener('click', () => { sfx.ui(); $('inBots').value = clamp((parseInt($('inBots').value, 10) || 0) + 1, 0, 7); });
 $('inBots').addEventListener('change', () => { $('inBots').value = clamp(parseInt($('inBots').value, 10) || 0, 0, 7); });
-$('btnGate').addEventListener('click', () => { if (ruins.standalone && touchMode) enterMobileFs(false); submitGate(); });
-$('inPass').addEventListener('keydown', e => { if (e.key === 'Enter') { if (ruins.standalone && touchMode) enterMobileFs(false); submitGate(); } });
+$('btnGate').addEventListener('click', () => { if (ruins.standalone && touchMode) gameFullscreen(); submitGate(); });
+$('inPass').addEventListener('keydown', e => { if (e.key === 'Enter') { if (ruins.standalone && touchMode) gameFullscreen(); submitGate(); } });
 $('btnContinue').addEventListener('click', () => { const s = loadSoloState(); if (s) startGame(s); else startGame(); });
 $('btnSkipWait').addEventListener('click', skipWaveWait);
 $('cycleMenu').onclick=toMenu;
@@ -8365,7 +8702,7 @@ $('journeyDungeon').onclick=()=>ruins.openLobby(game.cycle);
 $('btnRetry').addEventListener('click', () => startGame(null,game.cycle));
 $('btnMenu').addEventListener('click', toMenu);
 $('btnQuit').addEventListener('click', toMenu);
-bindMenuButton('btnResume', () => { if (touchMode) enterMobileFs(false); togglePause(); });
+bindMenuButton('btnResume', () => { if (touchMode) gameFullscreen(); togglePause(); });
 bindMenuButton('btnPause', togglePause);
 function swapEntRig(ent, key) {
   const oldRoot = ent.root;
@@ -8482,7 +8819,7 @@ function applyI18n() {
   if ($('verStale')) $('verStale').hidden = !verStale;
   if ($('btnVerReload')) $('btnVerReload').hidden = !verStale;
   setH('#verList',
-    '<li>职业天赋树与六大进阶（P4）：骑士/游侠/法师独立天赋树（各 2 分支、每职业 9 点、投入 8 点进阶，共 6 种进阶），通过周目首领首杀与副本首通获取并支持旧档补算、免费洗点；联机对战保持基础职业不变。</li>' +
+    '<li>职业天赋树与六大进阶（P4）：骑士/游侠/法师独立天赋树（各 2 分支、每职业 9 点、投入 8 点进阶，共 6 种进阶），通过周目首领首杀与副本首通获取并支持旧档补算，整套重置消耗 5 余烬粉尘；联机对战保持基础职业不变。</li>' +
     '<li>战斗机制全面升级（P3）：竞技场首领加入 55% 预告/半血转阶段、设置内可切换完整/精简/关闭预警；二周目起精英带狂怒/再生词缀，技能命中 3 次可破银盾并击晕；补强三职业精英/首领单体联动；无尽第 20/25/30+ 波加入食人魔复生使者、巫妖蚀目凝视与黑暗骑士卫冕冠军塞维尔，并可选「持续增援」实验开关。</li>' +
     '<li>核心乐趣与节奏重构（P2.5）：《眠月遗迹》四档倍率拉升并从史诗/传说渐进撤除教学与安全高亮提示；竞技场改为前期逐个出怪、提高单体血量/伤害并降低密度；加入余烬火药桶（独立于大招 CD）、战魂圈、抱桶刺客/战旗狂战变体与第 3/6 波非阻塞场地词条；三职业加入动作级命中减大招 CD 与冲锋顺劈/减速点射/冻结碎冰联动，炼狱火海脱手可移动，游侠大招支持移动蓄力。</li>' +
     '<li>装备经济与图标美术更新：下调部位强化消耗（盾牌半价）、提高分解粉尘收益并收紧掉落装等地板，过期普通装自动转粉尘；新增职业/技能/套装/天赋/衣橱等全新图标资源与 SVG 图标（server.js 补齐 .webp MIME）。</li>' +
@@ -8498,7 +8835,7 @@ function applyI18n() {
     '<li>衣橱幻化与四档轮回难度：支持外观幻化与「初晓披风」收藏切换；开放普通/英雄/史诗/传说四档难度解锁与轮回进阶。</li>' +
     '<li>触屏摇杆与稳定性修复：修复升级或开关背包后左侧虚拟摇杆偶发消失的问题，并新增副本与成长系统回归测试。</li>' +
     '<li>上一版 v2.0.0：单人装备与 GS 评分系统、第 15 波起精英与首领软狂暴、游侠大招「爆裂箭雨」重做及独立设置菜单。</li>',
-    '<li>Class Talent Trees & 6 Specializations (P4): independent trees for Knight, Ranger, and Mage (2 branches each, 9 milestone points from cycle bosses and dungeon first clears, 8 points to specialize, 6 specializations total) with legacy backfill and free respec; online PvP keeps base classes unaffected.</li>' +
+    '<li>Class Talent Trees & 6 Specializations (P4): independent trees for Knight, Ranger, and Mage (2 branches each, 9 milestone points from cycle bosses and dungeon first clears, 8 points to specialize, 6 specializations total) with legacy backfill and a 5-dust reset; online PvP keeps base classes unaffected.</li>' +
     '<li>Combat Mechanics Overhaul (P3): arena boss 55% warning & 50% phase transitions with Full/Minimal/Off telegraph settings; Cycle II+ elites gain Fury or Regeneration affixes and a 3-hit skill shield break; new single-target boss/elite synergies for all three classes; Endless W20/W25/W30+ introduce Ogre Revival Herald, Lich Eclipse Gaze, and Champion Sevir, plus an optional continuous-reinforcement experiment.</li>' +
     '<li>Core Loop & Pacing Rework (P2.5): steeper Moonfall Ruins difficulty tiers with progressive removal of teaching/safety cues on Epic and Legendary; sparse 1-by-1 early arena waves with tougher, harder-hitting foes; decoupled Ember Powder Kegs, War Spirit Circle, Barrel Sapper / Banner Berserker variants, and non-blocking W3/W6 arena modifiers; action-based Ult CDR, Charge-Cleave/Slow-Shot/Shatter combos, cast-and-move Inferno, and moving Ranger Volley aim.</li>' +
     '<li>Economy & Art Refresh: lower forge costs (shield half-cost), higher salvage dust payouts, tighter drop level floors with auto-salvage for obsolete regular drops, and new hero/skill/set/talent/wardrobe icons plus SVG favicon (.webp MIME added to server.js).</li>' +
@@ -8683,16 +9020,88 @@ function applyI18n() {
   if(charOpen) toggleChar(true);
   if(bagFrom) renderBag();
 }
+// Coordinates use the standard Gamepad API indices, including the stick clicks.
+function padDiagram(){
+  const glyph=(i,x,y,s=30,w=i>=4&&i<=7?s*4/3:s)=>'<g data-part="'+i+'" transform="translate('+x+' '+y+')">'+
+    (w===s?'<circle class="halo" r="'+(s/2+2)+'"/>':'<rect class="halo" rx="9" x="'+(-w/2-2)+'" y="'+(-s/2+1)+'" width="'+(w+4)+'" height="'+(s-1)+'"/>')+
+    padGlyph(i).replace(/class="[^"]*"/,'x="'+(-w/2)+'" y="'+(-s/2)+'" width="'+w+'" height="'+s+'"')+'</g>';
+  const stick=(i,x,y)=>'<g data-part="'+i+'" transform="translate('+x+' '+y+')"><circle r="32" fill="#77869a"/><circle class="halo" r="29"/><g data-stick="'+i+'"><circle r="24" fill="#081727"/><circle cy="-3" r="22" fill="#405573"/><circle cy="-2" r="17" fill="#1a3048"/><path d="M-11 -10Q0 -20 11 -10" fill="none" stroke="#6a829a" stroke-width="2"/></g></g>';
+  return `<svg viewBox="0 0 400 264" aria-hidden="true">
+    <path fill="#071727" d="M57 77 74 34 140 31 151 49H249L260 31 326 34 343 77Z"/>
+    <path fill="#8092a6" d="M47 87 80 57 128 55 146 64H254L272 55 320 57 353 87 388 194 386 236 363 254 333 249 284 193 255 199 145 199 116 193 67 249 37 254 14 236 12 194Z"/>
+    <path fill="#d3dbe1" d="M46 89 81 55 125 53 143 61H257L275 53 319 55 354 89 387 191 377 231 351 246 326 228 282 177 255 191H145L118 177 74 228 49 246 23 231 13 191Z"/>
+    <path fill="#fff6df" d="M46 89 81 55 125 53 143 61H257L275 53 319 55 354 89 313 156 255 181H145L87 156Z"/>
+    <path fill="#a3b3c2" d="M46 89 13 191 23 231 36 160 87 156ZM354 89 387 191 377 231 364 160 313 156Z"/>
+    <path fill="#b6c3ce" d="M87 156 118 177 74 228 49 246ZM313 156 282 177 326 228 351 246Z"/>
+    <path fill="#ebdfc9" d="M125 53 143 61H257L275 53 236 116H164Z"/>
+    <circle cx="200" cy="82" r="17" fill="#142a41"/><path fill="#ffcc69" d="M189 77 196 81 200 73 204 81 211 77 207 90H193Z"/>
+    ${glyph(6,105,17,30)+glyph(7,295,17,30)+glyph(4,97,46,33,62)+glyph(5,303,46,33,62)}
+    ${stick(10,91,105)+stick(11,254,154)+glyph(8,166,106,22)+glyph(9,234,106,22)}
+    <g transform="translate(146 155)"><circle r="31" fill="#a5b3c1"/><circle r="27" fill="#10233b"/>
+      ${[12,15,13,14].map((i,j)=>'<g data-part="'+i+'" transform="rotate('+j*90+')"><path class="halo" d="M-9 -25H9V-9L0 -2 -9 -9Z"/><path fill="#bccbd5" d="M-5 -15 0 -20 5 -15Z"/></g>').join('')}
+    </g>
+    ${glyph(0,309,135)+glyph(1,338,106)+glyph(2,280,106)+glyph(3,309,77)}
+  </svg>`;
+}
+function padHighlight(action){
+  guideAction=action;
+  for(const node of $('padFigure').querySelectorAll('[data-part]'))
+    node.classList.toggle('mapped',!!action&&PADMAP[action].includes(+node.dataset.part));
+}
+function padPreview(down,lx,ly,rx,ry){
+  const fig=$('padFigure');
+  let mask=0;
+  for(let i=0;i<16;i++)if(down(i))mask|=1<<i;
+  if(fig.mask!==mask){
+    fig.mask=mask;
+    for(const part of fig.querySelectorAll('[data-part]'))part.classList.toggle('pressed',down(+part.dataset.part));
+  }
+  const axes=[lx,ly,rx,ry].map(x=>Math.round(x*6));
+  if(fig.axes!==axes.join()){
+    fig.axes=axes.join();
+    fig.querySelectorAll('[data-stick]').forEach((el,i)=>el.setAttribute('transform','translate('+axes[2*i]+' '+axes[2*i+1]+')'));
+  }
+}
+function renderPadGuide(g,foot){
+  const fig=$('padFigure'),help=$('btnPadGuide');
+  if(!fig.firstChild)fig.innerHTML=padDiagram();
+  help.textContent=padHelp?t('技能改键','Bindings'):t('快捷操作','Shortcuts');
+  g.hidden=padHelp;foot.hidden=!padHelp;
+  $('kbTitle').textContent=t('手柄键位','Gamepad Controls');
+  $('kbSub').innerHTML=padHelp?t('按下按键或拨动摇杆查看响应','Press a button or move a stick to test'):
+    bindWait?t('按下新按键 · ','Press a button · ')+padGlyph(9)+t(' 取消',' Cancel'):
+    padGlyph(0)+t(' 选择动作后按下新按键',' Choose an action, then press a button');
+  if(padHelp){
+    padHighlight('');
+    const shortcuts=[[16,'移动','Move'],[17,'视角','Camera'],[6,'目标','Target'],[13,'锁小鸡','Chicken'],[15,'自动普攻','Auto'],[12,'角色','Hero'],[talentPadButton(),'天赋','Talents'],[9,'暂停','Pause']];
+    foot.innerHTML='<strong>'+t('战斗','Combat')+'</strong>'+shortcuts.filter(([i])=>i!=null&&!PAD_USED.has(i))
+      .map(([i,cn,en])=>'<span class="pad-action">'+padGlyph(i)+t(cn,en)+'</span>').join('')+
+      padZoomGuide().replace(' · ','')+'<strong>'+t('菜单与背包','Menus & bag')+'</strong>'+bagPadGuide();
+    return;
+  }
+  const d=CLASSES[game.state==='mp'?net.cls:player?.def.id||selCls],ld=clsText(d);
+  const names=[ld.atkName,ld.skills[0].name,ld.skills[1].name,ld.ult.name,ld.move.name,t('跳跃','Jump')];
+  padHighlight(bindWait||guideAction||'atk');
+  g.querySelectorAll('button').forEach((btn,i)=>{
+    const k=btn.dataset.bind;
+    btn.querySelector('span').textContent=names[i];
+    btn.insertAdjacentHTML('afterbegin',abilityArt(d.id,i));
+    btn.onfocus=btn.onpointerenter=()=>{if(!bindWait)padHighlight(k);};
+  });
+}
+$('btnPadGuide').onclick=()=>{
+  bindWait='';padHelp=!padHelp;sfx.ui();renderControlGuide();clearGpFocus();
+};
 function renderControlGuide() {
   const g = $('kbGrid'), foot = $('kbFoot'), rst = $('btnResetBinds'), tit = $('kbTitle'), sub = $('kbSub');
   if (!g) return;
   if (touchMode && !padMode) { if (!$('keybinds').hidden) pausePage('settings','btnSettingsBack'); return; }
   if (rst) { rst.hidden = false; rst.textContent = t('恢复默认', 'Reset'); }
   g.className = 'kb-grid';
-  if (padMode) {
-    if (tit) tit.textContent = t('手柄键位', 'Gamepad Controls');
-    if (sub) sub.innerHTML=bindWait?t('按下新按键 · ','Press a button · ')+padGlyph(9)+t(' 取消',' Cancel'):t('选择动作后按下新按键','Choose an action and press a button');
-  } else {
+  $('keybinds').classList.toggle('pad-config',padMode);
+  $('padFigure').hidden=$('btnPadGuide').hidden=!padMode;
+  g.hidden=false;
+  if (!padMode) {
     if (tit) tit.textContent = t('键位设置', 'Keybindings');
     if (sub) sub.textContent = bindWait ? t('请按下新键（Esc 取消）', 'Press a new key (Esc cancels)') : t('点击动作后按新键 · Esc 取消', 'Click an action, then press a key');
   }
@@ -8705,12 +9114,10 @@ function renderControlGuide() {
     const kTxt = listening ? t('按键…', 'Key…') : (padMode ? PADMAP[k].map(padGlyph).join(' ') : KEYMAP[k].map(code=>keyLabel(code).replaceAll('&','&amp;').replaceAll('<','&lt;')).join(' / '));
     return `<button type="button" class="bind-btn${listening ? ' listening' : ''}" data-bind="${k}"><span>${lbl}</span><kbd>${kTxt}</kbd></button>`;
   }).join('');
-  if (foot) {
-    foot.hidden = false;
-    foot.innerHTML = padMode
-      ? [[16,'移动','Move'],[17,'视角','Camera'],[6,'目标','Target'],[13,'锁小鸡','Chicken'],[15,'自动普攻','Auto'],[12,'角色','Hero'],[talentPadButton(),'天赋','Talents'],[9,'暂停','Pause']]
-        .filter(([i])=>i!=null&&!PAD_USED.has(i)).map(([i,cn,en])=>padGlyph(i)+' '+t(cn,en)).join(' · ')+padZoomGuide()+' · '+bagPadGuide()
-      : t('固定键位：WASD 移动 · 右键视角 · Tab 选目标 · C 属性 · O 战榜', 'Fixed: WASD Move · RMB Camera · Tab Target · C Stats · O Board') + (KEY2ACT.KeyB?'':t(' · B 背包',' · B Bag'))+(KEY2ACT.KeyN?'':t(' · N 天赋',' · N Talents'));
+  if(padMode)renderPadGuide(g,foot);
+  else {
+    foot.hidden=false;
+    foot.innerHTML=t('固定键位：WASD 移动 · 右键视角 · Tab 选目标 · C 属性 · O 战榜', 'Fixed: WASD Move · RMB Camera · Tab Target · C Stats · O Board') + (KEY2ACT.KeyB?'':t(' · B 背包',' · B Bag'))+(KEY2ACT.KeyN?'':t(' · N 天赋',' · N Talents'));
   }
   g.querySelectorAll('.bind-btn').forEach(b => b.addEventListener('click', () => {
     sfx.ui();
@@ -8718,7 +9125,7 @@ function renderControlGuide() {
     renderControlGuide();
   }));
 }
-if ($('btnKeybinds')) $('btnKeybinds').addEventListener('click', () => { sfx.ui(); renderControlGuide(); pausePage('keybinds','btnCloseBinds'); });
+if ($('btnKeybinds')) $('btnKeybinds').addEventListener('click', () => { sfx.ui();padHelp=false;guideAction='atk'; renderControlGuide(); pausePage('keybinds',padMode?null:'btnCloseBinds'); });
 if ($('btnCloseBinds')) $('btnCloseBinds').addEventListener('click', () => { pausePage('settings','btnKeybinds'); sfx.ui(); });
 if ($('btnResetBinds')) $('btnResetBinds').addEventListener('click', () => {
   bindWait = '';
@@ -8762,7 +9169,7 @@ const net = {
   ws: null, joined: false, full: false, id: 0, cls: 'knight', room: '', cfg: null, fun: false,
   ents: new Map(), projs: new Map(), picks: new Map(), critters: new Map(), names: new Map(), roster: [],
   lp: null, me: null, off: null, seq: 0, sendT: 0, pendB: 0, cd: [0, 0, 0, 0, 0], res: 0, ct: 0, ultPt: null, castMark: null, castDur: 1, rs: 0, rt: 0, phase: 0, afkKicked: false, closedWhy: '',
-  item: '', itemT: 0, itemCd: 0, itemAim: null, lastShownItem: null, funBuffKey: '',
+  item: '', itemT: 0, itemCd: 0, itemAim: null, lastShownItem: null,
   sx: 0, sz: 0, hasS: false, hitT: 0, menu: false, killer: '',
 };
 function updateItemHint(s,it){
@@ -8811,31 +9218,6 @@ function syncUltItemSlot() {
     s.el.classList.remove('has-dur');
   }
 }
-function syncMpFunBuffs(f) {
-  if (game.state !== 'mp') return;
-  const active = FUN_BUFFS.filter(b => !!(f & b.bit));
-  const key = active.map(b => b.key).join(',');
-  if (key === net.funBuffKey) return;
-  net.funBuffKey = key;
-  const bar = $('buffBar');
-  bar.innerHTML = ''; closeBuffPop(); bar.hidden = !active.length;
-  for (const b of active) {
-    const btn = document.createElement('button'); btn.type = 'button';
-    btn.className = 'buff-btn' + (b.debuff ? ' debuff' : '');
-    btn.setAttribute('aria-label', lang === 'en' ? b.en : b.zh);
-    btn.innerHTML = powerUpArt(b.key,b.ico);
-    btn.addEventListener('click', ev => {
-      ev.stopPropagation(); audioInit(); sfx.ui();
-      if (activeBuffKey === b.key) { closeBuffPop(); return; }
-      closeBuffPop(); activeBuffKey = b.key; btn.classList.add('active');
-      $('buffPop').innerHTML = '<div class="bp-h">' + powerUpArt(b.key,b.ico) + '<span></span><small></small></div><div class="bp-d"></div>';
-      $('buffPop').querySelector('.bp-h span').textContent = lang === 'en' ? b.en : b.zh;
-      $('buffPop').querySelector('.bp-d').textContent = lang === 'en' ? b.de : b.dz;
-      $('buffPop').hidden = false;
-    });
-    bar.appendChild(btn);
-  }
-}
 const tagsEl = $('tags'), feedEl = $('feed');
 let warmSpeechText='';
 function prepareSpeech(text) {
@@ -8873,13 +9255,17 @@ function showSayBubble(ent, text, dur = 4.6) {
       measureRuinsSpeech(bubble);
       positionSpeech(bubble);
     });
-    for(const node of [el,$('hud'),$('bossBar'),$('ruinsGoal')])bubble.observer.observe(node);
+    for(const node of [el,$('hud'),$('ruinsTrack'),$('tFrame'),$('ruinsParty')])bubble.observer.observe(node);
   }
 }
 function measureRuinsSpeech(b) {
-  const bar=$('bossBar'),goal=$('ruinsGoal');
+  const hud=$('hud'),track=$('ruinsTrack'),party=$('ruinsParty');
   b.w=b.el.offsetWidth;b.h=b.el.offsetHeight;
-  b.top=$('hud').offsetTop+Math.max(bar.offsetTop+bar.offsetHeight,goal.offsetTop+goal.offsetHeight)+10;
+  b.top=hud.offsetTop+party.offsetTop+4;
+  b.partyEdge=hud.offsetLeft+party.offsetWidth+6;
+  b.partyBottom=b.top+party.offsetHeight;
+  b.right=hud.offsetLeft+track.offsetLeft-8;
+  b.trackBottom=hud.offsetTop+track.offsetTop+track.offsetHeight;
 }
 function positionSpeech(b) {
   const {el,x,y,w,h,top}=b;
@@ -8892,7 +9278,10 @@ function positionSpeech(b) {
   el.classList.toggle('at-left',side&&!right);
   const left=side?x+(right?36:-w-36):x-w/2;
   const dy=side?Math.max(top,y-h/2+22):y-h;
-  el.style.transform='translate('+clamp(left,6,viewW-w-6).toFixed(1)+'px,'+dy.toFixed(1)+'px)';
+  const minX=dy<b.partyBottom?b.partyEdge:6,maxX=dy<b.trackBottom?b.right-w:viewW-w-6;
+  const px=minX<=maxX?clamp(left,minX,maxX):clamp(left,6,viewW-w-6);
+  const py=minX<=maxX?dy:Math.max(dy,b.partyBottom);
+  el.style.transform='translate('+px.toFixed(1)+'px,'+py.toFixed(1)+'px)';
 }
 function updateSayBubbles(dt) {
   for (let i = sayBubbles.length - 1; i >= 0; i--) {
@@ -9076,7 +9465,7 @@ function openLoginDoorAndEnter() {
 }
 $('btnEnterGame').addEventListener('click', () => {
   if (!loginReady || loginOpening) return;
-  if (touchMode) enterMobileFs(false);
+  gameFullscreen();
   audioInit(); sfx.ui();
   const btn = $('btnEnterGame');
   btn.disabled = true;
@@ -9150,6 +9539,7 @@ function mpConnect(roomArg, botsArg, diffArg, createArg, pwdArg, funArg) {
   audioInit();
   if (!demoToken) { lockGate(t('请先输入访问口令', 'Please enter the access passcode first')); return; }
   if (net.ws) return;
+  gameFullscreen();
   const room = (typeof roomArg === 'string' ? roomArg : '').trim().slice(0, 12);
   const bots = Math.max(0, Math.min(7, typeof botsArg === 'number' ? botsArg : (parseInt($('inBots').value, 10) || 0)));
   const diff = DIFF_NAMES[diffArg] ? diffArg : selDiff;
@@ -9212,7 +9602,7 @@ function mpClear() {
   for (const k of net.picks.values()) scene.remove(k.g); net.picks.clear();
   for (const c of net.critters.values()) { c.dead = true; scene.remove(c.root); } net.critters.clear();
   net.names.clear(); net.roster = []; net.joined = false; net.phase = 0; net.menu = false; net.hasS = false;
-  net.item = ''; net.itemT = 0; net.itemCd = 0; net.itemAim = null; net.funBuffKey = '';
+  net.item = ''; net.itemT = 0; net.itemCd = 0; net.itemAim = null;
   syncUltItemSlot();
   feedEl.innerHTML = '';
   show('mpEnd', false); show('respawn', false); show('board', false); show('rosterPanel', false); show('mpPlate', false); show('wavePlate', true); show('pingPlate', false);
@@ -9250,7 +9640,7 @@ function renderRosterPanel() {
 function mpStart(m) {
   clearWorld();
   if (preview) { scene.remove(preview.rig.root); preview = null; }
-  Object.assign(net, { joined: true, id: m.id, cls: m.cls, room: m.room, cfg: m.cfg, fun: !!m.fun, off: null, seq: 0, sendT: 0, pendB: 0, phase: 0, hitT: 0, killer: '', cd: [0, 0, 0, 0, 0], res: 0, ct: 0, castChan: false, spinDur: 0, spinEndAt: 0, ultPt: null, item: '', itemT: 0, itemCd: 0, itemAim: null, lastShownItem: null, funBuffKey: '' });
+  Object.assign(net, { joined: true, id: m.id, cls: m.cls, room: m.room, cfg: m.cfg, fun: !!m.fun, off: null, seq: 0, sendT: 0, pendB: 0, phase: 0, hitT: 0, killer: '', cd: [0, 0, 0, 0, 0], res: 0, ct: 0, castChan: false, spinDur: 0, spinEndAt: 0, ultPt: null, item: '', itemT: 0, itemCd: 0, itemAim: null, lastShownItem: null });
   net.lp = { x: m.x, z: m.z, r: 0.5, face: Math.atan2(-m.x, -m.z), dashT: 0, dashX: 0, dashZ: 1, dashSp: 0, hold: 0, y: 0, vy: 0, air: false, jx: 0, jz: 0, landT: 0, aimT: 0 };
   const def = CLASSES[m.cls];
   for (const k in hudC) delete hudC[k];
@@ -9401,7 +9791,7 @@ function mpEvent(v) {
     return;
   }
   if (v.e === 'z') {
-    addZone({ x: v.x, z: v.z, r: v.r, delay: v.d, dmg: 0, team: own ? 0 : 1, ticks: v.n, interval: v.iv, color: ZCOL[v.k] || 0xff8a2f, kind: v.k, mp: true, follow: v.f ? net.ents.get(v.f) : null, chan: v.ch ? net.ents.get(v.o) : null });
+    addZone({ x: v.x, z: v.z, r: v.r, delay: v.d, dmg: 0, team: own ? 0 : 1, ticks: v.n, interval: v.iv, color: ZCOL[v.k] || 0xff8a2f, kind: v.k, mp: true, casterId:v.o, follow: v.f ? net.ents.get(v.f) : null, chan: v.ch ? net.ents.get(v.o) : null });
     return;
   }
   if (v.e === 'toss') {
@@ -9805,7 +10195,7 @@ function mpHUD() {
   const me = net.me; if (!me) return;
   hpHUD(me.hp, me.maxHp, me.dead);
   syncUltItemSlot();
-  syncMpFunBuffs(me.flags);
+  renderBuffs(false);
   const c = net.cfg, st = c.cls[net.cls], t = net.rt;
   if (net.phase === 0) setTxt('mpTime', (t / 60 | 0) + ':' + String(t % 60).padStart(2, '0'));
   const uItem = net.item && FUN_ITEMS[net.item];
@@ -10016,7 +10406,7 @@ const ruins = window.MoonRuins({T, $, t, game, ctl, scene, camera, P, Gp, geo, b
     if(preview){scene.remove(preview.rig.root);preview=null;}
   },
   restoreMenu(){syncLoginArena(false);game.state='menu';renderMenu();syncContinueBtn();if(!preview)setPreview(selCls);},
-  enter(){if(touchMode) enterMobileFs(false);},
+  enter(){gameFullscreen();},
   reportRuins(run, reason, extra){if(typeof tpRuinsEnd === 'function') tpRuinsEnd(run, reason, extra);}
 });
 buildLoginStage();
@@ -10030,7 +10420,7 @@ if (window.matchMedia && matchMedia('(pointer: coarse)').matches) setTouch();
 if (ruins.standalone && touchMode) { forceLand=true; resize(); }
 if (ruins.standalone) $('ruinsPanel').addEventListener('pointerdown', ev => {
   if (ev.pointerType === 'touch' && !touchMode) setTouch();
-  if (touchMode && !document.fullscreenElement && !document.webkitFullscreenElement) enterMobileFs(false);
+  if (touchMode && !document.fullscreenElement && !document.webkitFullscreenElement) gameFullscreen();
 }, { capture: true });
 applyI18n();
 probeVersion();

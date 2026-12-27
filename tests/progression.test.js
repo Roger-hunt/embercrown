@@ -5,6 +5,30 @@ const {startServer,launch,openGame,enter,frames,main}=require('./lib');
 main(async()=>{
   const server=await startServer(3968),browser=await launch();
   try{
+    // Real mouse clicks must enter native fullscreen before asynchronous login.
+    {
+      const {ctx,page,errors}=await openGame(browser,server.url,{
+        gate:false,context:{viewport:{width:1280,height:720}},
+        init:()=>{
+          window.orientationLocks=0;
+          screen.orientation.lock=async()=>{window.orientationLocks++;};
+        }
+      });
+      await page.fill('#inPass',require('./lib').PASS);
+      await page.click('#btnGate');
+      await page.click('#btnEnterGame');
+      const fullscreen=()=>page.waitForFunction(()=>document.fullscreenElement===document.documentElement,null,{timeout:5000});
+      await fullscreen();
+      await page.waitForSelector('#btnStart');
+      await page.evaluate(()=>document.exitFullscreen());
+      await page.click('#btnStart');
+      await fullscreen();
+      await page.waitForSelector('#boon-0');
+      assert.equal(await page.evaluate(()=>window.orientationLocks),0,'desktop does not lock orientation');
+      assert.deepEqual(errors,[]);
+      await ctx.close();
+      console.log('PASS desktop native fullscreen on entering the game and starting a run');
+    }
   const {page,errors}=await openGame(browser,server.url,{
       gate:false,
       context:{locale:'zh-CN',viewport:{width:390,height:844},hasTouch:true,isMobile:true},init:()=>{

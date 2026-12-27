@@ -84,7 +84,7 @@ main(async()=>{
       for(const child of a.game.enemies.slice())a.hurtEnemy(child,1e4);
       return [p.cdr,p.res,p.cds.q,p.cds.e,p.cds.dodge];
     });
-    assert.deepEqual(state,[.94,100,2.55,4.55,2]);
+    assert.deepEqual(state,[.92,100,2.55,4.55,2]);
     const nova=await page.evaluate(()=>{
       const a=__arena,p=a.player;
       // A goblin has a 0.45 collision radius. Probe both sides of the new edge.

@@ -54,8 +54,8 @@ def main():
 
     # 2b) 剥离 Moonfall Ruins 的遥测转发钩子（ruins.js 使用可选链 h.reportRuins?.(...)）
     s, nr = re.subn(
-        r"(enter\(\)\{if\(touchMode\) enterMobileFs\(false\);}),\n[ \t]*reportRuins\(run, reason, extra\)\{if\(typeof tpRuinsEnd === 'function'\) tpRuinsEnd\(run, reason, extra\);\}",
-        r"\1",
+        r",\n[ \t]*reportRuins\(run, reason, extra\)\{if\(typeof tpRuinsEnd === 'function'\) tpRuinsEnd\(run, reason, extra\);\}",
+        "",
         s,
         count=1,
     )

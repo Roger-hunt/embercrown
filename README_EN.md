@@ -62,6 +62,14 @@ Watch the cue under the boss health bar. Step inside or outside the Ogre’s rin
 
 ## Moonfall Ruins and solo gear
 
+<p align="center">
+  <a href="docs/media/moonfall-ruins-poster-en.png">
+    <img src="docs/media/moonfall-ruins-poster-en.png" width="360" alt="Embercrown Arena — Moonfall Ruins. Four adventurers face Seraya beneath the inverted moonwell. The belfry and the Nameless Grove float in the night sky." />
+  </a>
+</p>
+
+High Priestess Seraya silenced the Dawn Bell to keep the fallen guards at their posts. Night has held the elven capital ever since. Join her former apprentice Lingsha to break the soul pins, mend the bell and bring back the dawn.
+
 Knights lead a healer and a randomly chosen Mage or Ranger. Other classes bring a guard and a healer. Retries and saves preserve the party. A Knight’s Last Stand (default `3`) taunts ordinary enemies within 7 metres for 3 seconds and increases threat against bosses. Red-eyed Deathstalkers ignore taunts and must be defeated by the player.
 
 On a gamepad, press **View** to open or close the backpack. Use the D-pad or left stick to move up and down or switch columns. **LB/RB** cycle filters, **A** equips, swaps or removes gear, and **B** returns.
@@ -123,7 +131,7 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 
 ### v2.3.0
 
-- **Class Talent Trees & 6 Specializations (P4)**: Independent trees for Knight, Ranger, and Mage (2 branches of 4 nodes each, 9 milestone points from cycle bosses and dungeon first clears, 8 points to specialize, 6 specializations total) with legacy backfill and free respec. Online PvP keeps base classes unaffected.
+- **Class Talent Trees & 6 Specializations (P4)**: Independent trees for Knight, Ranger, and Mage (2 branches of 4 nodes each, 9 milestone points from cycle bosses and dungeon first clears, 8 points to specialize, 6 specializations total) with legacy backfill and a 5-dust reset. Online PvP keeps base classes unaffected.
 - **Combat Mechanics Overhaul (P3)**: Arena boss 55% warning & 50% phase transitions (`1.2s` immunity) with Full/Minimal/Off telegraph settings; Cycle II+ elites gain Fury or Regeneration affixes and a 3-hit skill shield break; new single-target boss/elite synergies for all three classes; Endless W20/W25/W30+ introduce Ogre Revival Herald, Lich Eclipse Gaze, and Champion Sevir, plus an optional continuous-reinforcement experiment.
 - **Core Loop & Pacing Rework (P2.5)**: Steeper Moonfall Ruins tiers (`1.0 / 1.35 / 1.75 / 2.25`) with progressive removal of teaching/safety cues on Epic and Legendary; sparse 1-by-1 early arena waves with tougher, harder-hitting foes; decoupled Ember Powder Kegs, War Spirit Circles, Barrel Sapper / Banner Berserker variants, and non-blocking W3/W6 arena modifiers; action-based Ult CDR, Charge-Cleave/Slow-Shot/Shatter combos, cast-and-move Inferno, and moving Ranger Volley aim.
 - **Economy & Art Refresh**: Lower forge costs (shield half-cost), higher salvage dust payouts, tighter drop level floors with auto-salvage for obsolete regular drops, and new hero/skill/set/talent/wardrobe `.webp`/`.svg` icons plus SVG favicon (`.webp` MIME added to `server.js`). See [release notes](dist/RELEASE-v2.3.0.md).

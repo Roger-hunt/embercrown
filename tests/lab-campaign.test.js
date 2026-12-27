@@ -9,6 +9,8 @@ const {options,sourceHash}=require('./tools/campaign-batch');
 const {instrument}=require('./tools/campaign-probe');
 const {curvePage,summarize}=require('./tools/arena-curve');
 const {compare}=require('../scripts/export-arena-curve');
+const {plan,buildsPage}=require('./tools/arena-builds');
+const {project:exportBuilds}=require('../scripts/export-builds');
 const {project:gearCheck}=require('../scripts/export-gear-check');
 
 (async()=>{
@@ -26,6 +28,45 @@ const {project:gearCheck}=require('../scripts/export-gear-check');
     assert.throws(()=>options(['--endless','1000']));
     assert.throws(()=>instrument('no hooks'));
     assert.throws(()=>curvePage('no hooks'));
+    assert.throws(()=>buildsPage('no hooks'));
+    const builds=require('../public/lab/builds.json');
+    const schedule=plan(builds.seeds);
+    assert.equal(new Set(schedule.map(job=>JSON.stringify(job))).size,schedule.length);
+    assert.equal(builds.runs.length,2);
+    for(const run of builds.runs){
+      assert.equal(run.rows.length,schedule.length);
+      for(const [i,values] of run.rows.entries()){
+        assert.equal(values.length,builds.fields.length);
+        const sample=Object.fromEntries(builds.fields.map((k,j)=>[k,values[j]]));
+        for(const k in schedule[i])assert.equal(sample[k],schedule[i][k]);
+        assert(sample.ultimate<=sample.output&&sample.sustained<=sample.retreat&&sample.retreat<=sample.active);
+        assert(sample.standing<=sample.active&&sample.damage>=0&&sample.peak>0);
+        if(sample.champions)assert.equal(sample.start,30);
+        if(sample.runner)assert([20,35].includes(sample.start));
+        if(sample.stream)assert(sample.start%5);
+      }
+    }
+    const freshClasses=new Set(builds.journeys.map(r=>r.cls));
+    assert.equal(freshClasses.size,3);
+    for(const cls of freshClasses){
+      const attempts=builds.journeys.filter(r=>r.cls===cls);
+      assert.equal(attempts[0].stage,'day');
+      assert.deepEqual(attempts[0].ranks,[0,0]);
+      for(const r of attempts.filter(r=>r.stage==='endless')){
+        assert.deepEqual(r.ranks,({left:[4,1],right:[1,4],none:[0,0]})[r.branch]);
+        assert(attempts.some(t=>t.stage==='epic'&&t.stop==='target'));
+      }
+    }
+    const [control,trial]=builds.runs.map(run=>({hash:run.hash,samples:run.rows.map(values=>{
+      const s=Object.fromEntries(builds.fields.map((k,i)=>[k,values[i]]));
+      const count=s.profile==='empty'?0:Math.min(Math.floor((s.start-1)/5),s.cls==='knight'?5:4);
+      return {...s,privateData:'excluded',loadout:Array.from({length:count},(_,slot)=>({slot,rank:12,level:s.forge}))};
+    })}));
+    assert.deepEqual(exportBuilds(control,trial).runs,builds.runs);
+    assert.throws(()=>exportBuilds(control,{...trial,samples:trial.samples.slice(1)}));
+    trial.samples[0].loadout[0].rank++;
+    assert.throws(()=>exportBuilds(control,trial),/Equipment changed/);
+    console.log('PASS P4 paired waves, boss events and fresh journeys',schedule.length);
     const html=curvePage(await fs.readFile(path.join(__dirname,'../public/index.html'),'utf8'));
     assert(html.includes('window.curveFlight(p);')&&html.includes('window.curveContact(p);'));
     const sample={cls:'mage',profile:'stage',stage:'endless',stop:'target',damage:0,active:100,retreat:55,

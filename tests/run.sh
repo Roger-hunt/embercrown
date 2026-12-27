@@ -27,6 +27,7 @@ cmd_of() {
     talents) echo "node talents.test.js" ;;
     cycles) echo "node cycles.test.js" ;;
     elite) echo "node elite.test.js" ;;
+    hud) echo "node combat-hud.test.js" ;;
     props) echo "node arena-props.test.js" ;;
     ranged) echo "node ranged.test.js" ;;
     boss) echo "node boss-enrage.test.js" ;;
@@ -44,6 +45,7 @@ what_of() {
     talents) echo "天赋与首领机制" ;;
     cycles) echo "单人：周目首领预警、背对、追闪和换场" ;;
     elite) echo "单人：精英生成、减伤、控制、掉落与首领狂暴" ;;
+    hud) echo "战斗状态、首领血条和手柄改键" ;;
     props) echo "竞技场新怪、火药桶连锁和场地词条输入" ;;
     ranged) echo "远程追踪、打断、掩体与无尽成长" ;;
     party) echo "眠月遗迹队伍编成、嘲讽与医者技能" ;;
@@ -67,11 +69,11 @@ what_of() {
 for p in 3968 3986 3987; do (exec 3<>/dev/tcp/127.0.0.1/$p) 2>/dev/null && { echo "端口 $p 被占用，先停掉占用它的进程再跑测试"; exit 2; }; done
 
 fail=0; skip=0; pass=0; summary=""
-if [ $# -gt 0 ]; then ORDER="$@"; else ORDER="scope server ult client feedback elite ranged props cycles talents gear boss reports pve party"; fi
+if [ $# -gt 0 ]; then ORDER="$@"; else ORDER="scope server ult client feedback elite ranged props hud cycles talents gear boss reports pve party"; fi
 
 for k in $ORDER; do
   c="$(cmd_of "$k")"
-  [ -z "$c" ] && { echo "未知测试组: $k（可选 scope server ult client feedback elite ranged props cycles talents gear boss reports pve party progress p1 p2 slots well blessings wardrobe joystick clearance）"; exit 2; }
+  [ -z "$c" ] && { echo "未知测试组: $k（可选 scope server ult client feedback elite ranged props hud cycles talents gear boss reports pve party progress p1 p2 slots well blessings wardrobe joystick clearance）"; exit 2; }
   echo; echo "=== $k — $(what_of "$k") ==="
   $c; rc=$?
   if [ $rc -eq 0 ]; then pass=$((pass+1)); summary="$summary  通过  $k

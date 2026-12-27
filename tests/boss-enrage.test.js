@@ -23,7 +23,7 @@ proc.on('exit',code=>{
    const expected={maxHp:base[0],dmgMul:1,atkMul:1,crit:.05,cdr:1,armor:base[1],mastery:0};
    if(choice==='铁石之躯')expected.maxHp+=Math.round(base[0]*.09);
    if(choice==='疾风之手')expected.atkMul=1.09;
-   if(choice==='奥术沙漏')expected.cdr=.94;
+   if(choice==='奥术沙漏')expected.cdr=.92;
    for(const [k,v]of Object.entries(expected))assert(Math.abs(r.initial.stats[k]-v)<1e-8,`${r.cls} ${k}`);
    assert(r.checks.warning&&r.checks.pause&&r.checks.cine&&r.checks.death&&r.checks.trigger);
    assert(r.ordinaryWaveQueue>=0);assert.equal(r.checks.damageMultiplier,1.2);assert.equal(r.critters,0);

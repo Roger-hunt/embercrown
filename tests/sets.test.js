@@ -4,6 +4,16 @@ const vm=require('node:vm'),fs=require('node:fs');
 const window={},rng=Object.create(Math);
 vm.runInNewContext(fs.readFileSync(require.resolve('../public/models/run-gear.js'),'utf8'),{window,Math:rng,crypto:require('node:crypto').webcrypto});
 const g=window.RunGear;
+// The extra temper scaling begins above campaign levels and caps at +25%.
+for(const rank of [9,10,15,1000]){
+  const weapon={slot:'weapon',style:'base',rank,quality:2};
+  const armor={...weapon,slot:'armor'};
+  const gain=g.attributes(weapon,3).atkMul-g.attributes(weapon).atkMul;
+  assert(Math.abs(gain-(rank===9?6:rank===10?6.29:7.5))<.001);
+  assert.equal(g.score(weapon),rank*10+3);
+  assert(g.attributes(armor,3).maxHp>=g.attributes(armor).maxHp+18);
+  if(rank===9)assert.equal(g.attributes(armor,3).maxHp,78);
+}
 const gearItem=(slot,style,source='solo:15')=>({slot,style,rank:8,source,special:'execution'});
 const boss=(wave,cycle)=>g.roll('mage',wave,22,{type:'blackKnight',boss:true},null,cycle,'b'.repeat(32));
 assert.deepEqual([0,1,2,3].map(c=>[5,10,15].map(w=>boss(w,c).rank)),[[4,5,6],[7,7,8],[8,8,9],[9,10,11]]);

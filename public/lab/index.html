@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141918"><title>远征观测台 · 烬冠竞技场</title><link rel="stylesheet" href="./timeline.css"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141918"><title>远征观测台 · 烬冠竞技场</title><link rel="stylesheet" href="./timeline.css?v=p4"></head>
 <body><div class="wrap">
-<nav class="top"><a href="/" class="brand">烬冠竞技场 <span>／ 远征观测台</span></a><div class="top-links"><a class="models-link" href="./models.html">模型对比</a><a href="#campaign">测试进度</a><a href="#samples">数据档案</a><a href="/">进入游戏 ↗</a></div></nav>
-<header class="hero battle-header"><div><div class="eyebrow">EMBERCROWN / EXPEDITION OBSERVER</div><h1>远征<span>进行时</span><i>·</i></h1><p>按周目、配装和副本难度查看自动战斗结果。</p></div><div class="experiment-note"><span class="eyebrow">CURRENT EXPERIMENT</span><strong>P2 · 三周目与眠月遗迹</strong><span id="arenaBadge">加载中</span></div></header>
+<nav class="top"><a href="/" class="brand">烬冠竞技场 <span>／ 远征观测台</span></a><div class="top-links"><a class="models-link" href="./models.html">模型对比</a><a href="#builds">天赋实测</a><a href="#samples">数据档案</a><a href="/">进入游戏 ↗</a></div></nav>
+<header class="hero battle-header"><div><div class="eyebrow">EMBERCROWN / EXPEDITION OBSERVER</div><h1>远征<span>进行时</span><i>·</i></h1><p>按周目、配装和副本难度查看自动战斗结果。</p></div><div class="experiment-note"><span class="eyebrow">CURRENT EXPERIMENT</span><strong>P4 · 天赋与无尽竞技场</strong><span id="buildBadge">加载中</span></div></header>
 <div class="battle-workspace" aria-label="战斗观测界面">
 <div class="battle-view">
 <div class="arena-stage" id="arenaStage"><canvas id="arenaCanvas" aria-label="三职业独立技能演示，点击角色可筛选职业"></canvas><div class="arena-topline"><span><i class="signal-dot"></i> 三职业 · 独立演示</span><div><button id="skillDemo" type="button">释放技能</button><button id="motionToggle" type="button" aria-pressed="false">暂停演示</button></div></div><div class="arena-caption"><span class="eyebrow">GAME ORIGINAL / 原速动作</span><p id="arenaStatus" class="arena-status" role="status">正在加载游戏模型与骨骼…</p></div><span class="arena-corner">无限资源展示 · 非实测回放</span></div>
@@ -19,7 +19,35 @@
 <div id="error" role="alert" hidden>数据加载失败，请点击刷新重试。<button id="retry" type="button">重试</button></div>
 <noscript><p>本页需要 JavaScript 展示测试数据。<a href="./report.json">查看原始数据快照</a></p></noscript>
 <main id="content" hidden>
-<div class="jumpnav"><a href="#campaign">P2 实测</a><a href="#overview">50 波对照</a><a href="#samples">历史时间轴</a><a href="#model">旧模型与验证</a><a href="#archive">更早档案</a></div>
+<div class="jumpnav"><a href="#builds">P4 天赋对照</a><a href="#campaign">P2 实测</a><a href="#overview">50 波对照</a><a href="#samples">历史时间轴</a><a href="#model">旧模型与验证</a><a href="#archive">更早档案</a></div>
+<section id="builds" aria-labelledby="buildTitle">
+  <div class="section-head"><div><span class="eyebrow">P4 / ENDLESS ARENA</span><h2 id="buildTitle">天赋与无尽竞技场</h2></div>
+    <div class="run-filters">
+      <label class="filter">职业 <select id="buildClass"><option value="knight">骑士</option><option value="ranger">游侠</option><option value="mage">法师</option></select></label>
+      <label class="filter">配装 <select id="buildGear"><option value="bossLoot">首领掉落 +3</option><option value="empty">空装</option></select></label>
+      <label class="filter">刷怪 <select id="buildMode"><option value="standard">标准</option><option value="stream">持续增援</option></select></label>
+      <label class="filter">波次 <select id="buildWave"><option value="late">38 / 41 / 49</option><option value="early">36 / 37</option><option value="boss">首领</option></select></label>
+    </div>
+  </div>
+  <p class="subtle" id="buildStatus" role="status">正在读取配对样本…</p>
+  <div id="buildReport" hidden>
+    <span class="build-hint subtle small">左右滑动表格查看全部指标</span>
+    <div class="table-scroll" tabindex="0"><table aria-label="进阶前后对照" id="buildMetrics"></table></div>
+    <p class="subtle small">单波满血开打，按职业、装备与种子配对。机器人同种子重跑仍可能出现差异。配装仅用此前无尽首领的保底掉落。峰值含分裂和召唤。通关耗时只计成功局，其余指标含阵亡和超时。后撤按远离目标的输入计，长撤为连续至少 2 秒，站定为射程内静止至少 1 秒。大招占比按实际扣血统计，排除环境伤害。</p>
+    <details id="buildBoss"><summary>首领机制 · 标准模式，合并三种天赋配置</summary>
+      <div class="table-scroll" tabindex="0"><table id="buildEvents"></table></div>
+      <p class="subtle small">第 20、35 波观察使者与复生，第 30 波观察冠军接战。耗时只计完成的事件，冠军接战不含入场演出。</p>
+    </details>
+    <details><summary>祝福与强化 · 零天赋，标准模式，首领掉落，第 38 / 41 波</summary>
+      <div class="table-scroll" tabindex="0"><table id="buildBoons"></table></div>
+    </details>
+    <details id="freshBuild" hidden><summary>新档连续闯关 · 实际掉落、清理与强化</summary>
+      <div class="table-scroll" tabindex="0"><table id="buildJourney"></table></div>
+      <p class="subtle small">按当前职业查看独立的新档测试。按部位穿戴高 GS 装备，优先强化等级低的部位。周目失败最多重开两次，保留已入库装备。表中 GS 取最后一波入场值，天赋为进入该阶段时两系的节点数。</p>
+    </details>
+    <p class="subtle small">每周目第 5、15 波首杀和对应副本首通各得 1 点。三周目第 15 波可用 8 点进阶，史诗首通后第 9 点可投另一系。<a class="text-link" href="./builds.json" download>下载对照数据 ↓</a></p>
+  </div>
+</section>
 <section id="campaign" aria-labelledby="campaignTitle">
   <div class="section-head"><div><span class="eyebrow">P2 / CAMPAIGN</span><h2 id="campaignTitle">周目与副本实测</h2></div>
     <div class="run-filters">
@@ -77,4 +105,4 @@
 <details class="rule-details"><summary>50 波批次首领规则</summary><div class="table-scroll"><table><thead><tr><th>首领</th><th>自然狂暴</th><th>狂暴加成</th></tr></thead><tbody><tr><th>食人魔</th><td>90 游戏秒</td><td>伤害 ×1.2，追击移速 ×1.25，出招冷却 ×0.8</td></tr><tr><th>巫妖</th><td>90 游戏秒</td><td>伤害 ×1.2，出招冷却 ×0.7</td></tr><tr><th>黑暗骑士</th><td>90 游戏秒</td><td>伤害 ×1.2，出招冷却 ÷1.3</td></tr></tbody></table></div><p class="subtle small">第 15 波起启用，提前 10 秒预警；暂停与演出期间冻结。半血二阶段独立叠加，保留技能前摇和冲锋速度。冷却缩短不等于整套技能频率同比增加。</p></details>
 </section>
 <div class="downloads"><span class="eyebrow">OPEN DATA</span><a href="./report.json" download>50 波快照 JSON ↓</a><a href="./data.json" download>历史波次数据 ↓</a><a href="./boss-data.json" download>历史首领数据 ↓</a></div>
-</main><footer><span>EMBERCROWN ARENA / 实验记录</span><span>数据按批次隔离 · 时间统一标注 · 不自动改正式参数</span></footer></div><script src="/vendor/three.min.js"></script><script src="../models/model-motion.js"></script><script src="../models/model-upgrade.js"></script><script src="../models/equipment.js"></script><script src="./evidence.js"></script><script src="./campaign.js?v=gear1"></script><script src="./timeline.js"></script><script src="./game-animation.js"></script><script src="./arena.js"></script></body></html>
+</main><footer><span>EMBERCROWN ARENA / 实验记录</span><span>数据按批次隔离 · 时间统一标注 · 不自动改正式参数</span></footer></div><script src="/vendor/three.min.js"></script><script src="../models/model-motion.js"></script><script src="../models/model-upgrade.js"></script><script src="../models/equipment.js"></script><script src="./evidence.js"></script><script src="./builds.js"></script><script src="./campaign.js?v=p4"></script><script src="./timeline.js"></script><script src="./game-animation.js"></script><script src="./arena.js"></script></body></html>

@@ -864,34 +864,34 @@ body.touch:not(.pad) #skills .gathering.oom .ico{filter:saturate(.3) brightness(
 @media (any-pointer: fine){
   body,#c,#bagClean:disabled,#talentPanel button:disabled,#ruinsPanel .ruinsTiers button:disabled,button:disabled{
     cursor:url("assets/cursors/arrow.png?v=1") 2 2,default;
-    cursor:image-set(url("assets/cursors/arrow.png?v=1") 1x,url("assets/cursors/arrow@2x.png?v=1") 2x) 2 2,default;
+    cursor:image-set(url("assets/cursors/arrow.png?v=1") 1x,url("assets/cursors/arrow-2x.png?v=1") 2x) 2 2,default;
   }
   :is(button:not(:disabled),a[href],select,summary,[role="button"],[role="tab"],label:has(input[type="checkbox"]),input[type="checkbox"],input[type="range"],.amod-btn,.slot,.slot .fun-drop,.pwd-eye,.kb-grid .bind-btn,.about-tab,.about-opt,.about-opt input,#lootFilter,#hud .buff-btn,#menu #talentButton,#talentPanel button:not(:disabled),#ruinsPanel button:not(:disabled)){
     cursor:url("assets/cursors/pointer.png?v=1") 13 2,pointer;
-    cursor:image-set(url("assets/cursors/pointer.png?v=1") 1x,url("assets/cursors/pointer@2x.png?v=1") 2x) 13 2,pointer;
+    cursor:image-set(url("assets/cursors/pointer.png?v=1") 1x,url("assets/cursors/pointer-2x.png?v=1") 2x) 13 2,pointer;
   }
   :is(input[type="text"],input[type="password"],input[type="search"],textarea){
     cursor:url("assets/cursors/text.png?v=1") 16 16,text;
-    cursor:image-set(url("assets/cursors/text.png?v=1") 1x,url("assets/cursors/text@2x.png?v=1") 2x) 16 16,text;
+    cursor:image-set(url("assets/cursors/text.png?v=1") 1x,url("assets/cursors/text-2x.png?v=1") 2x) 16 16,text;
   }
   #styleStage{
     cursor:url("assets/cursors/grab.png?v=1") 16 16,grab;
-    cursor:image-set(url("assets/cursors/grab.png?v=1") 1x,url("assets/cursors/grab@2x.png?v=1") 2x) 16 16,grab;
+    cursor:image-set(url("assets/cursors/grab.png?v=1") 1x,url("assets/cursors/grab-2x.png?v=1") 2x) 16 16,grab;
   }
   body.look #c,#styleStage:active{
     cursor:url("assets/cursors/grabbing.png?v=1") 16 16,grabbing;
-    cursor:image-set(url("assets/cursors/grabbing.png?v=1") 1x,url("assets/cursors/grabbing@2x.png?v=1") 2x) 16 16,grabbing;
+    cursor:image-set(url("assets/cursors/grabbing.png?v=1") 1x,url("assets/cursors/grabbing-2x.png?v=1") 2x) 16 16,grabbing;
   }
   body.aiming #c{
     cursor:url("assets/cursors/crosshair.png?v=1") 20 20,crosshair;
-    cursor:image-set(url("assets/cursors/crosshair.png?v=1") 1x,url("assets/cursors/crosshair@2x.png?v=1") 2x) 20 20,crosshair;
+    cursor:image-set(url("assets/cursors/crosshair.png?v=1") 1x,url("assets/cursors/crosshair-2x.png?v=1") 2x) 20 20,crosshair;
   }
   .login-enter:disabled{
     cursor:url("assets/cursors/wait.png?v=1") 16 16,wait;
-    cursor:image-set(url("assets/cursors/wait.png?v=1") 1x,url("assets/cursors/wait@2x.png?v=1") 2x) 16 16,wait;
+    cursor:image-set(url("assets/cursors/wait.png?v=1") 1x,url("assets/cursors/wait-2x.png?v=1") 2x) 16 16,wait;
   }
   #roomList button:disabled{
     cursor:url("assets/cursors/not-allowed.png?v=1") 16 16,not-allowed;
-    cursor:image-set(url("assets/cursors/not-allowed.png?v=1") 1x,url("assets/cursors/not-allowed@2x.png?v=1") 2x) 16 16,not-allowed;
+    cursor:image-set(url("assets/cursors/not-allowed.png?v=1") 1x,url("assets/cursors/not-allowed-2x.png?v=1") 2x) 16 16,not-allowed;
   }
 }

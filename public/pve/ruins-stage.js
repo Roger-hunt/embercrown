@@ -87,14 +87,14 @@ window.MoonStage = function (host,companion,makeModel) {
     if(skyline)skyline.geometry.dispose();
     current=skyline=overpass=tree=foliage=detail=exhibit=rope=null;
     perimeter.length=crystals.length=actors.length=0;
-    uploads.length=0;
+    uploads.length=0;batchPending=false;
     scene.remove(root); root=null;
     for(const geo of owned.splice(0))geo.dispose();
     for(const o of occluders.splice(0))for(const mat of o.fadeMats||[])mat.dispose();
     pillars.length=0; pools.clear(); questMarker=farewell=flag=keeper=gift=water=clapper=portal=portalCore=portalRim=portalHalo=null;portalOrbits.length=portalSkulls.length=0;
   }
   function leave(){
-    uploadQueue.length=flashQueue.length=0;queued=new WeakMap();
+    uploadQueue.length=flashQueue.length=0;queued=new WeakMap();batchPending=false;
     clear(); if(!hidden)return;
     pillars.push(...oldPillars);occluders.push(...oldOcc);
     for(const [obj,v] of hidden)obj.visible=v;
@@ -427,6 +427,7 @@ window.MoonStage = function (host,companion,makeModel) {
       }
       overpass=P(root,'box',[5,.7,36],ivory,0,20,0);overpass.name='ruins-overpass';
     }
+    if(!end&&(room==='well'||room==='east'))enqueue(host.geo('circle',1,64),ensureInkWater(),false,true);
     for(const [i,p] of r.stones.entries()){
       P(g,'box',[1.6,2,.56],ink,p.x,1,p.z);
       P(g,'ring',[i===0?.36:0,.55,32,pi/2,i===2?tau:pi],ivory,p.x,1.3,p.z+.3);
@@ -541,32 +542,34 @@ window.MoonStage = function (host,companion,makeModel) {
   }
   // One cached texture for every pool, including low quality. The lip matches the hit radius.
   let inkWater;
-  function waterSurface(o,now){
-    if(!inkWater){
-      const sheet=document.createElement('canvas');
-      sheet.width=sheet.height=256;
-      const c=sheet.getContext('2d');c.translate(128,128);
-      const shade=c.createRadialGradient(0,0,0,0,0,128);
-      for(const [at,color] of [[0,'#070614'],[.52,'#150d2d'],[.83,'#362054'],[.94,'#6b357e'],[.98,'#f391dd'],[1,'#77265900']])shade.addColorStop(at,color);
-      c.fillStyle=shade;c.fillRect(-128,-128,256,256);
-      for(let i=0;i<36;i++){
-        const a=i*2.4,r=39+(i*37%78);
-        c.beginPath();c.strokeStyle=['#ea9aff77','#9367d555','#070721aa'][i%3];c.lineWidth=1+i%4;
-        for(let j=0;j<=24;j++){
-          const b=a+j*.04,d=r+Math.sin(5*b+i)*3+j*.24;
-          c.lineTo(Math.cos(b)*d,Math.sin(b)*d);
-        }
-        c.stroke();
+  function ensureInkWater(){
+    if(inkWater)return inkWater;
+    const sheet=document.createElement('canvas');
+    sheet.width=sheet.height=256;
+    const c=sheet.getContext('2d');c.translate(128,128);
+    const shade=c.createRadialGradient(0,0,0,0,0,128);
+    for(const [at,color] of [[0,'#070614'],[.52,'#150d2d'],[.83,'#362054'],[.94,'#6b357e'],[.98,'#f391dd'],[1,'#77265900']])shade.addColorStop(at,color);
+    c.fillStyle=shade;c.fillRect(-128,-128,256,256);
+    for(let i=0;i<36;i++){
+      const a=i*2.4,r=39+(i*37%78);
+      c.beginPath();c.strokeStyle=['#ea9aff77','#9367d555','#070721aa'][i%3];c.lineWidth=1+i%4;
+      for(let j=0;j<=24;j++){
+        const b=a+j*.04,d=r+Math.sin(5*b+i)*3+j*.24;
+        c.lineTo(Math.cos(b)*d,Math.sin(b)*d);
       }
-      // Six submerged petals repeat the amethysts in Seraya's crown.
-      for(let i=0;i<6;i++){
-        c.rotate(pi/3);c.beginPath();c.moveTo(0,7);c.quadraticCurveTo(26,28,0,59);c.quadraticCurveTo(-26,28,0,7);
-        c.fillStyle='#29133c';c.fill();c.strokeStyle='#cc6db6';c.lineWidth=2;c.stroke();
-      }
-      inkWater=new T.MeshBasicMaterial({map:new T.CanvasTexture(sheet),transparent:true,depthWrite:false});
+      c.stroke();
     }
+    // Six submerged petals repeat the amethysts in Seraya's crown.
+    for(let i=0;i<6;i++){
+      c.rotate(pi/3);c.beginPath();c.moveTo(0,7);c.quadraticCurveTo(26,28,0,59);c.quadraticCurveTo(-26,28,0,7);
+      c.fillStyle='#29133c';c.fill();c.strokeStyle='#cc6db6';c.lineWidth=2;c.stroke();
+    }
+    inkWater=new T.MeshBasicMaterial({map:new T.CanvasTexture(sheet),transparent:true,depthWrite:false});
+    return inkWater;
+  }
+  function waterSurface(o,now){
     const surface=mark('circle',[1,64],ink,o.x,o.z,.09);
-    surface.material=inkWater;surface.rotation.set(-pi/2,0,now*.24);surface.scale.setScalar(o.r);
+    surface.material=ensureInkWater();surface.rotation.set(-pi/2,0,now*.24);surface.scale.setScalar(o.r);
     ring(o,o.r,0xff91cf,pi*.53,.12).rotation.z=-now;
     if(host.quality==='low')return;
     for(let i=0;i<6;i++){
@@ -580,31 +583,50 @@ window.MoonStage = function (host,companion,makeModel) {
   // Only the proxies enter the scene. The combatants stay detached until spawn.
   let queued=new WeakMap();
   const uploadQueue=[],flashQueue=[],uploads=[];
-  function enqueue(geometry,material,shadow=false){
+  let batchPending=false;
+  function enqueue(geometry,material,shadow=false,front=false){
     let seen=queued.get(geometry);
     if(!seen)queued.set(geometry,seen=new Set());
     if(seen.has(material))return;
     seen.add(material);
     const queue=material===host.M.flash?flashQueue:uploadQueue;
-    queue.push({geometry,material,shadow});
+    if(front)queue.unshift({geometry,material,shadow});
+    else queue.push({geometry,material,shadow});
   }
   function queueGeometry(actor){
     const collect=o=>{if(o.isMesh)enqueue(o.geometry,o.material,o.castShadow);};
     actor.root.traverse(collect);
     actor.bar?.g.traverse(collect);
     for(const mesh of actor.meshes)enqueue(mesh.geometry,host.M.flash);
-    if(actor.rig.modelKey==='seraya')enqueue(host.geo('ico',.36,0),host.M.pink);
+    if(actor.rig.modelKey==='seraya'){
+      enqueue(host.geo('ico',.36,0),host.M.pink);
+      enqueue(host.geo('oct',.18),host.M.fireCore);
+      enqueue(host.geo('circle',1,64),ensureInkWater(),false,true);
+      enqueue(host.geo('ring',11,11.18,96),bright(gold));
+      enqueue(host.geo('ring',.94,1,48,0,tau),bright(0xf889dc));
+      enqueue(host.geo('ring',.94,1,48,0,pi*.53),bright(0xff91cf));
+      enqueue(host.geo('oct',1),bright(gold));
+      enqueue(host.geo('oct',1),bright(0xf889dc));
+      if(host.quality!=='low')enqueue(host.geo('oct',1),bright(0xde88ef,.77));
+    }
     if(actor.rig.modelKey==='pin'){
       enqueue(host.geo('box',1,1,1),bright(violet));
-      for(const arc of [pi*1.55,pi])enqueue(host.geo('ring',.94,1,48,0,arc),bright(violet));
+      enqueue(host.geo('box',1,1,1),bright(violet,.77));
+      for(const arc of [pi*1.55,pi,tau])enqueue(host.geo('ring',.94,1,48,0,arc),bright(violet));
+      enqueue(host.geo('ring',.94,1,48,0,tau),bright(red));
+      enqueue(host.geo('oct',.28),bright(ivory));
       enqueue(host.geo('circle',1,48),bright(mint,.27));
     }
+    if(actor.rig.modelKey==='shield'){
+      enqueue(host.geo('ring',.94,1,48,0,pi),bright(gold));
+    }
   }
-  function uploadBatch(){
-    for(let i=0;i<6;i++){
+  function uploadBatch(limit=6){
+    for(let i=0;i<limit;i++){
       const job=uploadQueue.shift()||flashQueue.shift();
       if(!job){
         for(const mesh of uploads.splice(i))root.remove(mesh);
+        batchPending=uploads.length>0;
         return;
       }
       // The proxy skips frustum culling. Compute the real culling bounds here too.
@@ -614,14 +636,17 @@ window.MoonStage = function (host,companion,makeModel) {
         mesh=new T.Mesh(job.geometry,job.material);
         mesh.frustumCulled=false;
         mesh.position.y=-10000;
+        if(i===0)mesh.onAfterRender=()=>{batchPending=false;};
         root.add(mesh);uploads.push(mesh);
       }
       mesh.geometry=job.geometry;mesh.material=job.material;mesh.castShadow=job.shadow;
     }
+    if(uploads.length>limit)for(const mesh of uploads.splice(limit))root.remove(mesh);
+    batchPending=uploads.length>0;
   }
   function draw(r){
     const p=host.player,now=r.time;
-    if(uploads.length||uploadQueue.length||flashQueue.length)uploadBatch();
+    if(!batchPending&&(uploads.length||uploadQueue.length||flashQueue.length))uploadBatch(r.combat?6:8);
     for(const pool of pools.values())pool.used=0;
     for(const [i,o] of leaves.entries()){
       o.visible=host.quality!=='low';o.rotation.set(i,now+i,now);o.position.y=10-(now+i*1.6)%10;

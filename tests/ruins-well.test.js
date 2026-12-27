@@ -24,21 +24,22 @@ main(async()=>{
             ctl.target=game.ruins.manual=game.enemies.find(e=>e.kind==='pin');
             ctlTarget(player);
           };
-          const gl=renderer.getContext(),upload=gl.bufferData.bind(gl);
+          const gl=renderer.getContext(),upload=gl.bufferData.bind(gl),link=gl.linkProgram.bind(gl);
           const vao=gl.createVertexArray?gl:gl.getExtension('OES_vertex_array_object');
           const key=vao===gl?'createVertexArray':'createVertexArrayOES',create=vao[key].bind(vao);
-          let uploads=0,bindings=0;
+          let uploads=0,bindings=0,links=0;
           vao[key]=()=>{bindings++;return create();};
           gl.bufferData=(...args)=>{uploads++;return upload(...args);};
+          gl.linkProgram=(...args)=>{links++;return link(...args);};
           window.readyVoice=id=>!!voiceBuf[MoonStory.voice(id)];
           window.runFrame=async()=>{
             await new Promise(requestAnimationFrame);
-            uploads=bindings=0;
+            uploads=bindings=links=0;
             game.time+=.02;
             updateEnemies(.02);ruins.tick(.02);updateHUD();updateCamera(.02);updateSayBubbles(.02);
             renderer.render(scene,camera);
             if(!renderer.info.render.triangles||gl.getError())throw Error('WebGL draw failed');
-            return {uploads,bindings};
+            return {uploads,bindings,links};
           };
         `)
     });
@@ -73,7 +74,12 @@ main(async()=>{
       hurtEnemy(boss,1e7);const shift=await runFrame();boss.transition=0;
       const twins=await runFrame();
       if(r.drain?.dur!==14)throw Error('Missing twin pins');
-      return {well,pin,shift,twins,after:await runFrame()};
+      if(r.drain)r.drain.left=2.99;
+      const drainRed=await runFrame();
+      boss.age=11.99;const bloomMark=await runFrame();
+      if(r.flower)r.flower.left=.01;
+      const bloomPool=await runFrame();
+      return {well,pin,shift,twins,drainRed,bloomMark,bloomPool,after:await runFrame()};
     });
     await page.evaluate(async()=>{if(document.fullscreenElement)await document.exitFullscreen();selectPin();});
     for(const [width,height] of [[812,375],[640,320]]){
@@ -93,11 +99,74 @@ main(async()=>{
     assert.equal(requests,1,'no second media request while decoding');
     assert.equal(await page.evaluate(()=>played.includes(MoonStory.voice('well'))),false,'late line cannot interrupt twins');
     assert.deepEqual(errors,[]);
-    // Small shared UI / FX primitives can still appear, never a full rig.
-    for(const [event,{uploads,bindings}] of Object.entries(draws)){
+    // Small shared UI / FX primitives can still appear, never a full rig or new shader program.
+    for(const [event,{uploads,bindings,links}] of Object.entries(draws)){
+      assert.equal(links,0,event+' linked '+links+' shader programs');
       assert.ok(uploads<=18,event+' uploaded '+uploads+' buffers');
       assert.ok(bindings<=3,event+' created '+bindings+' vertex arrays');
     }
-    console.log('PASS deferred audio, speech placement and WebGL draw setup',draws);
+
+    // Repeat the cold Moonwell combat sequence on medium quality (shadow maps enabled).
+    const med=await openGame(browser,server.url+'pve/?class=mage',{
+      render:true,gate:false,context:{locale:'zh-CN',viewport:{width:812,height:375},isMobile:true,hasTouch:true},
+      init:()=>{
+        localStorage['embercrown-best-cleared']='1';localStorage.ec_autoatk='0';localStorage.ec_quality='med';
+      },
+      documentTransform:html=>html
+        .replace('requestAnimationFrame(frame);\n  flashesThisFrame','requestAnimationFrame(frame);if(window.manual)return;\n  flashesThisFrame')
+        .replace('renderer.render(scene, camera);','')
+        .replace('window.__arenaCtl = ctl;',`
+          window.__arenaCtl=ctl;
+          const gl=renderer.getContext(),upload=gl.bufferData.bind(gl),link=gl.linkProgram.bind(gl);
+          const vao=gl.createVertexArray?gl:gl.getExtension('OES_vertex_array_object');
+          const key=vao===gl?'createVertexArray':'createVertexArrayOES',create=vao[key].bind(vao);
+          let uploads=0,bindings=0,links=0;
+          vao[key]=()=>{bindings++;return create();};
+          gl.bufferData=(...args)=>{uploads++;return upload(...args);};
+          gl.linkProgram=(...args)=>{links++;return link(...args);};
+          window.runFrame=async()=>{
+            await new Promise(requestAnimationFrame);
+            uploads=bindings=links=0;
+            game.time+=.02;
+            updateEnemies(.02);ruins.tick(.02);updateHUD();updateCamera(.02);updateSayBubbles(.02);
+            renderer.render(scene,camera);
+            if(!renderer.info.render.triangles||gl.getError())throw Error('WebGL draw failed');
+            return {uploads,bindings,links};
+          };
+        `)
+    });
+    await med.page.fill('#inPass',PASS);await med.page.click('#btnGate');
+    await med.page.waitForSelector('#ruinsStart');
+    await med.page.evaluate(()=>{window.manual=true;});
+    await med.page.click('#ruinsStart');
+    const medDraws=await med.page.evaluate(async()=>{
+      __renderer.setSize(300,140,false);
+      const {player:p,game:g,hurtEnemy}=__arena,r=g.ruins;
+      p.hp=p.maxHp=5000;
+      r.done.gate=true;r.gateAdds=null;r.entry=false;r.doors=[{to:'well',x:p.x,z:p.z}];
+      await runFrame();
+      for(let i=0;i<32;i++){
+        const {bindings}=await runFrame();
+        if(bindings>18)throw Error('Unbounded med warmup: '+bindings+' vertex arrays');
+      }
+      p.z=7;
+      const well=await runFrame(),boss=g.boss;
+      boss.age=7.99;const pin=await runFrame();
+      hurtEnemy(boss,1e7);const shift=await runFrame();boss.transition=0;
+      const twins=await runFrame();
+      if(r.drain)r.drain.left=2.99;
+      const drainRed=await runFrame();
+      boss.age=11.99;const bloomMark=await runFrame();
+      if(r.flower)r.flower.left=.01;
+      const bloomPool=await runFrame();
+      return {well,pin,shift,twins,drainRed,bloomMark,bloomPool,after:await runFrame()};
+    });
+    assert.deepEqual(med.errors,[]);
+    for(const [event,{uploads,bindings,links}] of Object.entries(medDraws)){
+      assert.equal(links,0,'med '+event+' linked '+links+' shader programs');
+      assert.ok(uploads<=18,'med '+event+' uploaded '+uploads+' buffers');
+      assert.ok(bindings<=3,'med '+event+' created '+bindings+' vertex arrays');
+    }
+    console.log('PASS deferred audio, speech placement and WebGL draw setup',{low:draws,med:medDraws});
   }finally{release();await browser.close();await server.stop();}
 });

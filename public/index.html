@@ -7897,16 +7897,23 @@ function gpMenuNav(dt, lx, ly, down, edge) {
       const fx = fr.left + fr.width / 2, fy = fr.top + fr.height / 2;
       const vx = dir === 'L' ? -1 : dir === 'R' ? 1 : 0;
       const vy = dir === 'U' ? -1 : dir === 'D' ? 1 : 0;
+      const horiz = vx !== 0;
       let best = null, bestScore = Infinity;
       for (const el of items) {
         if (el === gpFocusEl) continue;
         const r = el.getBoundingClientRect();
         if (r.width <= 0 || r.height <= 0) continue;
-        const dx = (r.left + r.width / 2) - fx, dy = (r.top + r.height / 2) - fy;
-        const main = dx * vx + dy * vy;
-        if (main <= 4) continue;
-        const cross = Math.abs(dx * vy - dy * vx);
-        const score = main + cross * 2.5;
+        const cMain = ((r.left + r.width / 2) - fx) * vx + ((r.top + r.height / 2) - fy) * vy;
+        if (cMain <= 4) continue;
+        const edgeGap = horiz
+          ? (vx > 0 ? r.left - fr.right : fr.left - r.right)
+          : (vy > 0 ? r.top - fr.bottom : fr.top - r.bottom);
+        if (edgeGap < -4) continue;
+        const cross = horiz
+          ? Math.max(0, Math.max(fr.top, r.top) - Math.min(fr.bottom, r.bottom))
+          : Math.max(0, Math.max(fr.left, r.left) - Math.min(fr.right, r.right));
+        const cCross = horiz ? Math.abs(r.top + r.height / 2 - fy) : Math.abs(r.left + r.width / 2 - fx);
+        const score = Math.max(0, edgeGap) * 2 + cross * 4 + cCross * 0.15;
         if (score < bestScore) { bestScore = score; best = el; }
       }
       if (!best) {

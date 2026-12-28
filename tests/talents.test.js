@@ -205,6 +205,8 @@ main(async()=>{
       for(let i=0;i<3;i++)hit(e,1,{act:{}});
       p.res=0;h.useSkill(p,0,0);ok(!p.freeFan&&g.projectiles.length===7,'free fan');
       p=run(18,'ranger');p.talents=[0,4];p.res=0;e=boss('ogre');e.z=3;
+      const twin=RunGear.receive(p.gear,{slot:'weapon',rank:8,quality:2,style:'twinfang',source:'solo:18'}).item;
+      ok(twin&&RunGear.swap(p.gear,'weapon',twin,p.talents),'equip twin blades');
       h.heroAttack(p,0,e);ok(!g.projectiles.length&&p.res===5,'twin strikes');
       const health=p.hp;p.inv=0;h.hurtPlayer(20,0,3);
       ok(!p.bladeGuard&&health-p.hp===Math.round(20*p.armor*.65),'one guarded hit');

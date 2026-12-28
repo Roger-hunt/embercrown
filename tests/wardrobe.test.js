@@ -18,7 +18,7 @@ main(async()=>{
     const wear=look=>page.click('#styleGrid [data-look="'+look+'"]');
     await click('styleButton');
     const looks=page.locator('#styleGrid .look-art');
-    assert.equal(await looks.count(),11);
+    assert.equal(await looks.count(),12);
     const atlas=await looks.first().evaluate(async art=>{
       const img=new Image();
       img.src=getComputedStyle(art).backgroundImage.split('"')[1];
@@ -31,8 +31,8 @@ main(async()=>{
       await page.click('#styleSlots [data-slot='+slot+']');
       for(const pos of await looks.evaluateAll(arts=>arts.map(el=>el.style.backgroundImage+' '+el.style.backgroundPosition)))cells.add(pos);
     }
-    assert.equal(cells.size,56,'each Knight look has its own preview');
-    assert.match(await page.textContent('#styleCount'),/\/ 56$/);
+    assert.equal(cells.size,57,'each Knight look has its own preview');
+    assert.match(await page.textContent('#styleCount'),/\/ 57$/);
     await page.click('#styleSlots [data-slot=shield]');
     await wear('oathbreaker');
     assert.equal((await model()).shield,'oathbreaker');
@@ -92,15 +92,14 @@ main(async()=>{
     console.log('PASS banked looks, salvage, preview, cancel, Legendary first clear, mixed slots, reset, resume and stat isolation');
     const piece=await page.evaluate(async()=>{
       const cls='knight',gear=RunGear.create(cls),boss={boss:true,type:'blackKnight'};
-      const random=Math.random,results=[];
+      const random=Math.random,results=[],bonus=[];
       try{
-        for(let i=0;i<5;i++){
-          Math.random=()=>.1+i/5;
-          results.push(RunGear.roll(cls,15,20,boss,gear,0));
-        }
+        Math.random=()=>.1;
+        results.push(RunGear.roll(cls,15,20,boss,gear,2,'0',bonus),...bonus);
       }finally{Math.random=random;}
       const drops=results.filter(o=>o.style==='oathbreaker');
       if(drops.length!==1||drops[0].slot!=='shield')throw Error('Unexpected shield rotation');
+      if(!results.some(o=>o.style==='windfan'&&o.slot==='weapon'))throw Error('Missing windfan drop');
       const {item}=RunGear.receive(gear,drops[0]);
       const icon=lookTest.gearIcon(cls,'shield',item).querySelector('img');
       await icon.decode();

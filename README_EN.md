@@ -1,6 +1,6 @@
 [中文](README.md) | **English**
 
-# Embercrown Arena (v2.3.0)
+# Embercrown Arena (v2.5.0)
 
 ![Embercrown Arena Banner](docs/media/embercrown-banner-en.png)
 
@@ -98,7 +98,8 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 
 - `server.js`: HTTP static server + `/ws` authoritative multiplayer server (30 tick/s physics, skills, AI bots, Fun Mode crates/items, state sync) + SQLite telemetry
 - `public/index.html`: Three.js 3D renderer, Deep One gatehouse login fly-through, procedural low-poly character/boss models, Web Audio synthesized SFX, solo mode & client-side prediction/interpolation, i18n (`zh` / `en`); homepage visits are logged server-side without a client `/telemetry/visit` beacon.
-- `public/interface.css`, `public/favicon.ico`, `public/favicon.svg`: extracted shared UI stylesheet and site icons (plus `public/assets/embercrown.svg` and `public/assets/icons/`).
+- `public/interface.css`, `public/favicon.ico`, `public/favicon.svg`: extracted shared UI stylesheet and site icons (plus `public/assets/embercrown.svg`, `public/assets/icons/`, and `public/assets/cursors/` 3D low-poly cursor set).
+- `public/assets/bgm/`: 5 CC0 1.0 background tracks (`ruins.m4a` seamless dungeon loop + `arena1`–`arena4.m4a` cycling Arena/Endless/PvP playlist), lazy-loaded per mode; see [CREDITS.md](CREDITS.md).
 - `public/models/`: solo equipment, run loot, shared stash (per-class save slots and consumable keys), class talent trees (`talents.js`), wardrobe, cycle bosses, and model upgrade/motion modules.
 - `public/pve/` contains the dungeon encounter, party, stage and model code. Static deployments must preserve the `index.html` symlink or copy the shared client into its place.
 - `public/vendor/three.min.js`: Three.js r128 (MIT)
@@ -128,6 +129,19 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 | [tests/README.md](tests/README.md) | Regression tests (`bash tests/run.sh`): what each group guards, how to point at the tools, how to add a test |
 
 ## Recent Updates
+
+### v2.5.0
+
+- **Finalized model & scene refinement**: Unified face geometry across the 3 heroes, Lingsha, and Seraya; refined 27 rigs, 11 outfits (143 slots), the arena, and all 9 Moonfall platforms (twin silver trees, star dial, horizon); locked Starshield as the sole base Knight and removed all classic fallbacks (`?art=classic`, knight toggle, legacy `wardrobe.webp`), keeping archival GLBs for `/lab/models.html`.
+- **CC0 BGM & independent audio mix**: Added 5 CC0 1.0 tracks (`Quiet Ruins` seamless lossless-sourced loop for Moonfall Ruins; 4-track ~6m11s cycling playlist for Arena/Endless/PvP, lazy-loaded per mode with voice ducking), plus independent Music and SFX volume sliders (`0–100%`) and mute toggles in Settings.
+- **New opening horn**: Replaced `horn.m4a` with a trimmed, normalized CC0 1.0 *Viking Horn in D* recording (`spells.zip` derived SFX reduced from 22 to 21).
+- **Specialization icons, Oathbreaker’s Shield & NPC ultimates**: Redrew portrait and skill atlases for all 6 specializations (`knight`/`ranger`/`mage.webp`), added the standalone Black Knight shield drop (`oathbreaker.webp`), and gave Moonfall Mage/Ranger companions active ultimate casts.
+- **Render optimizations**: GPU-instanced arena crowd (4 draw calls) and batched low-tier mob parts, Moonwell waterfalls, and drifting leaves. See [release notes](dist/RELEASE-v2.5.0.md).
+
+### v2.3.1
+
+- **3D low-poly cursor set**: Added 8 matte low-poly cursors (`1x` + `-2x` PNGs, zero download on touch-only devices).
+- **Moonwell stutter & gamepad navigation fixes**: Eagerly compiled and prewarmed the black-water shader and fixed same-frame proxy overwriting on the first Funeral Bloom pool; fixed gamepad navigation reaching **Continue · Wave N**; updated elf Lingsha, squad portrait, dungeon HUD, and 636-run `/lab` data. See [release notes](dist/RELEASE-v2.3.1.md).
 
 ### v2.3.0
 

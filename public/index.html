@@ -1067,7 +1067,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <button type="button" class="login-enter" id="btnEnterGame" disabled>进入游戏</button>
     </div>
     <div class="login-foot">
-      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.3.1（最近更新）</button>
+      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.5.0（最近更新）</button>
       <div class="login-links">
         <button type="button" class="mini-btn" id="btnAbout">关于</button>
       </div>
@@ -1076,12 +1076,15 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 
   <div id="verModal" class="screen center login-modal" hidden>
     <div class="plate card login-card">
-      <h2 id="verTitle">版本 v2.3.1 · 最近更新</h2>
+      <h2 id="verTitle">版本 v2.5.0 · 最近更新</h2>
       <p id="verStale" class="ver-stale" hidden><span id="verStaleText"></span></p>
       <ul id="verList">
-        <li>修复《眠月遗迹》倒悬月井卡顿：提前创建并置顶预热黑水池材质与着色器（消除首次葬花黑水落地时的数秒级着色器编译卡死）；补齐魂钉、盾卫、葬花与追踪弹的几何/材质预热项；非战斗期预热批次提至 8；并修复同帧两次 draw() 覆盖预热槽位导致整批预热丢失的时序问题。</li>
-        <li>修复手柄菜单导航：改为按边缘间距与轴向重叠打分，解决无法从周目/副本/开始按钮选中「继续·第 N 波」的问题。</li>
-        <li>精灵版泠纱、HUD 与实验室更新：更新月精灵医者泠纱模型与队伍头像（party.webp），重排副本战斗 HUD 与首领信息区，补充 636 局 P4 天赋构筑实验室数据（/lab）及若干 P3/P4 细节打磨。</li>
+        <li>全模型与场景精修定版：统一三职业、泠纱与大祭司脸型，精修全部 27 套英雄/怪物/首领、11 套外观（143 格）及竞技场与眠月九平台（月井双银树、星盘与远景）；骑士基础外观固化为星盾版，移除所有经典回退（?art=classic、骑士切换开关与旧版 wardrobe.webp）；保留历史 GLB 供实验室参考。</li>
+        <li>全新背景音乐与独立音量控制：新增 5 首 CC0 1.0 配乐（眠月遗迹 Quiet Ruins 无缝循环；竞技场含无尽/联机 4 首顺序无限循环，按模式懒加载、对话自动压低音量）；设置面板新增音乐与音效独立音量滑块及独立开关。</li>
+        <li>更换开场号角音效：horn.m4a 更换为 CC0 1.0 维京号角实录（Viking Horn in D），淡入淡出归一化处理。</li>
+        <li>进阶表现、新盾牌与副本队友增强：重绘圣骑士/狂战士/神射手/刺客/白袍法师/术士 6 条进阶头像与技能图集；新增黑骑士掉落散件「背誓者之盾」；眠月遗迹中法师/游侠 NPC 队友新增大招释放（星火陨落/穿云齐射）。</li>
+        <li>渲染性能优化：竞技场观众改用 GPU 实例化合批（4 次绘制），低画质小怪部件与月井水柱/飘叶合批绘制。</li>
+        <li>上一版 v2.3.1：3D 低多边形鼠标指针、修复《眠月遗迹》倒悬月井首次葬花卡顿、修复手柄菜单「继续·第 N 波」导航、精灵版泠纱与 P4 实验室数据。</li>
         <li>上一版 v2.3.0：职业天赋树与六大进阶（P4）、首领转阶段与词缀破盾（P3）、《眠月遗迹》难度与节奏重构（P2.5）、装备经济与图标美术全面更新。</li>
         <li>上一版 v2.2.0：守旗人委托与独立传说钥匙、无尽装备等级/独立品质/GS 重构、远程判定与 /lab 曲线、手柄矢量图标、多端同步与 MITNC-1.0 许可。</li>
         <li>上一版 v2.1.0patch4：首领与精英技能间隙普攻补全；非生命主属性胸甲补充基础生命并平滑无尽曲线；修复 Cloudflare P2P 游侠爆裂箭残留。</li>
@@ -1111,7 +1114,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <div class="about-pane" id="aboutPaneInfo" role="tabpanel" aria-labelledby="aboutTabInfo">
       <p id="aboutDesc">低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。</p>
       <p id="aboutServerNote" style="color:var(--gold)" hidden></p>
-      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.3.1/embercrown-solo-v2.3.1.zip" target="_blank" rel="noopener noreferrer">v2.3.1 单机离线版 (ZIP)</a></p>
+      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.5.0/embercrown-solo-v2.5.0.zip" target="_blank" rel="noopener noreferrer">v2.5.0 单机离线版 (ZIP)</a></p>
       <p>GitHub：<a href="https://github.com/Roger-hunt/embercrown" target="_blank" rel="noopener noreferrer">https://github.com/Roger-hunt/embercrown</a></p>
       <p id="aboutThanks">致谢：<a href="https://linux.do/" target="_blank" rel="noopener noreferrer">linux.do</a> 社区</p>
       </div>
@@ -3621,7 +3624,7 @@ const game = {
 };
 /* 页面自认为的版本。与 wrangler.jsonc 的 vars.APP_VERSION、package.json 的 version 三处保持一致。
    加载后若服务器上的版本比它新，左下角版本按钮变成「待更新」——只改文案，不弹窗、不打断。 */
-const APP_VER = 'v2.3.1';
+const APP_VER = 'v2.5.0';
 let verStale = false, verNew = '', verProbedAt = 0;
 /* 非侵入式版本检查：只拉一个字符串，版本不同才把左下角文案换成「待更新」。
    不弹窗、不打断、不写遥测；失败静默（离线版 file:// 与没有 /version 的官服会自动忽略）。
@@ -3662,7 +3665,7 @@ function inpMode() {
 /* ================= 单人难度遥测（每局一包，POST /telemetry/solo） =================
    目的：给 BALANCE-SOLO.md 的难度曲线提供真实数据（每波耗时/受伤/残血、小怪击杀构成、
    首领 TTK、死亡波次、祝福组合）。单机离线版（file://）只写本地 localStorage 不上报。   */
-const TP_BUILD = 'v2.3.1', TP_KEY = 'ec_solo_log_v1';
+const TP_BUILD = 'v2.5.0', TP_KEY = 'ec_solo_log_v1';
 // 上报一律走「页面自己的源」：CF 版由 Workers 收下写进 D1，官服版由 server.js 写进本地 sqlite。
 // 2026-11-23 官服到期后只剩 CF 这条链路，所以这里不能写死绝对地址。
 function tpUrl() { return '/telemetry/solo'; }
@@ -9418,9 +9421,12 @@ function applyI18n() {
   if ($('verStale')) $('verStale').hidden = !verStale;
   if ($('btnVerReload')) $('btnVerReload').hidden = !verStale;
   setH('#verList',
-    '<li>修复《眠月遗迹》倒悬月井卡顿：提前创建并置顶预热黑水池材质与着色器（消除首次葬花黑水落地时的数秒级着色器编译卡死）；补齐魂钉、盾卫、葬花与追踪弹的几何/材质预热项；非战斗期预热批次提至 8；并修复同帧两次 draw() 覆盖预热槽位导致整批预热丢失的时序问题。</li>' +
-    '<li>修复手柄菜单导航：改为按边缘间距与轴向重叠打分，解决无法从周目/副本/开始按钮选中「继续·第 N 波」的问题。</li>' +
-    '<li>精灵版泠纱、HUD 与实验室更新：更新月精灵医者泠纱模型与队伍头像（party.webp），重排副本战斗 HUD 与首领信息区，补充 636 局 P4 天赋构筑实验室数据（/lab）及若干 P3/P4 细节打磨。</li>' +
+    '<li>全模型与场景精修定版：统一三职业、泠纱与大祭司脸型，精修全部 27 套英雄/怪物/首领、11 套外观（143 格）及竞技场与眠月九平台（月井双银树、星盘与远景）；骑士基础外观固化为星盾版，移除所有经典回退（?art=classic、骑士切换开关与旧版 wardrobe.webp）；保留历史 GLB 供实验室参考。</li>' +
+    '<li>全新背景音乐与独立音量控制：新增 5 首 CC0 1.0 配乐（眠月遗迹 Quiet Ruins 无缝循环；竞技场含无尽/联机 4 首顺序无限循环，按模式懒加载、对话自动压低音量）；设置面板新增音乐与音效独立音量滑块及独立开关。</li>' +
+    '<li>更换开场号角音效：horn.m4a 更换为 CC0 1.0 维京号角实录（Viking Horn in D），淡入淡出归一化处理。</li>' +
+    '<li>进阶表现、新盾牌与副本队友增强：重绘圣骑士/狂战士/神射手/刺客/白袍法师/术士 6 条进阶头像与技能图集；新增黑骑士掉落散件「背誓者之盾」；眠月遗迹中法师/游侠 NPC 队友新增大招释放（星火陨落/穿云齐射）。</li>' +
+    '<li>渲染性能优化：竞技场观众改用 GPU 实例化合批（4 次绘制），低画质小怪部件与月井水柱/飘叶合批绘制。</li>' +
+    '<li>上一版 v2.3.1：3D 低多边形鼠标指针、修复《眠月遗迹》倒悬月井首次葬花卡顿、修复手柄菜单「继续·第 N 波」导航、精灵版泠纱与 P4 实验室数据。</li>' +
     '<li>上一版 v2.3.0：职业天赋树与六大进阶（P4）、首领转阶段与词缀破盾（P3）、《眠月遗迹》难度与节奏重构（P2.5）、装备经济与图标美术全面更新。</li>' +
     '<li>上一版 v2.2.0：守旗人委托与独立传说钥匙、无尽装备等级/独立品质/GS 重构、远程判定与 /lab 曲线、手柄矢量图标、多端同步与 MITNC-1.0 许可。</li>' +
     '<li>上一版 v2.1.0patch4：首领与精英技能间隙普攻补全；非生命主属性胸甲补充基础生命并平滑无尽曲线；修复 Cloudflare P2P 游侠爆裂箭残留。</li>' +
@@ -9434,9 +9440,12 @@ function applyI18n() {
     '<li>衣橱幻化与四档轮回难度：支持外观幻化与「初晓披风」收藏切换；开放普通/英雄/史诗/传说四档难度解锁与轮回进阶。</li>' +
     '<li>触屏摇杆与稳定性修复：修复升级或开关背包后左侧虚拟摇杆偶发消失的问题，并新增副本与成长系统回归测试。</li>' +
     '<li>上一版 v2.0.0：单人装备与 GS 评分系统、第 15 波起精英与首领软狂暴、游侠大招「爆裂箭雨」重做及独立设置菜单。</li>',
-    '<li>Fixed Inverted Moonwell stutter: eagerly builds and front-loads the black-water material and shader to eliminate the multi-second shader link freeze on the first Bloom pool; completes warmup entries for soul pins, bulwarks, Bloom ring, and lock-on orb markers; increases non-combat warmup throughput to 8/frame; and gates uploadBatch() behind onAfterRender so a second draw() in the same frame cannot overwrite unrendered proxies.</li>' +
-    '<li>Fixed gamepad menu navigation: uses edge-to-edge gap and axial overlap scoring so focus reaches Continue · Wave N from the cycle, dungeon, and start buttons.</li>' +
-    '<li>Elf Lingsha, HUD & Lab updates: updated moon-elf healer Lingsha model and squad portrait (party.webp), reorganized dungeon combat HUD and boss panel, added 636-run P4 talent build data (/lab), and various P3/P4 polish.</li>' +
+    '<li>Finalized model & scene refinement: unified face geometry across heroes, Lingsha, and Seraya; refined 27 rigs, 11 outfits (143 slots), the arena, and all 9 Moonfall platforms (twin silver trees, star dial, horizon); made Starshield the sole base Knight and removed all classic fallbacks (?art=classic, knight toggle, legacy wardrobe.webp) while keeping archival GLBs for /lab.</li>' +
+    '<li>New CC0 BGM & independent audio mix: added 5 CC0 1.0 tracks (seamless Quiet Ruins loop for Moonfall; 4-track cycling playlist for Arena/Endless/PvP, lazy-loaded per mode with voice ducking), plus independent Music and SFX volume sliders and mute toggles in Settings.</li>' +
+    '<li>New opening horn SFX: replaced horn.m4a with a trimmed, normalized CC0 1.0 recording of a Viking Horn in D.</li>' +
+    '<li>Branch icons, Oathbreaker’s Shield & NPC ultimates: redrew portrait/skill atlases for all 6 specializations, added the standalone Black Knight shield drop, and gave Moonfall Mage/Ranger companions active ultimate casts.</li>' +
+    '<li>Render optimizations: GPU-instanced arena crowd (4 draw calls) and batched low-tier mob parts, Moonwell waterfalls, and drifting leaves.</li>' +
+    '<li>Previous v2.3.1: 3D low-poly cursor set, Inverted Moonwell stutter fix, gamepad Continue · Wave N navigation fix, elf Lingsha, and P4 lab data.</li>' +
     '<li>Previous v2.3.0: Class talent trees & 6 specializations (P4), boss phase shifts & affix shield-breaks (P3), Moonfall Ruins scaling & arena pacing rework (P2.5), and economy/icon refresh.</li>' +
     '<li>Previous v2.2.0: Keeper quests & Legendary key, Endless gear level/quality/GS rework, ranged tracking & /lab curve, vector gamepad glyphs, cross-platform sync, and MITNC-1.0 license.</li>' +
     '<li>Previous v2.1.0patch4: boss/elite between-skill basic attacks, base HP floor on non-HP chestpieces with smoother Endless scaling, and Cloudflare P2P blastarrow fix.</li>' +
@@ -9455,8 +9464,8 @@ function applyI18n() {
   setQ('#aboutDesc', '低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。', 'A low-poly dark fantasy arena featuring endless solo waves and 8-player online FFA.');
   const aboutSn = $('aboutServerNote'); if (aboutSn) { aboutSn.textContent = ''; aboutSn.hidden = true; }
   setH('#aboutDownload',
-    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.3.1/embercrown-solo-v2.3.1.zip" target="_blank" rel="noopener noreferrer">v2.3.1 单机离线版 (ZIP)</a>',
-    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.3.1/embercrown-solo-v2.3.1.zip" target="_blank" rel="noopener noreferrer">v2.3.1 Offline Solo (ZIP)</a>'
+    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.5.0/embercrown-solo-v2.5.0.zip" target="_blank" rel="noopener noreferrer">v2.5.0 单机离线版 (ZIP)</a>',
+    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.5.0/embercrown-solo-v2.5.0.zip" target="_blank" rel="noopener noreferrer">v2.5.0 Offline Solo (ZIP)</a>'
   );
   setQ('#btnVerClose', '确定', 'Close');
   setQ('#btnAboutClose', '确定', 'Close');

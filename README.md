@@ -1,4 +1,6 @@
-# 烬冠竞技场 (v2.3.0)
+**中文** | [English](README_EN.md)
+
+# 烬冠竞技场 (v2.5.0)
 
 ![烬冠竞技场横幅](docs/media/embercrown-banner.png)
 
@@ -87,7 +89,8 @@ WASD 移动（`A`/`D` 左右平移）· 右键拖动转向 · 1–5 技能（4 �
 
 - `server.js`：静态文件 + WebSocket（`/ws`）。服务器权威，30 次/秒结算移动、命中、伤害、娱乐道具和击杀；客户端只上传输入。
 - `public/index.html`：整个客户端（Three.js 低多边形渲染、登录门廊转场、单人逻辑、联机预测与插值）；首页访问改用服务端日志记录，不再发送客户端 `/telemetry/visit` 请求。
-- `public/interface.css`、`public/favicon.ico`、`public/favicon.svg`：独立的界面样式表与站点图标（另含 `public/assets/embercrown.svg` 与 `public/assets/icons/` 图标资源）。
+- `public/interface.css`、`public/favicon.ico`、`public/favicon.svg`：独立的界面样式表与站点图标（另含 `public/assets/embercrown.svg`、`public/assets/icons/` 图标图集与 `public/assets/cursors/` 3D 低多边形指针）。
+- `public/assets/bgm/`：5 首 CC0 1.0 背景音乐（`ruins.m4a` 眠月遗迹循环 + `arena1`–`arena4.m4a` 竞技场/无尽无限循环），按模式懒加载；来源详见 [CREDITS.md](CREDITS.md)。
 - `public/models/`：单人装备、掉落、共享仓库（分职业续关位与可消耗钥匙）、职业天赋树（`talents.js`）、幻化衣橱、周目首领与模型升级脚本。
 - `public/pve/`：包含副本队伍、战斗、场景和模型。静态部署时需保留 `index.html` 链接或展开为共用客户端。
 - `public/vendor/three.min.js`：Three.js r128，本地提供，离线局域网也能玩。
@@ -120,6 +123,19 @@ WASD 移动（`A`/`D` 左右平移）· 右键拖动转向 · 1–5 技能（4 �
 | [tests/README.md](tests/README.md) | 十一组默认回归、专项测试与依赖 |
 
 ## 近期更新
+
+### v2.5.0
+
+- **全模型与场景精修定版**：统一三职业、泠纱与大祭司脸型，精修 27 套角色/怪物/首领、11 套外观（143 格）与竞技场、眠月九平台（月井双银树、八向星盘与远景）；骑士基础外观固化为星盾版，移除全部经典回退（`?art=classic`、骑士切换开关与旧版 `wardrobe.webp`），历史 GLB 保留供 `/lab/models.html` 参考。
+- **全新 CC0 背景音乐与独立音量**：新增 5 首 CC0 1.0 配乐（《眠月遗迹》`Quiet Ruins` 无损重编单曲循环；竞技场含无尽与联机 4 首约 6 分 11 秒循环歌单，按模式懒加载且对话自动压低音量），设置面板支持音乐与音效独立滑块（0–100%）与独立开关。
+- **更换开场号角**：`horn.m4a` 更换为 CC0 1.0 维京号角实录（*Viking Horn in D.wav*，`spells.zip` 派生音效减至 21 个）。
+- **六大进阶图标、背誓者之盾与队友大招**：重绘 6 条进阶头像/技能图集（`knight`/`ranger`/`mage.webp`），新增黑骑士掉落散件「背誓者之盾」（`oathbreaker.webp`），眠月遗迹法师/游侠 NPC 队友新增大招释放（星火陨落/穿云齐射）。
+- **渲染性能优化**：竞技场观众 GPU 实例化合批（4 次绘制），低画质小怪部件、月井水柱与飘叶合批。详见[版本说明](dist/RELEASE-v2.5.0.md)。
+
+### v2.3.1
+
+- **3D 低多边形鼠标指针**：新增 8 枚无描边 3D 低多边形指针（`1x` + `-2x` PNG，触屏零下载）。
+- **月井卡顿与手柄导航修复**：预热黑水池材质/着色器并修复同帧覆盖预热槽位导致的首次葬花卡顿；修复手柄无法选中「继续·第 N 波」的问题；更新精灵版泠纱模型与队伍头像、副本 HUD 及 636 局 `/lab` 数据。详见[版本说明](dist/RELEASE-v2.3.1.md)。
 
 ### v2.3.0
 

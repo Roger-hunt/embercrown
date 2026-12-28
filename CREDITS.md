@@ -20,6 +20,7 @@ Copyright (c) 2026 Roger-hunt@github）；**高画质模型与整套音效来自
 | 武器/道具 | KayKit Fantasy Weapons Bits 1.0 | Kay Lousberg | CC0 1.0 | 否（致谢） | `public/assets/models/` |
 | 怪物模型 | Ultimate Monsters | Quaternius | CC0 1.0 | 否（致谢） | `public/assets/models/` |
 | 音效 | Kenney RPG Audio / Impact Sounds / Interface Sounds / Music Jingles | Kenney Vleugels | CC0 1.0 | 否（致谢） | `public/assets/sfx/` |
+| 背景音乐 | Quiet Ruins / Battle Theme A / Determined Pursuit / Battle Theme / cinematic_drum_loop_shortsword_140 | caboodle.tools / cynicmusic / Emma_MA / Wolfgang_ / harrisonlace | CC0 1.0 | 否（致谢） | `public/assets/bgm/` |
 | 音效 | Spell Sounds Starter Pack | p0ss (OpenGameArt) | **CC-BY-SA 3.0**／GPL 2.0／GPL 3.0 | **是** | `public/assets/sfx/` |
 | 运行时库 | three.js r128 | Three.js Authors | MIT | 是（保留版权声明） | `public/vendor/three.min.js` |
 | 运行时库 | gltf-lite.js | 本项目自研 | 同项目 | — | `public/vendor/gltf-lite.js` |
@@ -88,7 +89,7 @@ Copyright (c) 2026 Roger-hunt@github）；**高画质模型与整套音效来自
 | `curse.m4a` | `curse4.ogg` | 诅咒 |
 | `confusion.m4a` | `confusion.ogg` | 混乱 |
 | `dead.m4a` | `magicfail2.ogg` | 阵亡 |
-| `horn.m4a` | `entrance.ogg` | 首领登场 |
+| `horn.m4a` | Freesound（`Viking Horn in D.wav`，roemergruft） | <https://freesound.org/people/roemergruft/sounds/704440/>（CC0 1.0，截取 0.56s–2.76s 淡入淡出归一化） |
 | `cheer.m4a` | `cheer-crowd.ogg` | 观众欢呼 |
 
 ### 3.2 Kenney 音效包 — Kenney Vleugels（CC0 1.0）
@@ -113,6 +114,18 @@ Copyright (c) 2026 Roger-hunt@github）；**高画质模型与整套音效来自
 
 ---
 
+### 3.4 背景音乐（BGM，全部 CC0 1.0）
+
+由 `AssetsFree/bgm/` 原曲经 macOS `afconvert` 转为立体声 AAC `.m4a`（副本 64 kbps、竞技场 80 kbps），按模式懒加载播放；竞技场 4 首顺序循环，眠月遗迹单曲无缝循环。
+
+| 项目内文件 | 曲名 | 作者 | 来源 | 协议 | 说明 |
+|---|---|---|---|---|---|
+| `ruins.m4a` | *Quiet Ruins – Calm Mysterious Ambient Game Music (Loop)* | caboodle.tools | <https://freesound.org/people/caboodle.tools/sounds/883531/> | CC0 1.0 | 眠月遗迹循环；MIDI 由 AI（Claude Fable 5.2）生成，经 FluidR3 General MIDI 音源渲染 |
+| `arena1.m4a` | *Battle Theme A* | cynicmusic | <https://opengameart.org/content/battle-theme-a> | CC0 1.0 | 竞技场循环第 1 首（95.9s） |
+| `arena2.m4a` | *Determined Pursuit (Epic Orchestra Loop)* | Emma_MA | <https://opengameart.org/content/determined-pursuit-epic-orchestra-loop> | CC0 1.0 | 竞技场循环第 2 首（108.0s） |
+| `arena3.m4a` | *Battle Theme* | Wolfgang_ | <https://opengameart.org/content/battle-theme-0> | CC0 1.0 | 竞技场循环第 3 首（116.1s） |
+| `arena4.m4a` | *cinematic_drum_loop_shortsword_140* | harrisonlace | <https://freesound.org/people/harrisonlace/sounds/877282/> | CC0 1.0 | 竞技场循环第 4 首（51.4s，140 BPM 战鼓） |
+
 ## 四、运行时代码
 
 | 文件 | 组件 | 许可证 | 说明 |
@@ -128,7 +141,7 @@ Copyright (c) 2026 Roger-hunt@github）；**高画质模型与整套音效来自
    若二次分发或改作他用，可直接沿用 CC0 条款，无需再向本项目申请。
 2. **Spell Sounds Starter Pack 为 CC-BY-SA 3.0，不是 CC0**，这是全套素材里唯一的「有义务」项：
    - 必须**署名** `p0ss`（OpenGameArt.org）并给出版本/链接；
-   - 由其派生的音频（即上表 22 个 `.m4a`：裁剪、淡出、归一化、转码后仍属改编）**须以 CC-BY-SA 3.0 提供**；
+   - 由其派生的音频（即上表 21 个 `.m4a`：裁剪、淡出、归一化、转码后仍属改编）**须以 CC-BY-SA 3.0 提供**；
    - 该义务只覆盖这些音频文件本身，**不传染**游戏其余代码与资源（本项目按「汇编/合集」使用，
      游戏整体许可不因此改变）；但因为音频本身以 CC-BY-SA 分发，接收方再分发这些音频时需同样署名并保持同协议。
 3. **该包已确认保留**（作者定调：音色最贴合奇幻施法手感，按现行署名 + CC-BY-SA 3.0 提供）。
@@ -167,8 +180,9 @@ Interface Sounds, Music Jingles — Kenney Vleugels, <https://kenney.nl>) are **
 
 The spell SFX derive from the **Spell Sounds Starter Pack by p0ss**
 (<https://opengameart.org/content/spell-sounds-starter-pack>), licensed **CC-BY-SA 3.0**.
-Those 22 converted `public/assets/sfx/*.m4a` files are derivative works and are distributed under
+Those 21 converted `public/assets/sfx/*.m4a` files are derivative works and are distributed under
 **CC-BY-SA 3.0** with attribution to p0ss; the rest of the project is unaffected.
+`public/assets/sfx/horn.m4a` derives from *Viking Horn in D.wav* by roemergruft (CC0 1.0).
 Full license texts: `third_party/licenses/`.
 
 `three.js` r128 is MIT (Copyright 2010-2021 Three.js Authors); `gltf-lite.js` is original code of this project.

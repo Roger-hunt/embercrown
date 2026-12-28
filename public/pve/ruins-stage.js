@@ -2,7 +2,6 @@
 // Static stonework is batched per room. Reuse the same simple meshes for each frame's telegraphs.
 window.MoonStage = function (host,companion,makeModel) {
   const {T,scene,P,Gp,bake,pillars,occluders,addOccluder,arena,camera,ctl,$}=host;
-  const refined=window.emberRefined;
   const pi=Math.PI, tau=2*pi, gold=0xe9be6e, ivory=0xd5e5ec, jade=0x159a95;
   const mint=0x60ffde, red=0xff6458, violet=0xd592ff, ink=0x272345;
   const bg=scene.background, fog=scene.fog, materials=new Map();
@@ -123,15 +122,13 @@ window.MoonStage = function (host,companion,makeModel) {
       P(door,'box',[.4,3.2,.55],ivory,s,5,0,0,0,s*.77);
       P(door,'box',[.13,3.2,.6],gold,s,4.63,0,0,0,s*.77);
     }
-    if(refined){
-      // Keep the centre clear for the portal, including the skull difficulty marks.
-      for(const side of [-1,1]){
-        P(door,'oct',[.68],0x253957,side*2,2.42,-.354).scale.set(.43,1.32,.28);
-        P(door,'oct',[.431],0x72d8d0,side*2,2.42,-.488).scale.set(.39,1.41,.27);
-        P(door,'oct',[.429],gold,side*1.095,5.31,0,0,0,-side*.817).scale.set(.31,1,.51);
-      }
-      P(door,'oct',[.364],0xb58ae2,0,5.86,-.422).scale.set(.78,1.41,.56);
+    // Keep the centre clear for the portal, including the skull difficulty marks.
+    for(const side of [-1,1]){
+      P(door,'oct',[.68],0x253957,side*2,2.42,-.354).scale.set(.43,1.32,.28);
+      P(door,'oct',[.431],0x72d8d0,side*2,2.42,-.488).scale.set(.39,1.41,.27);
+      P(door,'oct',[.429],gold,side*1.095,5.31,0,0,0,-side*.817).scale.set(.31,1,.51);
     }
+    P(door,'oct',[.364],0xb58ae2,0,5.86,-.422).scale.set(.78,1.41,.56);
     P(door,'oct',[.58],gold,0,6,0).scale.y=1.8;
     P(door,'torus',[.84,.08,5,20,pi*1.6],gold,0,4.4,0,0,0,pi*.7);
   }
@@ -139,11 +136,9 @@ window.MoonStage = function (host,companion,makeModel) {
   function colors(room){
     const palette={well:[0x1d3651,0x325875,0x85c1d2],tower:[0x403762,0x65577b,0xbaa3ba],
       grove:[0x23454e,0x40696a,0x90cdb1],west:[0x38395a,0x515580,0xb99bb4],east:[0x285064,0x42667b,0xa6d9d8]};
-    if(refined){
-      const stone={well:[0x152944,0x293f60,0x69b6ba],gate:[0x172f50,0x34546e,0x73abae],court:[0x1c3556,0x374e68,0x9ab5c5],
-        hall:[0x252e54,0x445074,0xb3a4ce],stairs:[0x192b49,0x354869,0x83acc7]};
-      if(stone[room])return stone[room];
-    }
+    const stone={well:[0x152944,0x293f60,0x69b6ba],gate:[0x172f50,0x34546e,0x73abae],court:[0x1c3556,0x374e68,0x9ab5c5],
+      hall:[0x252e54,0x445074,0xb3a4ce],stairs:[0x192b49,0x354869,0x83acc7]};
+    if(stone[room])return stone[room];
     return palette[room]||[0x2e405d,0x435c77,0x82a8bc];
   }
   // Paint only the batched platform. Keep actor colours, spell warnings and
@@ -197,7 +192,7 @@ window.MoonStage = function (host,companion,makeModel) {
       const a=(i+j*.5)*tau/32,lo=2.58+j*(R-3.6)/4;
       P(g,'ring',[lo,lo+(R-3.6)/4-.052,3,a,.192],(i*17+j*13)%5?slate:base,0,.009,0,-pi/2);
     }
-    if(refined&&room==='well')return starDial(g,R,base,trim);
+    if(room==='well')return starDial(g,R,base,trim);
     for(let i=0;i<12;i++){
       const a=i*tau/12,petal=Gp(g);petal.rotation.y=a;
       const len=i%2?3.4:5.7;
@@ -208,7 +203,7 @@ window.MoonStage = function (host,companion,makeModel) {
         P(petal,'ring',[2.55,2.61,16,side===1?0:pi-.89,.89],trim,side*-2.55,.035,6.2,-pi/2);
         P(petal,'box',[.055,.014,2.5],trim,side*.36,.024,R-2.65,0,side*.3);
       }
-      if(refined && i%2===0){
+      if(i%2===0){
         // Quiet, broken runes outside the fight. Never use the warning palette.
         const accent=room==='well'||room==='tower'||room==='west'?0xb194d3:0x64b6b1;
         for(const side of [-1,1]){
@@ -226,10 +221,10 @@ window.MoonStage = function (host,companion,makeModel) {
     return current?.layout.links.some(o=>Math.cos(a-o.a)>Math.cos(half));
   }
   function outskirts(g,R,room){
-    const grove=room==='grove',cold=room==='well'||room==='tower'||(refined&&room==='west');
+    const grove=room==='grove',cold=room==='well'||room==='tower'||room==='west';
     // Recessed garden beds and faceted hanging lanterns face inward.
     for(let i=0;i<24;i++){
-      if(refined&&room==='well'&&Math.cos(i*tau/24)<-.67)continue;
+      if(room==='well'&&Math.cos(i*tau/24)<-.67)continue;
       if(i%6===0||atBridge(i*tau/24,.29))continue;
       const a=i*tau/24,x=Math.sin(a)*(R+1),z=Math.cos(a)*(R+1);
       const bed=Gp(root,x,0,z);bed.rotation.y=a;
@@ -240,7 +235,7 @@ window.MoonStage = function (host,companion,makeModel) {
       for(let j=0;j<7;j++){
         const h=.5+Math.abs(Math.sin(j*17+i))*(grove?2:1);
         P(bed,'ico',[.56,0],j%2?(cold?0x695e9e:0x217879):0x173e55,(j-3)*.57,.5,Math.cos(j)*.38).scale.set(1,h,1);
-        if(refined && j%3===1){
+        if(j%3===1){
           const x=(j-3)*.57;
           P(bed,'oct',[.363],cold?0x76589c:0x137873,x,.774+h*.323,.092,0,0,(j-3)*.19).scale.set(.78,1.85,.83);
           P(bed,'oct',[.187],cold?0xb68be3:0x45bfa7,x,.996+h*.383,-.097).scale.set(.641,1.94,.831);
@@ -286,9 +281,9 @@ window.MoonStage = function (host,companion,makeModel) {
     deck.rotation.x=-Math.atan2(dy,span);
     const length=Math.hypot(span,dy);
     P(deck,'box',[4.3,.72,length+.3],0x546388,0,-.4,length/2);
-    P(deck,'box',[3.8,.12,length],refined?0x667fa1:ivory,0,-.08,length/2);
+    P(deck,'box',[3.8,.12,length],0x667fa1,0,-.08,length/2);
     const steps=end.id==='well'?14:detail==='low'?0:8;
-    if(refined&&!steps){
+    if(!steps){
       for(const u of [.25,.5,.75]){
         P(deck,'oct',[.54],0xb0d2d9,0,.005,length*u).scale.set(.64,.018,1.52);
         P(deck,'oct',[.32],0x325679,0,.021,length*u).scale.set(.56,.015,1.62);
@@ -347,7 +342,7 @@ window.MoonStage = function (host,companion,makeModel) {
     if(skyline){root.remove(skyline);skyline.geometry.dispose();}
     detail=host.quality;
     const g=Gp(),{sites}=current.layout;
-    if(refined&&current.room==='well')wellHorizon(g);
+    if(current.room==='well')wellHorizon(g);
     const visible=Object.values(sites).filter(o=>!o.d||o.linked||o.d<=(detail==='high'?90:detail==='med'?60:0));
     for(const o of visible){
       if(o.from&&visible.includes(sites[o.from]))bridge(g,sites[o.from],o);
@@ -433,7 +428,7 @@ window.MoonStage = function (host,companion,makeModel) {
     if(keeper){keeper.root.visible=false;rope.visible=false;}
     for(const rig of actors)root.remove(rig.root);actors.length=0;
     for(const [i,key] of classes.entries()){
-      const rig=i?companion(key):host.makeSoloRig(key,false);actors.push(rig);root.add(rig.root);
+      const rig=i?companion(key):host.makeRig(key,false);actors.push(rig);root.add(rig.root);
       if(i===0){const outfit=GearStash.outfit(key,GearStash.fresh(key),rig.outfit);if(dawn)outfit.cape='dawn';rig.wear(outfit);}
       rig.root.position.set([0,-1.65,1.65][i],0,i?-.76:.49);rig.root.rotation.y=[0,.24,-.24][i];
     }
@@ -505,7 +500,7 @@ window.MoonStage = function (host,companion,makeModel) {
   }
   // Split trunk, silver canopy and the suspended well seen through it.
   function silverTree(r,R){
-    if(refined&&r.room==='well')return wellTrees(R);
+    if(r.room==='well')return wellTrees(R);
     tree=Gp(root);
     foliage=Gp(root,0,0,-R-10);
     for(const s of [-1,1]){
@@ -533,7 +528,7 @@ window.MoonStage = function (host,companion,makeModel) {
       hidden=arena.map(o=>[o,o.visible]);oldPillars=pillars.splice(0);oldOcc=occluders.splice(0);
     }
     for(const [o] of hidden)o.visible=false;
-    scene.background=new T.Color(end?0xffd8a0:r.room==='well'?(refined?0x172047:0x342753):0x172f54);
+    scene.background=new T.Color(end?0xffd8a0:r.room==='well'?0x172047:0x172f54);
     scene.fog=new T.Fog(scene.background,15,host.quality==='low'?56:46);
     root=Gp(scene); const g=Gp(root), R=r.radius, room=r.room;
     mosaic(g,R,room);
@@ -542,7 +537,7 @@ window.MoonStage = function (host,companion,makeModel) {
       P(tile,'box',[R*.18,.12,.65],i%2?ivory:jade,0,0,0);
       P(tile,'oct',[.17],gold,0,.02,-1).scale.set(1,.2,2.5);
 
-      if(refined&&room==='well'&&(c<-.51||i%2))continue;
+      if(room==='well'&&(c<-.51||i%2))continue;
       if(i%4&&!atBridge(a,.48)){
         const height=room==='well'?14:3+(i*7%9);
         const tower=Gp(root,s*(R+4),0,c*(R+4));
@@ -573,20 +568,16 @@ window.MoonStage = function (host,companion,makeModel) {
       for(const s of [-1,1]){
         P(g,'cyl',[.075,.14,6,6],gold,s*4,3,-R+1);
         if(end&&s===1){flag=Gp(root,4,5.94,-R+1);continue;}
-        if(refined){
-          // The lowered banner in the finale keeps its own animated cloth.
-          flag=Gp(root,s*4+.82,4.65,-R+1);
-          P(flag,'box',[1.65,2.6,.07],room==='gate'?0x176961:0x345674);
-          for(const side of [-1,1]){
-            P(flag,'box',[.055,2.57,.088],gold,side*.706,0);
-            P(flag,'oct',[.588],ivory,side*.305,-.082,0,0,0,-side*.605).scale.set(.22,1,.166);
-          }
-          P(flag,'oct',[.63],gold,0,.04,0).scale.set(.39,1,.194);
-          P(flag,'oct',[.327],jade,0,.057,.103).scale.set(.41,1,.21);
-          batch(flag);continue;
+        // The lowered banner in the finale keeps its own animated cloth.
+        flag=Gp(root,s*4+.82,4.65,-R+1);
+        P(flag,'box',[1.65,2.6,.07],room==='gate'?0x176961:0x345674);
+        for(const side of [-1,1]){
+          P(flag,'box',[.055,2.57,.088],gold,side*.706,0);
+          P(flag,'oct',[.588],ivory,side*.305,-.082,0,0,0,-side*.605).scale.set(.22,1,.166);
         }
-        flag=P(root,'box',[1.65,2.6,.07],0x248577,s*4+.82,4.65,-R+1);
-        P(flag,'oct',[.46],gold,0,0,.06).scale.set(.7,1.7,.15);
+        P(flag,'oct',[.63],gold,0,.04,0).scale.set(.39,1,.194);
+        P(flag,'oct',[.327],jade,0,.057,.103).scale.set(.41,1,.21);
+        batch(flag);continue;
       }
     }
     if(room==='gate'){
@@ -615,17 +606,15 @@ window.MoonStage = function (host,companion,makeModel) {
     if(room==='hall'||room==='tower'){
       const bell=Gp(root,0,room==='hall'?4:6,-R+1);
       P(bell,'cyl',[.8,1.5,2.2,12],jade);P(bell,'torus',[1.5,.18,6,16],gold,0,-1,0,pi/2);
-      if(refined){
-        const relief=bell;
-        P(relief,'cyl',[.97,1.008,.126,12],gold,0,.65);
-        for(let i=0;i<6;i++){
-          const a=i*tau/6;
-          P(relief,'oct',[.397],gold,Math.sin(a)*1.174,-.17,Math.cos(a)*1.174,-.285,a,0).scale.set(.43,1,.35);
-        }
-        P(relief,'cyl',[.48,.823,.396,8],0x235365,0,1.277);
-        P(relief,'torus',[.34,.089,5,12],gold,0,1.675);
-        batch(relief);
+      const relief=bell;
+      P(relief,'cyl',[.97,1.008,.126,12],gold,0,.65);
+      for(let i=0;i<6;i++){
+        const a=i*tau/6;
+        P(relief,'oct',[.397],gold,Math.sin(a)*1.174,-.17,Math.cos(a)*1.174,-.285,a,0).scale.set(.43,1,.35);
       }
+      P(relief,'cyl',[.48,.823,.396,8],0x235365,0,1.277);
+      P(relief,'torus',[.34,.089,5,12],gold,0,1.675);
+      batch(relief);
       clapper=P(bell,'oct',[.52],gold,0,-1.4,0);clapper.visible=!!r.done.tower;addOccluder(bell);
     }
     if(room==='well'){
@@ -633,7 +622,7 @@ window.MoonStage = function (host,companion,makeModel) {
       water.name='ruins-waterfall';
       for(let i=0;i<24;i++){
         const a=i*tau/24;
-        const rear=refined&&Math.cos(a)<-.82;
+        const rear=Math.cos(a)<-.82;
         sheetMatrices.push(new T.Matrix4().makeTranslation(Math.sin(a)*(R+.7),rear?-9:10,Math.cos(a)*(R+.7)));
       }
       waterView(false);
@@ -642,12 +631,10 @@ window.MoonStage = function (host,companion,makeModel) {
     if(!end&&(room==='well'||room==='east'))enqueue(host.geo('circle',1,64),ensureInkWater(),false,true);
     for(const [i,p] of r.stones.entries()){
       P(g,'box',[1.6,2,.56],ink,p.x,1,p.z);
-      if(refined){
-        for(const s of [-1,1])P(g,'box',[.059,1.79,.066],gold,p.x+s*.706,1.03,p.z+.274);
-        P(g,'box',[1.69,.147,.639],0x425e74,p.x,2,p.z);
-        P(g,'oct',[.279],gold,p.x,2.104,p.z+.254).scale.set(.77,1,.431);
-        P(g,'oct',[.159],jade,p.x,2.104,p.z+.339).scale.set(.69,1,.47);
-      }
+      for(const s of [-1,1])P(g,'box',[.059,1.79,.066],gold,p.x+s*.706,1.03,p.z+.274);
+      P(g,'box',[1.69,.147,.639],0x425e74,p.x,2,p.z);
+      P(g,'oct',[.279],gold,p.x,2.104,p.z+.254).scale.set(.77,1,.431);
+      P(g,'oct',[.159],jade,p.x,2.104,p.z+.339).scale.set(.69,1,.47);
       P(g,'ring',[i===0?.36:0,.55,32,pi/2,i===2?tau:pi],ivory,p.x,1.3,p.z+.3);
     }
     const platform=batch(g);

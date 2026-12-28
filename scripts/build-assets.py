@@ -231,7 +231,7 @@ def build_sfx() -> None:
         ("curse.m4a", "curse4.ogg", 0.90, 0.16, None),
         ("confusion.m4a", "confusion.ogg", 0.45, 0.10, None),
         ("dead.m4a", "magicfail2.ogg", 1.10, 0.20, None),
-        ("horn.m4a", "entrance.ogg", 1.35, 0.22, None),
+        # horn.m4a replaced by CC0 Viking Horn in D (AssetsFree/sfx/viking_horn.mp3)
         ("cheer.m4a", "cheer-crowd.ogg", 2.10, 0.35, None),
     ]
     with zipfile.ZipFile(spells_zip) as z:

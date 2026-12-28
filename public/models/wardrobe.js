@@ -15,7 +15,7 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
     }else{
       art.className='look-art';
       const x=columns.indexOf(cls+'/'+slot),y=looks.indexOf(id);
-      if(window.emberRefined)art.style.backgroundImage='url('+StyleGallery.atlas.src+')';
+      art.style.backgroundImage='url('+StyleGallery.atlas.src+')';
       art.style.backgroundSize=columns.length*100+'% '+looks.length*100+'%';
       art.style.backgroundPosition=x*100/(columns.length-1)+'% '+y*100/(looks.length-1)+'%';
     }

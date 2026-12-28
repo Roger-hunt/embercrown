@@ -23,10 +23,7 @@
 :is(#menu,#lobby) .hero-choices,#menu .menu-go{display:grid;gap:clamp(7px,1.6cqh,15px);align-content:center}
 :is(#menu,#lobby) .hero-choices{width:min(28%,312px)}
 #menu .menu-go{width:min(35%,374px);flex:none}
-#menu .hero-choices header:has(#knightLook:not([hidden])) #chooseHero{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
-#menu .hero-choices #knightLook{order:0;color:var(--brass);padding:4px 6px;white-space:nowrap}
-#menu #knightLook[aria-pressed=true]{border-color:var(--brass);background:#1c3955}
-#menu #knightLook,#menu #styleButton{order:2;margin:0;min-height:32px;border:1px solid #e4ba7266;border-radius:6px;font:600 14px var(--f-body);background:#122136bf;letter-spacing:0}
+#menu #styleButton{order:2;margin:0;min-height:32px;border:1px solid #e4ba7266;border-radius:6px;font:600 14px var(--f-body);background:#122136bf;letter-spacing:0}
 :is(#menu,#lobby) .heroes{width:100%;grid-template-columns:1fr;gap:clamp(6px,1.3cqh,12px)}
 :is(#menu,#lobby) .hero-row,#ruinsPanel.roster .ruins-class,#menu .mode-link,#menu .arena-mode{
   position:relative;align-items:center;min-width:0;gap:10px;border:1px solid var(--edge);border-radius:8px;
@@ -113,7 +110,7 @@
   :is(#menu,#lobby) .hero-row .rune{width:21px;height:24px}
   #menu .arena-actions{gap:5px}
   #menu .arena-actions button,#menu #btnContinue:not([hidden])+#btnStart{font-size:12px;letter-spacing:0;padding-inline:4px}
-  #menu #knightLook,#menu #styleButton{padding-inline:5px;font-size:12px}
+  #menu #styleButton{padding-inline:5px;font-size:12px}
   #menu #cycleButton{font-size:11.5px}
   #menu .kit-icons{gap:4px}
   #menu .kit-btn{width:29px;height:29px}
@@ -349,6 +346,13 @@
 }
 #ui #pause .row+.row{border-top:1px solid var(--edge);padding-top:16px}
 #ui #settings .card{width:min(515px,100%)}
+#ui .audio-mix{display:grid;gap:8px;margin-bottom:2px}
+#ui .mix-row{display:grid;grid-template-columns:132px minmax(0,1fr) 44px;align-items:center;gap:10px}
+#ui .mix-row .ptool{background:#0e2036;font-weight:600;gap:8px;min-height:36px;padding:6px 10px}
+#ui .mix-row .ptool.off{color:#a8bbcf}
+#ui .mix-row .ptool.off svg{color:#839cb5}
+#ui .mix-row input[type=range]{width:100%;accent-color:var(--brass);height:24px;background:transparent}
+#ui .mix-val{text-align:right;font-variant-numeric:tabular-nums;font-size:13px;color:var(--brass);font-weight:600}
 #ui .settings-tools .ptool{background:#0e2036;font-weight:600;gap:10px}
 #ui .settings-tools .ptool.off{color:#a8bbcf}
 #ui .settings-tools .ptool.off svg{color:#839cb5}
@@ -439,6 +443,9 @@
 }
 @container (height<360px){
   #ui .card,#ui .card.lobby,#ui :is(#settings,#upgrade) .card{gap:6px;padding:8px 12px}
+  #ui .audio-mix{gap:5px}
+  #ui .mix-row{grid-template-columns:116px minmax(0,1fr) 38px;gap:8px}
+  #ui .mix-row .ptool{min-height:30px;padding:4px 8px;font-size:12px}
   #ui #settings .settings-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
   #ui .settings-tools .ptool{font-size:12px;gap:6px;padding:4px 7px}
   #ui .card .modal-step,#ui #kbFoot{display:none}

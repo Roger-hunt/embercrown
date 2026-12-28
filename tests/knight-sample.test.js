@@ -11,7 +11,7 @@ main(async()=>{
         'requestAnimationFrame(frame);if(window.manual)return;\n  flashesThisFrame')
         .replace('renderer.render(scene, camera);','')
         .replace('window.__arenaCtl = ctl;',`
-          window.kt={scene,renderer,camera,poseHumanoid,confine,pillars,makeRig,createRig,alternateKnight,applyQuality,
+          window.kt={scene,renderer,camera,poseHumanoid,confine,pillars,makeRig,createRig,applyQuality,
             preview:()=>preview.rig,draw(){
               for(let i=0;i<40;i++)updateCamera(.05);
               renderer.render(scene,camera);
@@ -26,11 +26,8 @@ main(async()=>{
     };
     const click=id=>page.click('#'+id);
     assert.equal(await page.evaluate(()=>kt.preview().root.userData.appearance),'starshield');
-    assert.equal(await page.evaluate(()=>localStorage.ec_knight_sample),undefined);
-    await click('knightLook');
-    assert.equal(await page.evaluate(()=>kt.preview().root.userData.appearance),undefined);
-    await click('knightLook');
-    assert.equal(await page.evaluate(()=>kt.preview().root.userData.appearance),'starshield');
+    assert.equal(await page.evaluate(()=>document.getElementById('knightLook')),null);
+    assert.equal(await page.evaluate(()=>document.getElementById('btnKnightLook')),null);
     await shot('starshield-lobby');
     await click('btnStart');await click('boon-0');
     const result=await page.evaluate(()=>{
@@ -47,12 +44,10 @@ main(async()=>{
           rig.root.traverseVisible(m=>{if(m.isMesh){calls++;tris+=m.geometry.attributes.position.count/3;}});
           return {calls,tris};
         };
-        const original=kt.alternateKnight('knight',q),sample=kt.createRig('knight',q);
-        const classic=inspect(original),alt=inspect(sample);
-        check(alt.calls<=classic.calls&&alt.tris<=classic.tris,'render budget '+q);
-        results[q]={classic,alt};
+        const sample=kt.createRig('knight',q);
+        const alt=inspect(sample);
+        results[q]={alt};
         const gear=sample.sockets;
-        check(Object.keys(gear).sort().join()===Object.keys(original.sockets).sort().join(),'same equipment sockets');
         for(const style of ['frost','dawn','eclipse','blackKnight','none','base']){
           sample.wear({headwear:style,armor:style,cape:style,weapon:style,shield:style});
           for(const key of ['headwear','cape'])check(gear[key].children.length===Number(style!=='none'),'removable '+key);
@@ -64,12 +59,10 @@ main(async()=>{
         let min=Infinity;
         for(let i=0;i<=120;i++){
           Object.assign(pose,{moving:i<10||i>=60,air:i>=10&&i<20,walk:i*Math.PI/30,vy:8-(i-10)*1.6,atkT:i<20?0:(i<60?(60-i)/40:(120-i)/60)*p.atkDur});
-          for(const rig of [sample,original]){
-            kt.poseHumanoid(rig,pose);rig.root.updateMatrixWorld(true);
-          }
+          kt.poseHumanoid(sample,pose);sample.root.updateMatrixWorld(true);
           for(const name of ['handL','handR','torso','legL','legR','head']){
-            const a=sample[name].matrixWorld.elements,b=original[name].matrixWorld.elements;
-            check(a.every((v,j)=>Number.isFinite(v)&&(name==='head'||(name==='handR'&&pose.atkT>0)||Math.abs(v-b[j])<1e-6)),name+' pose '+i);
+            const a=sample[name].matrixWorld.elements;
+            check(a.every(v=>Number.isFinite(v)),name+' pose '+i);
           }
           const inverse=sample.head.matrixWorld.clone().invert();
           for(const hand of [gear.mainHand,gear.offHand])hand.traverseVisible(o=>{
@@ -99,20 +92,15 @@ main(async()=>{
       return [p.r,p.x,p.z,p.hp,p.maxHp,p.res,p.cds,p.dmgMul,p.armor,p.gear,hits,p.rig.outfit];
     });
     const before=await state();
-    for(const sample of [false,true]){
-      await click('btnKnightLook');
-      assert.equal(await page.evaluate(()=>!!__arena.player.root.userData.appearance),sample);
-      assert.deepEqual(await state(),before);
-      assert.ok(await page.evaluate(()=>{
-        const p=__arena.player;return p.shield.parent===p.root&&p.root.parent===kt.scene;
-      }));
-    }
+    assert.ok(await page.evaluate(()=>{
+      const p=__arena.player;return p.shield.parent===p.root&&p.root.parent===kt.scene;
+    }));
     await click('btnSettingsBack');await click('btnResume');
     await page.evaluate(()=>{for(const quality of ['high','med','low'])kt.applyQuality(quality);});
     assert.deepEqual(await state(),before);
     assert.equal(await page.evaluate(()=>__arena.player.root.userData.appearance),'starshield');
     assert.deepEqual(errors,[]);
-    console.log('PASS reversible model, outfit, quality, combat numbers and pillar/wall collision');
+    console.log('PASS Starshield-only model, outfit, quality, combat numbers and pillar/wall collision');
     await page.close();
     const dungeon=await openGame(browser,server.url+'pve/?class=knight',{
       gate:false,context:{locale:'en-US',viewport:{width:640,height:320},hasTouch:true,isMobile:true},
@@ -121,9 +109,8 @@ main(async()=>{
     const mobile=dungeon.page;
     await mobile.fill('#inPass',PASS);await mobile.tap('#btnGate');await mobile.tap('#ruinsStart');
     assert.equal(await mobile.evaluate(()=>__arena.player.root.userData.appearance),'starshield');
-    await mobile.tap('#ruinsMap');await mobile.tap('#btnSettings');await mobile.tap('#btnKnightLook');
-    assert.equal(await mobile.evaluate(()=>__arena.player.root.userData.appearance),undefined);
+    assert.equal(await mobile.evaluate(()=>document.getElementById('btnKnightLook')),null);
     assert.deepEqual(dungeon.errors,[]);
-    console.log('PASS mobile dungeon knight and touch switch');
+    console.log('PASS mobile dungeon Starshield knight');
   }finally{await browser.close();await server.stop();}
 });

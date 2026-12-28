@@ -1,7 +1,6 @@
 'use strict';
 (() => {
-// Choose before caching any templates. A page reload restores all legacy geometry.
-window.emberRefined = new URLSearchParams(window.location?.search).get('art') !== 'classic';
+// Starshield base knight and refined models are the only runtime look.
 // Geometry is shared, but every actor owns its joints, sockets and animation state.
 function bindRig(g,key) {
   g.modelKey=key;
@@ -80,10 +79,9 @@ window.cloneUpgradedModel = function(template) {
 window.buildUpgradedModel = function (key, quality = 'high', tools = window.ModelReference, style = 'base') {
 // Cloth, stone, edging and enamel. Monster details use the same construction
 // functions as their originals, with the seams and grips of the selected hero.
-const refined=tools.refined ?? window.emberRefined;
 // Spend the face budget on silhouettes. Four-sided strips and small studs
 // suffice on the low tier. Preserve the exact geometry of the reference knight.
-const faceted=refined && !(key==='knight' && style==='base');
+const faceted=!(key==='knight' && style==='base');
 const monster={
   goblin:[0x783329,0xbde653,0xffbc50,0xa74b25],
   deepOne:[0x164451,0xff9836,0x82f2d5,0x208c91],
@@ -204,7 +202,7 @@ function hairstyle(g,base,light,tip) {
   const fringe=ranger?[-.27,-.185,-.091,.004,.099,.205]:[-.233,-.135,-.042,.066,.17,.245];
   fringe.forEach((x,i)=>{
     const z=.347-x*x*.99, shift=x>.09?.071:-.077;
-    const y=(refined?.366:ranger?.315:mage?.336:.35)+[.014,.051,.019,.085,.046,.009][i];
+    const y=.366+[.014,.051,.019,.085,.046,.009][i];
     sweep(h,i%2?base:light,[[x-shift,.565,z-.13,.068,.047],[x-shift*.55,.477,z-.029,.097,.04],[x,.403,z,.068,.035],[x+shift*.77,y,z+.002,.004,.003]],7);
     if(i%2===0) sweep(h,tip,[[x-shift*.46,.474,z+.012,.006],[x,.424,z+.036,.014],[x+shift*.44,y+.027,z+.019,.002]],4);
   });
@@ -275,8 +273,8 @@ function facePaint(surface){
 function humanoid(o) {
   // Shape the face inside the existing helmet envelope. Never scale the
   // head joint, which also carries equipment, hair and camera targets.
-  const portrait=refined && ['knight','ranger','mage','priest','seraya'].includes(key);
-  if(refined && ornate && ['knight','ranger','mage'].includes(key))
+  const portrait=['knight','ranger','mage','priest','seraya'].includes(key);
+  if(ornate && ['knight','ranger','mage'].includes(key))
     o={...o,boot:fabric,cuff:enamel,shin:enamel,belt:fabric,trim:edge};
   const w = o.bulk || 1, dz = o.depth || 1, boot = o.boot || leather, cuff = o.cuff || boot;
   const root = new T.Group(); root.rotation.order = 'YXZ'; root.scale.setScalar(o.s || 1);
@@ -317,7 +315,7 @@ function humanoid(o) {
     form(lo,o.skin,[[-.185,.064*w,.068],[-.03,.084*w,.081]],6);
     const bracer=slot(g,sx>0?'bracerL':'bracerR',lo);
     form(bracer,cuff,[[-.183,.093*w,.097*w],[-.07,.112*w,.12*w],[.025,.09*w,.095*w]],8);
-    if(refined&&ornate){
+    if(ornate){
       panel(bracer,[[-.105,.026,.071],[0,.063,.106],[.105,.026,.071],[.068,-.163,.087],[0,-.196,.132],[-.068,-.163,.087]],
         [0,-.052,.148],[edge,enamel,fabric,enamel,edge,fabric]);
     }
@@ -338,7 +336,7 @@ function humanoid(o) {
   for (const sx of [-1,1]) {
     const x = sx*(portrait?.124:.136);
     if(o.socket)paint.spot(o.socket,x,.269,o.sentry?.111:.095,portrait?.075:.092,1,sx*.16);
-    if(key!=='sapper'||!refined){
+    if(key!=='sapper'){
       const tilt=o.sentry||o.socket?sx*.22:0;
       paint.spot(o.eye??ink,x,.264,o.sentry?.063:.038,o.sentry?.032:portrait?.063:.057,o.socket?2:1,tilt);
       if(quality!=='low'&&!o.sentry)paint.spot(0xfff7dc,x-.01,.29,.01,.012,o.socket?3:2);
@@ -662,13 +660,13 @@ function cutCape(c,width){
 }
 function cape(g, cloth, hem, width = .38, depth = .22) {
   const c=slot(g,'cape',g.torso,0,.4,-depth);
-  if(refined&&ornate){
+  if(ornate){
     // The quiver sits behind a short travelling cape. A mage's mantle
     // flares out above the skirt, the knight keeps a long heraldic back.
     if(key==='ranger')c.scale.set(.91,.83,1);
     if(key==='mage')c.scale.set(1.08,.7,1);
   }
-  if(refined&&ornate&&!jade&&style!=='deepOne'&&style!=='skeleton'){
+  if(ornate&&!jade&&style!=='deepOne'&&style!=='skeleton'){
     cutCape(c,width);return;
   }
   if(eclipse) {
@@ -686,9 +684,9 @@ function cape(g, cloth, hem, width = .38, depth = .22) {
     // Overlapping flight feathers with a scalloped hem.
     form(c,fabric,[[-.57,width,.045,-.16],[-.27,width,.086,-.092],[.04,width*.7,.069,-.01]]);
     for(let i=-2;i<=2;i++) {
-      const x=i*width*.39, y=refined&&style==='deepOne'?-.678-Math.abs(i)*.092:
-        refined&&style==='skeleton'?-.847+(i%2?.158:.008):-.87+Math.abs(i)*.077;
-      if(refined)panel(c,[[x*.36,-.019,-.054],[x+.079,-.374,-.204],[x*1.26,y,-.25],[x-.079,-.374,-.204]],
+      const x=i*width*.39, y=style==='deepOne'?-.678-Math.abs(i)*.092:
+        style==='skeleton'?-.847+(i%2?.158:.008):-.87+Math.abs(i)*.077;
+      panel(c,[[x*.36,-.019,-.054],[x+.079,-.374,-.204],[x*1.26,y,-.25],[x-.079,-.374,-.204]],
         [x,-.397,-.253],[fabric,edge,enamel,fabric],true);
       sweep(c,i%2?enamel:fabric,[[x*.42,.016,-.06,.054],[x,-.35,-.177,.108,.041],[x*1.08,y+.17,-.213,.098,.025],[x*1.26,y,-.25,.003]]);
       sweep(c,edge,[[x*.7,-.18,-.156,.006],[x,-.39,-.218,.013],[x*1.21,y+.044,-.266,.003]]);
@@ -707,11 +705,11 @@ function cape(g, cloth, hem, width = .38, depth = .22) {
     crest(badge,0,0,0,.183);
     return;
   }
-  if(refined && key==='mage'){
+  if(key==='mage'){
     pleats(c,.356,.403,[0x37244f,0x5e427d,0x482b63,0x392155],0xe3ad60);
     return;
   }
-  if(refined && key==='ranger'){
+  if(key==='ranger'){
     pleats(c,.433,.792,[0x19482e,0x467e33,0x25512a,0x38672b],null,.049);
     return;
   }
@@ -727,18 +725,16 @@ function mantle(g, cloth, trim, width = .41) {
   if(ornate) {
     cloth=fabric;trim=edge;
     for(const s of [-1,1]) sweep(neck,enamel,[[0,.149,.262,.005],[s*.098,.302,.276,.073,.027],[s*.254,.365,.171,.046]]);
-    if(refined){
-      // Enamel panels over the seam, leaving the set emblem uncovered.
-      for(const side of [-1,1]){
-        sweep(neck,edge,[[side*.327,.336,.142,.013],[side*.166,.274,.246,.022],[0,.196,.285,.009]]);
-        P(neck,'oct',[.047],gem,side*.207,.367,.263).scale.set(.72,1,.64);
-      }
+    // Enamel panels over the seam, leaving the set emblem uncovered.
+    for(const side of [-1,1]){
+      sweep(neck,edge,[[side*.327,.336,.142,.013],[side*.166,.274,.246,.022],[0,.196,.285,.009]]);
+      P(neck,'oct',[.047],gem,side*.207,.367,.263).scale.set(.72,1,.64);
     }
     crest(neck,0,.322,.34,.082);
   }
   form(neck,trim,[[.315,width,.286],[.354,width+.012,.294],[.43,.29,.246]]);
   form(neck,cloth,[[.352,width+.012,.3],[.46,width*.81,.28],[.53,.25,.224]]);
-  if(ornate&&refined){
+  if(ornate){
     for(const s of [-1,1])panel(neck,[[0,.375,.303],[s*.249,.493,.18],[s*width,.343,.114],[s*.182,.262,.25]],
       [s*.193,.346,.316],[fabric,enamel,fabric,enamel]);
   }else oval(neck,trim,0,.351,.302,.078,.082,.031);
@@ -907,7 +903,7 @@ function shield(g,dark) {
   const guard=slot(g,'offHand',g.handL), base=dark?0x42394f:0x62789d, rim=dark?0xb3acb6:0xdbe7ed;
   g.guard=true;
   if(style==='oathbreaker'){oathbreaker(guard);return;}
-  if(refined && ornate){
+  if(ornate){
     P(guard,'cyl',[.03,.03,.26,6],leather);
     for(const s of [-1,1])P(guard,'box',[.06,.052,.137],edge,0,s*.105,.066);
     kiteShield(guard);return;
@@ -1102,7 +1098,7 @@ function equip(g) {
   const axis=Gp(item);axis.rotation.x=Math.PI/2;
   const rod=(z0,z1,r,c,r2=r)=>P(axis,'cyl',[r2,r,z1-z0,10],c,0,(z0+z1)/2);
   const jewel=(z,r,c)=>P(axis,'oct',[r],c,0,z);
-  if(refined&&ornate&&knight){
+  if(ornate&&knight){
     forgedSword(axis);shield(g,false);return;
   }
   if(ornate && knight && !dark && style!=='goblin') {
@@ -1110,14 +1106,14 @@ function equip(g) {
     form(axis,edge,[[.15,.075,.025],[.3,.116,.033],[.46,.079,.028],[.966,.065,.02],[1.25,.002,.002]],6);
     form(axis,gem,[[.17,.047,.036],[.34,.067,.044],[.975,.012,.027],[1.129,.002,.008]],6);
     for(const side of [-1,1]) sweep(axis,enamel,[[0,.171,0,.064],[side*.121,.13,0,.048],[side*.231,.22,0,.038],[side*.259,.32,0,.003]]);
-    if(refined)for(const side of [-1,1])
+    for(const side of [-1,1])
       P(axis,'oct',[.062],edge,side*.228,.237,0,0,0,-side*.47).scale.set(.56,1,.7);
     if(eclipse || monster || jade || dawn) crest(axis,0,.253,.056,.128);
     jewel(.163,.086,gem);shield(g,false);
   } else if(ornate && key==='mage' && style!=='lich') {
     rod(-.563,.943,.033,fabric,.043);rod(-.1,.1,.043,leather);
     for(const y of [-.57,-.127,.105,.812,.88]) rod(y,y+.036,.053,edge);
-    if(refined){staffCrown(axis);return;}
+    staffCrown(axis);return;
     for(const side of [-1,1]) sweep(axis,edge,[[0,.885,0,.048],[side*.168,1.05,0,.044],[side*.159,1.211,0,.023],[side*.092,1.316,0,.002]]);
     if(monster) {
       jewel(1.12,.125,gem);crest(axis,0,1.126,.091,.131);
@@ -1135,13 +1131,13 @@ function equip(g) {
     form(blade,dark?0x584569:0x97afd0,[[.06,.053,.031],[.216,.037,.031],[.885,.013,.019],[.979,.002,.009]],6);
     for(const s of [-1,1]) sweep(blade,trim,[[0,.033,0,.059,.057],[s*.11,.009,0,.04,.046],[s*.191,.048,0,.033,.035],[s*.227,.098,0,.008,.009]]);
     P(blade,'oct',[.078],trim,0,.046,0);P(blade,'oct',[.044],dark?0xee223d:style==='goblin'?gem:0x3d87cf,0,.046,.06);
-    if(refined && dark){
+    if(dark){
       for(const face of [-1,1]) P(blade,'oct',[.37],0xf3324a,0,.484,face*.027).scale.set(.063,1,.028);
     }
     if(knight) shield(g,dark);
   } else if(key==='mage'||key==='lich') {
     const lich=key==='lich'||style==='lich',gem=lich?M.green:M.fire, brass=lich?0xada2d2:gold;
-    if(refined && !lich){
+    if(!lich){
       sweep(axis,0x673320,[[0,-.61,0,.026],[-.018,-.32,0,.043],[0,.119,0,.043],[.029,.651,0,.043],[-.042,.793,0,.062],[.011,.944,0,.059]],7);
       rod(-.125,.13,.049,leather);rod(.112,.154,.054,gold);rod(-.146,-.112,.054,gold);
       for(const s of [-1,1]){
@@ -1195,7 +1191,7 @@ function makeBow(g,foe) {
   const strings=[];
   for(const side of [-1,1]) {
     const limb=Gp(bow);limb.rotation.z=side<0?Math.PI:0;
-    if(refined && ornate && key==='ranger')carvedLimb(limb);
+    if(ornate && key==='ranger')carvedLimb(limb);
     else if(ornate && !foe) {
       sweep(limb,fabric,[[0,.078,0,.039],[0,.202,.081,.057],[0,.377,.045,.043],[0,.56,-.18,.024],[0,.59,-.21,.015]],8);
       sweep(limb,edge,[[0,.12,.045,.013],[0,.224,.134,.032],[0,.37,.095,.024],[0,.524,-.11,.002]]);
@@ -1206,7 +1202,7 @@ function makeBow(g,foe) {
       sweep(limb,wood,[[0,.082,0,.035,.044],[0,.201,.026,.045,.058],[0,.308,.017,.033,.046],[0,.47,-.074,.025,.039],[0,.567,-.203,.021,.027],[0,.644,-.216,.012,.011]],8);
       sweep(limb,foe?0xcd5368:0xb7ce73,[[0,.097,.038,.013],[0,.211,.083,.024],[0,.308,.064,.016],[0,.459,-.028,.004]]);
     }
-    if(refined && key==='ranger' && !foe && !ornate){
+    if(key==='ranger' && !foe && !ornate){
       sweep(limb,0x63351d,[[0,.14,.036,.042],[0,.321,.021,.045],[0,.574,-.218,.033],[0,.707,-.196,.006]],5);
       sweep(limb,gold,[[0,.325,.062,.014],[0,.476,-.04,.014],[0,.569,-.171,.009]],4);
     }
@@ -1227,7 +1223,7 @@ function makeBow(g,foe) {
 function lichCrown(crown) {
     form(crown,gold,[[.41,.368,.357],[.535,.357,.348]]);
     for(let i=0;i<8;i++) P(crown,'cone',[.089,i%2?.214:.334,5],gold,.312*Math.sin(i*TAU/8),i%2?.62:.67,.312*Math.cos(i*TAU/8));
-    if(refined){
+    {
       for(const s of [-1,1])sweep(crown,0xe7cb89,[[s*.25,.46,.195,.05],[s*.423,.686,.061,.049],[s*.44,.901,-.086,.002]]);
       P(crown,'oct',[.137],ink,0,.54,.358).scale.set(.74,1,.35);
     }
@@ -1238,8 +1234,8 @@ function dorsalFin(crest) {
 }
 function monsterHead(h,kind) {
   const hat=kind==='hat', hood=kind==='hood';
-  const y=hat?.155:hood?.608:.495, z=hat?.388:hood?(refined?.432:.351):refined?.432:.407;
-  if(refined && style==='skeleton'){
+  const y=hat?.155:hood?.608:.495, z=hat?.388:.432;
+  if(style==='skeleton'){
     for(const s of [-1,1])
       sweep(h,ivory,[[s*.297,y-.032,.131,.044],[s*.392,y+.103,.07,.072],[s*.445,y+.274,-.112,.003]],5);
   }
@@ -1259,10 +1255,8 @@ function monsterHead(h,kind) {
   } else if(style==='goblin') {
     for(const side of [-1,1]) {
       const x=side*(hood?.271:.3), depth=hood?.235:.22;
-      if(refined){
-        P(h,'box',[.139,.124,.103],fabric,x,y,depth,0,0,side*.17);
-        P(h,'oct',[.073],edge,x,y,depth+.063).scale.z=.62;
-      }else oval(h,edge,x,y,depth,.056,.052,.047);
+      P(h,'box',[.139,.124,.103],fabric,x,y,depth,0,0,side*.17);
+      P(h,'oct',[.073],edge,x,y,depth+.063).scale.z=.62;
       P(h,'torus',[.068,.016,6,12],edge,x,y-.048,depth+.035);
     }
   }
@@ -1299,7 +1293,7 @@ function plate(g, dark) {
   form(chest,rim,[[.11,.295,.218],[.143,.31,.23]]);
   for (const side of [-1,1]) {
     const a=slot(g,side>0?'shoulderL':'shoulderR',side>0?g.armL:g.armR);
-    if(refined&&ornate){
+    if(ornate){
       form(a,cloth,[[-.111,.17,.183],[.038,.202,.191],[.129,.102,.107]],6);
       pauldron(a,side,.251,[rim,steel,cloth,steel,cloth,steel],rim);
       panel(a,[[side*-.111,.049,.167],[0,.154,.101],[side*.163,.114,.156],[side*.241,-.013,.137],[side*.077,-.055,.213]],
@@ -1308,7 +1302,7 @@ function plate(g, dark) {
       form(a,steel,[[-.096,.179,.181],[.035,.185,.189],[.116,.129,.152],[.149,.068,.072]]);
       form(a,rim,[[-.101,.185,.19],[-.062,.19,.198]]);
     }
-    if(refined && (dark||ornate)){
+    if(dark||ornate){
       const border=dark?0xbd304c:rim;
       panel(chest,[[0,.38,.267],[side*.305,.36,.146],[side*.253,.154,.158],[0,.107,.244]],
         [side*.136,.253,.302],[rim,steel,cloth,steel]);
@@ -1325,15 +1319,14 @@ function plate(g, dark) {
       }
     }
     if(ornate) {
-      if(!refined)form(a,fabric,[[.025,.19,.194],[.091,.182,.171],[.17,.088,.126]],8);
-      crest(a,0,.051,refined?.218:.191,.066);
+      crest(a,0,.051,.218,.066);
       if(monster) {
         if(style==='blackKnight'||style==='skeleton') P(a,'cone',[.075,.2,6],edge,side*.062,.173,0,0,0,-side*.4); }
       else if(eclipse) moonWing(helm,side);
       else if(dawn || jade) crown(helm,side);
       else sweep(helm,edge,[[side*.328,.35,.13,.05],[side*.431,.492,.094,.076],[side*.513,.687,-.013,.038],[side*.502,.816,-.085,.003]]);
+      continue;
     }
-    if(refined&&ornate)continue;
     oval(helm,steel,side*.316,.261,-.018,.086,.219,.288);
     oval(helm,gold,side*.365,.274,.174,.038,.048,.04);
     if (dark) {
@@ -1341,7 +1334,7 @@ function plate(g, dark) {
       P(a,'cone',[.087,.27,6],rim,side*.078,.217,0,0,0,-side*.4);
     }
   }
-  if(refined&&ornate){
+  if(ornate){
     visor(helm,steel,rim,cloth);
     mantle(g,cloth,rim);equip(g);return;
   }
@@ -1369,7 +1362,7 @@ function plate(g, dark) {
 }
 function quiver(g, foe) {
   const q=slot(g,'back',g.torso,-.274,.249,-.383); q.rotation.z=.55;
-  if(refined && key==='ranger'){
+  if(key==='ranger'){
     q.rotation.z=.743;
     q.position.set(.167,.023,-.177);
     const tube=ornate?fabric:0x864228,band=ornate?edge:0xd88945;
@@ -1397,7 +1390,7 @@ function robe(g, color, trim, long = false) {
   const hem=long ? -.49 : -.343, w=long ? .47 : .368;
   form(skirt,color,[[hem,w,w*.79],[hem+.084,w-.015,w*.77],[.025,.254,.19]],12);
   form(skirt,trim,[[hem,w+.004,w*.79+.004],[hem+.034,w,w*.79]],12);
-  if(refined && (key==='priest'||key==='lich')){
+  if(key==='priest'||key==='lich'){
     // Tabard follows the moving skirt, below the waist attachment.
     const cloth=key==='priest'?0x147e80:key==='lich'?0x222546:ornate?enamel:0x362051;
     const d=w*.79;
@@ -1412,17 +1405,16 @@ function robe(g, color, trim, long = false) {
   }
 }
 function hero() {
-  const builder=tools.knightSample===undefined && refined ? window.buildKnightSample : tools.knightSample;
-  if(style==='base'&&builder)return builder({humanoid,slot,form,hairstyle,sweep,P,panel});
+  if(style==='base')return window.buildKnightSample({humanoid,slot,form,hairstyle,sweep,P,panel});
   const g=humanoid({skin:0xffc08d,top:0x6f819d,bottom:0x394660,boot:0x424d64,shin:0x99b0c5,cuff:0x9caec6,glove:0x596980,trim:gold});
   plate(g,false);
   return g;
 }
 function archer(foe) {
-  const cloth=ornate?fabric:foe ? 0x922f4f : refined?0x166247:0x237750, trim=ornate?gem:foe ? 0xd26864 : refined?0xf3bf63:0x73bb63;
+  const cloth=ornate?fabric:foe ? 0x922f4f : 0x166247, trim=ornate?gem:foe ? 0xd26864 : 0xf3bf63;
   const g=humanoid({skin:foe?ivory:0xf6b580,top:foe?0x493244:0xf2d59e,bottom:0x604437,boot:0x59352c,cuff:0x955332,trim:gold,socket:foe?ink:0,eye:foe?0xffb532:ink});
-  cape(g,cloth,trim); const hoodPart=refined&&!foe?slot(g,'headwear',g.head):hood(g,cloth,trim); mantle(g,cloth,trim);
-  if(!foe) hairstyle(g,refined?0x482717:0x7b3522,refined?0x784329:0xb45226,refined?0x9d5530:0xf49941);
+  cape(g,cloth,trim); const hoodPart=!foe?slot(g,'headwear',g.head):hood(g,cloth,trim); mantle(g,cloth,trim);
+  if(!foe) hairstyle(g,0x482717,0x784329,0x9d5530);
   const strap=slot(g,'harness',g.torso);
   for(const side of [-1,1]) {
     const pad=slot(g,side>0?'shoulderL':'shoulderR',side>0?g.armL:g.armR);
@@ -1431,10 +1423,10 @@ function archer(foe) {
     P(pad,'oct',[.031],gold,0,-.033,.158);
   }
   if(ornate) form(strap,monster?enamel:fabric,[[.112,.289,.22],[.248,.341,.239],[.369,.31,.225]]);
-  if(refined&&!foe)hunterKit(g,hoodPart,strap);
+  if(!foe)hunterKit(g,hoodPart,strap);
   else P(strap,'box',[.072,.395,.034],leather,0,.234,.226,0,0,-.78);
   if(foe) {
-    if(refined)for(const s of [-1,1])panel(strap,
+    for(const s of [-1,1])panel(strap,
       [[0,.316,.265],[s*.221,.386,.176],[s*.264,.14,.156],[s*.126,.063,.223]],
       [s*.118,.241,.251],[0xd3ae7f,leather,0x813841,leather]);
     for(let i=-2;i<=2;i++) P(g.head,'box',[.045,.069,.05],ivory,i*.052,.071,.285);
@@ -1442,7 +1434,6 @@ function archer(foe) {
   } else {
     g.ears=Gp(g.head);
     for(const side of [-1,1]) {
-      if(!refined)oval(g.head,0xec8f70,side*.189,.196,.282,.048,.017,.012);
       sweep(g.ears,0xffbf89,[[side*.307,.276,.066,.044],[side*.397,.297,.09,.056],[side*.507,.39,.106,.002]]);
     }
     if(ornate) {
@@ -1450,26 +1441,25 @@ function archer(foe) {
       else if(eclipse) for(const side of [-1,1]) moonWing(hoodPart,side);
       else if(dawn || jade) for(const side of [-1,1]) crown(hoodPart,side);
       else for(const side of [-1,1]) sweep(hoodPart,enamel,[[side*.238,.52,.124,.105],[side*.316,.678,.07,.094],[side*.393,.815,-.028,.004]]);
-      if(!monster) crest(hoodPart,0,.595,refined?.436:.356,.078);
-    }else if(!refined)for(let i=0;i<2;i++) sweep(hoodPart,i?ivory:gold,[[-.317,.485,.171,.021],[-.39,.577,.119,.046],[-.464,.71+i*.05,.035,.064],[-.513,.781+i*.09,-.084,.003]]);
+      if(!monster) crest(hoodPart,0,.595,.436,.078);
+    }
     P(hoodPart,'oct',[.046],gold,-.354,.515,.187);
   }
   quiver(g,foe); return g;
 }
 function wizard() {
-  const blue=ornate?fabric:refined?0x563592:0x43428e;
+  const blue=ornate?fabric:0x563592;
   const g=humanoid({skin:0xffbd89,top:blue,bottom:blue,boot:leather,cuff:blue,trim:gold});
-  cape(g,refined?0x432573:0xa52e54,gold); robe(g,blue,ornate?gem:gold); mantle(g,0x674da8,gold);
+  cape(g,0x432573,gold); robe(g,blue,ornate?gem:gold); mantle(g,0x674da8,gold);
   hairstyle(g,0x301e35,0x512b4a,0x844969);
-  if(refined)spellKit(g);
+  spellKit(g);
   if(monster) form(g.sockets.mantle.children[0],enamel,[[.107,.285,.214],[.252,.313,.246],[.37,.338,.248]]);
   const hat=slot(g,'headwear',g.head,0,.486,0); hat.rotation.z=-.085;
   const pouch=slot(g,'charm',g.torso,.253,.062,.201);
-  form(pouch,ornate&&refined?gem:0x41aeb4,[[-.093,.042],[-.021,.071],[.062,.064],[.073,.035],[.097,.034]],7);
+  form(pouch,ornate?gem:0x41aeb4,[[-.093,.042],[-.021,.071],[.062,.064],[.073,.035],[.097,.034]],7);
   form(pouch,gold,[[.076,.043],[.113,.043]],7);
   if(ornate) {
-    if(refined)brim(hat,fabric,edge,ink,enamel);
-    else form(hat,fabric,[[-.054,.541,.506],[-.018,.578,.548],[.039,.54,.512],[.101,.401,.372]],16);
+    brim(hat,fabric,edge,ink,enamel);
     if(monster) {
       form(hat,enamel,[[.062,.4,.37],[.227,.328,.308],[.34,.23,.22],[.415,.054,.052]],14);
       monsterHead(hat,'hat');
@@ -1486,7 +1476,7 @@ function wizard() {
       P(hat,'torus',[.216,.024,6,22],edge,0,.48,-.05);
       crest(hat,0,.496,-.048,.164);
     } else form(hat,enamel,[[.062,.4,.37],[.284,.282,.274],[.488,.117,.119,.006,.035],[.65,.006,.006,-.012,.112]],14);
-    if(refined)for(const s of [-1,1]){
+    for(const s of [-1,1]){
       panel(hat,[[0,.118,.395],[s*.212,.106,.34],[s*.309,.152,.213],[s*.13,.32,.194]],
         [s*.144,.188,.362],[edge,fabric,enamel,fabric]);
       sweep(hat,edge,[[s*.09,.361,-.134,.008],[s*.231,.199,-.248,.019],[s*.274,.089,-.319,.024],[s*.289,-.062,-.484,.004]],4);
@@ -1496,20 +1486,7 @@ function wizard() {
     if(!monster) for(const side of [-1,1]) crest(hat,side*.458,-.092,.232,.076);
     equip(g);return g;
   }
-  if(refined){spellHat(hat);equip(g);return g;}
-  form(hat,blue,[[-.045,.583,.544],[-.012,.634,.59],[.04,.608,.56],[.102,.392,.375]],16);
-  form(hat,0x6255ac,[[.061,.399,.374],[.24,.313,.283,0,-.017],[.424,.205,.19,-.016,-.04],[.534,.134,.123,-.051,-.116],[.577,.06,.065,-.084,-.254],[.589,.005,.005,-.096,-.332]],14);
-  form(hat,0xb5522c,[[.091,.394,.368],[.191,.35,.324,0,-.012]],14);
-  P(hat,'box',[.148,.113,.033],gold,0,.14,.348,-.38);
-  P(hat,'oct',[.042],0xff7543,0,.137,.38);
-  for(let i=0;i<2;i++) oval(g.torso,gold,0,.172+i*.071,.22,.02,.02,.02);
-  equip(g);
-  for(let i=0;i<6;i++) {
-    const a=TAU*i/6;
-    P(hat,'oct',[.027],gold,.367*Math.sin(a),.143,.352*Math.cos(a));
-  }
-  sweep(hat,0x8476d3,[[-.32,.337,.041,.015],[-.237,.446,.09,.027],[-.117,.526,.072,.021],[-.045,.538,.034,.004]]);
-  return g;
+  spellHat(hat);equip(g);return g;
 }
 function scout(fish) {
   const skin = fish ? 0x379d99 : 0x87bd4b;
@@ -1518,7 +1495,7 @@ function scout(fish) {
   const crest=slot(g,fish?'crest':'headwear',g.head);
   mantle(g,fish?0x1b606c:0x75392e,fish?0x78ddca:gold,.36);
   for(const side of [-1,1]) {
-    if(refined){
+    {
       const c=g.sockets.mantle.children[0];
       panel(c,[[0,.332,.272],[side*.312,.416,.158],[side*.427,.299,.122],[side*.149,.149,.246]],
         [side*.221,.306,.283],fish?[0x4fbaad,0x164451,0x397780,0x68d1c6]:[0xb6542b,leather,0x884125,0xcc6531]);
@@ -1581,15 +1558,13 @@ function brute(ogre) {
   const strap=slot(g,'harness',g.torso);
   if(ornate) form(strap,monster?enamel:fabric,[[.112,.289,.22],[.248,.341,.239],[.369,.31,.225]]);
   P(strap,'box',[.12,.79,.052],leather,0,.241,.354,0,0,.91);
-  if(refined){
-    for(const s of [-1,1]){
-      const k=ogre?1.16:1;
-      panel(strap,[[0,.114,.343],[s*.279*k,.098,.241],[s*.269*k,-.164,.277],[s*.109,-.224,.354],[0,-.167,.366]],
-        [s*.171,.004,.377],[metal,leather,ogre?0xae3440:metal,0x795044,metal]);
-      P(strap,'oct',[.045],gold,s*.157,.027,.389).scale.z=.54;
-    }
+  for(const s of [-1,1]){
+    const k=ogre?1.16:1;
+    panel(strap,[[0,.114,.343],[s*.279*k,.098,.241],[s*.269*k,-.164,.277],[s*.109,-.224,.354],[0,-.167,.366]],
+      [s*.171,.004,.377],[metal,leather,ogre?0xae3440:metal,0x795044,metal]);
+    P(strap,'oct',[.045],gold,s*.157,.027,.389).scale.z=.54;
   }
-  if(refined&&ogre){
+  if(ogre){
     for(const s of [-1,1]){
       P(strap,'oct',[.145],metal,s*.138,.234-s*.109,.368,.12,0,.91).scale.set(.72,1,.44);
       P(strap,'oct',[.078],0xd4be92,s*.138,.234-s*.109,.404,.12,0,.91).scale.set(.72,1,.43);
@@ -1617,7 +1592,7 @@ function mystic(lich) {
   for(const side of [-1,1]) {
     sweep(collar,trim,[[0,.107,.237,.012],[side*.129,.22,.209,.018],[side*.209,.346,.246,.016]]);
     P(collar,'oct',[.054],gold,side*.184,.337,.282);
-    if(refined)panel(collar,[[0,.345,.292],[side*.254,.469,.184],[side*.46,.341,.145],[side*.302,.202,.194],[side*.171,.266,.275]],
+    panel(collar,[[0,.345,.292],[side*.254,.469,.184],[side*.46,.341,.145],[side*.302,.202,.194],[side*.171,.266,.275]],
       [side*.247,.339,.292],[trim,lich?0x43597b:0x9251a9,0x201636,trim,0x302248]);
     if(!lich) sweep(g.sockets.headwear.children[0],ink,[[side*.272,.528,.023,.084],[side*.401,.689,.026,.06],[side*.366,.86,-.041,.005]]);
   }
@@ -1673,14 +1648,14 @@ function buildSapper() {
   P(keg, 'torus', [0.225, 0.025, 5, 10], 0x3b3340, 0, 0.14, 0, Math.PI / 2);
   P(keg, 'torus', [0.225, 0.025, 5, 10], 0x3b3340, 0, -0.14, 0, Math.PI / 2);
   P(keg, 'oct', [0.11], new T.MeshBasicMaterial({color:0xff6a24}), 0, 0.3, 0).userData.noFlash = true;
-  if(refined){
+  {
     for(const s of [-1,1]){
       P(g.head,'cyl',[.114,.12,.054,8],0xb6662a,s*.131,.278,.305,Math.PI/2);
       P(g.head,'cyl',[.089,.089,.01,8],0x283842,s*.131,.278,.333,Math.PI/2);
       P(g.head,'oct',[.042],0xa9ebf6,s*.13-.02,.311,.339).scale.z=.06;
     }
     P(g.head,'box',[.092,.043,.042],gold,0,.28,.313);
-  }else P(g.head, 'box', [0.5, 0.24, 0.5], 0x2c2433, 0, 0.32, -0.02);
+  }
   return g;
 }
 function buildBannerOrc() {
@@ -1688,7 +1663,7 @@ function buildBannerOrc() {
   const pole = Gp(g.torso, 0.28, 0.65, -0.36);
   P(pole, 'cyl', [0.045, 0.055, 2.2, 6], 0x4a3426, 0, 0.55, 0);
   P(pole, 'box', [0.68, 0.92, 0.05], new T.MeshBasicMaterial({color:0xd93838}), 0.36, 1.15, 0).userData.noFlash = true;
-  if(refined){
+  {
     for(const y of [.74,1.564])P(pole,'box',[.684,.046,.064],gold,.36,y);
     for(const s of [-1,1])P(pole,'oct',[.211],ivory,.36+s*.137,1.177,0,0,0,-s*.62).scale.set(.28,1,.28);
     P(pole,'oct',[.238],gold,.36,1.094).scale.set(.35,1,.29);

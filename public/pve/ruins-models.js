@@ -2,7 +2,6 @@
 // Local +Z faces the player. Only the archer owns a bow and its draw constraints.
 window.MoonModels=function(host){
   const {T,P,Gp,bake,toon,M}=host;
-  const refined=host.refined ?? window.emberRefined;
   const pi=Math.PI, sides=[-1,1], bone=0xffedca, night=0x19162e, steel=0x455077,
     gold=0xffbf59, silver=0xd2edff, plum=0x692b63, jade=0x117878, wine=0xae2849;
   const mint=new T.MeshBasicMaterial({color:0x63ffed}), lilac=new T.MeshBasicMaterial({color:0xf59aff});
@@ -10,7 +9,7 @@ window.MoonModels=function(host){
   // Guards have fixed armor. Batch its toon surfaces into the moving joint
   // once per template. Weapons, cloaks, glow materials and joints stay separate.
   const fixed=new WeakSet();
-  const create=HeroGear.factory({P,Gp,refined,bake:group=>bake(group,{fixed}),toon,M,buildVariant});
+  const create=HeroGear.factory({P,Gp,bake:group=>bake(group,{fixed}),toon,M,buildVariant});
 
   const elfSkin=0xc1a5e9;
   function buildVariant(kind,parts){
@@ -46,7 +45,7 @@ window.MoonModels=function(host){
       healer.sockets.belt.clear();robe(healer,pearl,gold,true);mantle(healer,jade,gold,.423);
       const hair=moonElf(healer),band=slot(healer,'headwear',healer.head);
       const train=slot(healer,'cape',healer.torso,0,.42,-.24);
-      if(refined){
+      {
         pleats(train,.447,.669,[0x08494d,0x108880,0x165254,0x19786e],gold);
         const gown=healer.sockets.skirt.children[0];
         form(gown,pearl,[[-.479,.487,.391],[-.342,.441,.355],[.017,.264,.19]],10);
@@ -66,7 +65,7 @@ window.MoonModels=function(host){
         }
         form(band,gold,[[.39,.384,.361],[.434,.383,.364]],12);
         gem(band,gold,0,.41,-.359,.066);gem(band,0x4ae3d4,0,.41,-.391,.043);
-      }else form(train,jade,[[-.827,.46,.09,-.167],[-.4,.406,.083,-.106],[.05,.283,.061]],12);
+      }
       form(hair,shadow,[[-.29,.321,.098,-.31],[.17,.363,.142,-.24],[.5,.342,.144,-.189]],12);
       for(const s of sides){
         sweep(hair,silver,[[s*.073,.642,.212,.09],[s*.213,.581,.263,.092],[s*.341,.39,.106,.04]]);
@@ -75,14 +74,13 @@ window.MoonModels=function(host){
         sweep(hair,silver,[[s*.114,.571,-.182,.137],[s*.177,.18,-.312,.122],[s*.214,-.261,-.38,.104],[s*.124,-.404,-.378,.006]]);
         sweep(band,gold,[[0,.439,.352,.03],[s*.171,.462,.32,.026],[s*.31,.491,.209,.022]]);
         sweep(healer.torso,jade,[[s*.191,.444,.262,.071],[s*.125,.248,.241,.062],[s*.13,.01,.211,.056]]);
-        if(!refined)sweep(train,gold,[[s*.233,0,-.057,.03],[s*.376,-.431,-.19,.03],[s*.43,-.806,-.227,.01]]);
       }
       gem(band,gold,0,.461,.367,.09);gem(band,mint,0,.461,.392,.065);
       const staff=slot(healer,'mainHand',healer.handR);staff.rotation.x=pi/2;
       form(staff,jade,[[-.602,.012],[-.491,.038],[.708,.034],[.781,.064]],9);
       for(const y of [-.51,-.133,.133,.709])P(staff,'cyl',[.055,.056,.046,8],gold,0,y);
-      moon(staff,0,.968,0,refined?.281:.249,gold);
-      if(refined){
+      moon(staff,0,.968,0,.281,gold);
+      {
         form(staff,gold,[[.644,.05],[.751,.091],[.808,.061]],7);
         for(const s of sides)sweep(staff,0xb57b2d,[[0,.736,0,.038],[s*.113,.815,0,.042],[s*.187,.91,0,.015]]);
       }
@@ -95,16 +93,16 @@ window.MoonModels=function(host){
       for(const y of [.17,.36])P(root,'cyl',[.75-y*.53,.79-y*.53,.052,8],gold,0,y);
       for(let i=0;i<4;i++){
         const fin=Gp(root);fixed.add(fin);fin.rotation.y=i*pi/2+pi/4;
-        sweep(fin,steel,[[.34,.22,0,.16],[.57,.61,0,.14],[.62,refined?.734:1.13,0,.082],[.51,refined?.936:1.63,0,.004]]);
-        gem(fin,lilac,.6,refined?.642:.85,.099,.067);
+        sweep(fin,steel,[[.34,.22,0,.16],[.57,.61,0,.14],[.62,.734,0,.082],[.51,.936,0,.004]]);
+        gem(fin,lilac,.6,.642,.099,.067);
       }
-      if(refined){
+      {
         form(core,0x6937ae,[[-.973,.017],[-.183,.497],[.189,.443],[.967,.009]],6);
         for(const s of sides){
           panel(core,[[0,.968,.003],[s*.365,.139,.234],[s*.417,-.184,.23],[0,-.968,.008]],
             [0,-.017,.504],[0xd485fa,0x9955ed,0x5d2ba8,0xc679f9]);
         }
-      }else gem(core,0x9855f6,0,0,0,.51).scale.y=1.85;
+      }
       for(const s of sides)gem(core,lilac,0,.04,s*.265,.24);
       P(orbit,'torus',[.63,.043,5,20],gold,0,0,0,pi/2);
       for(const s of sides)gem(orbit,lilac,s*.64,0,0,.086);
@@ -149,7 +147,7 @@ window.MoonModels=function(host){
         form(pad,night,[[-.119,.188,.18],[.027,.195,.19],[.13,.081,.094]],8);
         form(pad,gold,[[-.098,.196,.19],[-.06,.204,.2]],8);
         form(pad,steel,[[-.054,.204,.21],[.058,.194,.18],[.137,.059,.065]],8);
-        if(refined){
+        {
           pauldron(pad,s,.223,[steel,0x6876a0,night,steel,0x737fa0,steel],gold);
           panel(chest,[[0,.334,.269],[s*.306,.372,.141],[s*.239,.141,.159],[0,.082,.245]],
             [s*.117,.236,.282],[silver,0x6f84a4,steel,0x8794b5]);
@@ -202,7 +200,7 @@ window.MoonModels=function(host){
         gem(h,light,0,.441,.386,.052);
         if(captain){
           antlers(h,1.1);
-          if(refined)for(const s of sides){
+          for(const s of sides){
             sweep(h,gold,[[0,.421,.399,.037],[s*.192,.488,.347,.039],[s*.33,.595,.202,.004]]);
             sweep(h,wine,[[s*.069,.443,.39,.026],[s*.184,.484,.35,.019],[s*.275,.548,.281,.002]]);
           }
@@ -230,7 +228,7 @@ window.MoonModels=function(host){
           moon(flag,.35,1.06,.001,.142,bone);
         }
       }
-      if(refined&&(archer||hunter||kind==='stalker')){
+      if(archer||hunter||kind==='stalker'){
         const edge=archer?gold:hunter?silver:wine;
         for(const s of sides){
           panel(g.sockets.mantle.children[0],[[0,.341,.283],[s*.332,.444,.161],[s*.417,.284,.134],[s*.195,.178,.236]],
@@ -253,13 +251,13 @@ window.MoonModels=function(host){
     form(skirt,night,[[-.56,.426,.352],[-.32,.39,.3],[0,.24,.174]],12);
     for(let i=0;i<9;i++){
       const panel=Gp(skirt);panel.rotation.y=i*pi*2/9;
-      if(refined && (queen||singer) && (i===0||i===2||i===7)){
+      if((queen||singer) && (i===0||i===2||i===7)){
         sweep(panel,gold,[[0,-.1,.257,.018],[0,-.311,.388,.027],[.034,-.606,.46,.004]],4);
         gem(panel,queen?0xc17ef5:0x59dfce,0,-.425,.441,.059);
       }
       sweep(panel,i%2?cloth:ghost?0x78d2df:steel,[[0,0,.187,.083,.028],[0,-.29,.332,.138,.046],[0,-.48,.396,.113,.042],[.047,-.66-(i%3)*.055,.46,.002]]);
     }
-    if(refined&&(ghost||binder)){
+    if(ghost||binder){
       for(const s of sides)panel(g.sockets.mantle.children[0],
         [[0,.312,.328],[s*.276,.549,.139],[s*.528,.358,.123],[s*.397,.145,.201],[s*.189,.302,.278]],
         [s*.294,.362,.287],ghost?[silver,steel,0x78d2df,night,cloth]:[gold,plum,0x9971c6,night,cloth]);
@@ -276,25 +274,23 @@ window.MoonModels=function(host){
         sweep(head,gold,[[s*.097,.194,.324,.006],[s*.138,.149,.302,.014],[s*.183,.201,.298,.003]]);
       }
       sweep(head,plum,[[-.062,.095,.305,.005],[0,.112,.318,.013],[.062,.095,.305,.005]]);
-      if(refined){
+      {
         gem(crown,gold,0,.548,.35,.135);
         for(const s of sides){
           sweep(crown,gold,[[0,.62,.362,.027],[s*.091,.763,.267,.033],[0,.934,.154,.01]]);
           gem(crown,0x8c3cb7,s*.149,.622,.308,.048);
         }
       }
-      if(refined){
-        for(const s of sides){
-          panel(crown,[[0,.417,.377],[s*.246,.493,.281],[s*.351,.937,.133],[s*.123,.675,.297]],
-            [s*.161,.579,.36],[0xc9802f,0xf5be58,0xffed99,0xd99232]);
-          panel(hair,[[s*.203,.584,.231],[s*.318,.309,.208],[s*.553,-.416,-.08],[s*.308,-.29,-.14]],
-            [s*.365,.076,.113],[0xd6dcff,0x867abb,0xa095de,silver]);
-        }
-        panel(crown,[[0,.439,.38],[.091,.647,.342],[0,1.086,.084],[-.091,.647,.342]],
-          [0,.715,.344],[gold,0xffef9c,0xffbf39,0xcd802a]);
+      for(const s of sides){
+        panel(crown,[[0,.417,.377],[s*.246,.493,.281],[s*.351,.937,.133],[s*.123,.675,.297]],
+          [s*.161,.579,.36],[0xc9802f,0xf5be58,0xffed99,0xd99232]);
+        panel(hair,[[s*.203,.584,.231],[s*.318,.309,.208],[s*.553,-.416,-.08],[s*.308,-.29,-.14]],
+          [s*.365,.076,.113],[0xd6dcff,0x867abb,0xa095de,silver]);
       }
-      gem(crown,lilac,0,.511,refined?.393:.363,.086);
-      if(refined){
+      panel(crown,[[0,.439,.38],[.091,.647,.342],[0,1.086,.084],[-.091,.647,.342]],
+        [0,.715,.344],[gold,0xffef9c,0xffbf39,0xcd802a]);
+      gem(crown,lilac,0,.511,.393,.086);
+      {
         for(const s of sides){
           sweep(torso,gold,[[0,.171,.257,.018],[s*.203,.307,.268,.031],[s*.356,.426,.159,.007]]);
           sweep(torso,0x9453ad,[[s*.195,.341,.191,.057],[s*.392,.436,.04,.098],[s*.563,.62,-.168,.004]]);
@@ -302,7 +298,7 @@ window.MoonModels=function(host){
         gem(torso,gold,0,.227,.256,.106);gem(torso,0xbd68ef,0,.232,.304,.078);
       }
       g.halo=moon(g.inner,0,1.174,-.612,1.13,gold);
-      if(refined){
+      {
         for(const s of sides){
           panel(g.halo,[[s*.352,-.541,.04],[s*.627,-.381,.04],[s*.71,.195,.055],[s*.397,.872,0],
             [s*.887,.363,.019],[s*.978,-.136,.02],[s*.652,-.661,.024]],
@@ -314,7 +310,7 @@ window.MoonModels=function(host){
     }else{
       const h=hood(g,cloth,ghost?silver:gold);
       if(singer){
-        if(refined)for(const s of sides){
+        for(const s of sides){
           panel(h,[[0,.486,.436],[s*.31,.554,.33],[s*.161,.87,.255],[0,.961,.101]],
             [s*.083,.676,.381],[jade,0x28716e,0x4bc8ab,0x193f51]);
           panel(torso,[[0,.328,.298],[s*.258,.425,.186],[s*.486,.219,.059],[s*.188,.129,.229]],
@@ -361,7 +357,7 @@ window.MoonModels=function(host){
       for(const y of [-.466,-.137,.137,.667,.747])P(staff,'cyl',[.061,.064,.049,8],gold,0,y);
       gem(staff,lilac,0,-.584,0,.055);
       if(queen){
-        if(refined)form(staff,gold,[[-.491,.041],[.588,.053],[.824,.091]],7);
+        form(staff,gold,[[-.491,.041],[.588,.053],[.824,.091]],7);
         moon(staff,0,1.056,0,.315,gold);gem(staff,lilac,0,1.104,0,.143);
         P(staff,'torus',[.187,.02,5,18],silver,0,1.104,0,.38);
       }else{

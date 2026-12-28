@@ -7,8 +7,8 @@ main(async()=>{
   const scenes=['gate','court','hall','west','east','grove','tower','stairs','well'];
   const results={};
   try{
-    for(const dungeon of [false,true])for(const refined of [false,true]){
-      const url=server.url+(dungeon?'pve/?class=mage&':'?')+'art='+(refined?'refined':'classic');
+    for(const dungeon of [false,true]){
+      const url=server.url+(dungeon?'pve/?class=mage':'');
       const {page,ctx,errors}=await openGame(browser,url,{
         render:true,gate:!dungeon,context:{viewport:{width:960,height:540}},
         init:()=>{
@@ -73,19 +73,12 @@ main(async()=>{
       }else{
         await page.click('#btnStart');await page.click('#boon-0');await page.evaluate(()=>window.manual=true);
       }
-      assert.equal(await page.evaluate(()=>window.emberRefined),refined);
       for(const id of dungeon?scenes:['arena']){
         const snap=await page.evaluate(id=>artShot(id),id);
-        const pair=results[id]??=[];
-        pair.push(snap);
-        if(refined){
-          assert.deepEqual(snap.layout,pair[0].layout,id+' columns');
-          assert.ok(snap.calls<=pair[0].calls+3,id+' draw budget');
-          assert.ok(snap.triangles<=pair[0].triangles*1.12+512,id+' face budget');
-          console.log(id,...pair.map(x=>[x.calls,x.triangles]));
-        }
+        results[id]=snap;
+        console.log(id,[snap.calls,snap.triangles]);
       }
-      if(out&&dungeon&&refined){
+      if(out&&dungeon){
         fs.mkdirSync(out,{recursive:true});
         fs.writeFileSync(path.join(out,'lineup.png'),Buffer.from(await page.evaluate(()=>artLineup()),'base64'));
       }
@@ -96,18 +89,18 @@ main(async()=>{
       const page=await browser.newPage();
       const data=await page.evaluate(async results=>{
         const rows=Object.entries(results),canvas=document.createElement('canvas');
-        canvas.width=1280;canvas.height=rows.length*396;
-        const ctx=canvas.getContext('2d');ctx.fillStyle='#102034';ctx.fillRect(0,0,1280,canvas.height);
-        for(const [i,[name,pair]] of rows.entries())for(const [k,shot] of pair.entries()){
+        canvas.width=640;canvas.height=rows.length*396;
+        const ctx=canvas.getContext('2d');ctx.fillStyle='#102034';ctx.fillRect(0,0,640,canvas.height);
+        for(const [i,[name,shot]] of rows.entries()){
           const img=new Image();img.src=shot.image;await img.decode();
-          ctx.drawImage(img,k*640,i*396+36);
-          ctx.fillStyle=k?'#7aecd3':'#ffe2a9';ctx.font='bold 17px sans-serif';
-          ctx.fillText((k?'NEW':'BASE')+'    /    '+name,k*640+14,i*396+24);
+          ctx.drawImage(img,0,i*396+36);
+          ctx.fillStyle='#7aecd3';ctx.font='bold 17px sans-serif';
+          ctx.fillText(name,14,i*396+24);
         }
         return canvas.toDataURL('image/jpeg',.92).split(',')[1];
       },results);
       fs.writeFileSync(path.join(out,'scenes.jpg'),Buffer.from(data,'base64'));
     }
-    console.log('PASS arena and nine Moonfall platforms, classic and refined');
+    console.log('PASS arena and nine Moonfall platforms');
   }finally{await browser.close();await server.stop()}
 });

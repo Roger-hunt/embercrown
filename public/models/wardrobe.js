@@ -3,7 +3,7 @@
 window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
   const panel=$('stylePanel'),stage=$('styleStage');
   const {looks,columns}=StyleGallery.atlas;
-  const singles=slot=>Object.keys(RunGear.standalone).filter(id=>RunGear.standalone[id].slot===slot);
+  const singles=slot=>RunGear.singles(cls,slot);
   function thumbnail(id){
     const art=document.createElement('i');
     art.setAttribute('aria-hidden','true');
@@ -50,7 +50,7 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
       const unlocked=!id||GearStash.canWear(book,slot,id);
       const b=button(grid,'',()=>{
         if(!unlocked){
-          preview({[slot]:id},id==='oathbreaker'?t('试穿中 · 一周目黑骑士有几率掉落，入库后收藏。','Preview · Chance to drop from the Black Knight in Cycle I. Bank to collect.'):id==='eclipse'?requirement():t('试穿中 · 用当前职业获得并入库同款装备即可收藏。','Preview only · Bank gear of this style and slot to collect.'));
+          preview({[slot]:id},Object.hasOwn(RunGear.standalone,id)?t('试穿中 · 三周目第 15 波黑骑士掉落（20%），入库后收藏。','Preview · Cycle III, Wave 15 · Black Knight (20%). Bank to collect.'):id==='eclipse'?requirement():t('试穿中 · 用当前职业获得并入库同款装备即可收藏。','Preview only · Bank gear of this style and slot to collect.'));
           return;
         }
         if(id)draft[slot]=id;else delete draft[slot];

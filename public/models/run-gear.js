@@ -40,9 +40,34 @@ window.RunGear = (() => {
     lich:['巫妖','Lich'],blackKnight:['黑骑士','Black Knight']
   };
   // Single-slot drops never enter the shared random appearance or set pools.
-  const standalone={oathbreaker:{slot:'shield',title:['背誓者之盾','Oathbreaker’s Shield']}};
-  const validStyle=(slot,style)=>Object.hasOwn(appearances,style)||
-    (Object.hasOwn(standalone,style)&&standalone[style].slot===slot);
+  const standalone={
+    windfan:{cls:'knight',slot:'weapon',title:['风剑·三档强风','Gale Force Fanblade'],
+      lore:['「一档微风，二档凉快，三档请握紧剑柄。」','“Low for a breeze. Medium to cool off. On high, hold on tight.”']},
+    drumstick:{cls:'mage',slot:'weapon',title:['鸡腿杖·加辣','Spicy Drumstaff'],
+      lore:['「附魔师叮嘱她每面烤三分钟。」','“The enchanter said three minutes on each side.”']},
+    citrus:{cls:'ranger',slot:'weapon',title:['橙弓·鲜榨','Fresh-Squeezed Bow'],
+      lore:['「每次拉满，都是百分百纯果汁。」','“Full draw. No pulp.”']},
+    oathbreaker:{cls:'knight',slot:'shield',title:['背誓者之盾','Oathbreaker’s Shield'],
+      lore:['「他折断了誓剑，把断刃钉在盾上。」','“He broke his oathblade and riveted the shards to his shield.”']}
+  };
+  // Advancement weapons are physical drops, never unlockable wardrobe skins.
+  const advanced={
+    twinfang:{cls:'ranger',path:1,slot:'weapon',title:['夜鸦双刃','Raven Twins'],requirement:['刺客','Assassin'],
+      lore:['刺客专属 · 4 米内双刃突刺，远处投掷飞刃。','Assassin only · Twin strikes within 4 m, throwing knives at range.']},
+    sunbow:{cls:'ranger',path:0,slot:'weapon',title:['逐日重弩','Sunseeker Crossbow'],requirement:['神射手','Sharpshooter'],
+      lore:['神射手专属 · 以弩矢代替长箭。','Sharpshooter only · Fires bolts instead of arrows.']},
+    greatblade:{cls:'knight',path:1,slot:'weapon',title:['断岳双手剑','Mountainbreaker'],requirement:['狂战士','Berserker'],
+      lore:['狂战士专属 · 双手持剑，盾牌自动放回背包。','Berserker only · Two-handed. Returns your shield to your bag.']}
+  };
+  const unique={...standalone,...advanced};
+  const specialist=style=>Object.hasOwn(advanced,style)?advanced[style]:null;
+  function weaponDrop(cls,ranks,style){
+    const id=Object.keys(advanced).find(k=>advanced[k].cls===cls&&ranks?.[advanced[k].path]===4);
+    return id&&Math.random()<.5?id:style;
+  }
+  const singles=(cls,slot)=>Object.keys(standalone).filter(id=>standalone[id].cls===cls&&(!slot||standalone[id].slot===slot));
+  const validStyle=(slot,style,armorType)=>Object.hasOwn(appearances,style)||
+    (Object.hasOwn(standalone,style)&&standalone[style].slot===slot&&proficiency[standalone[style].cls]===armorType);
   const specialties={
     storm:{title:['迅击','Quickening'],stat:'atkMul',amount:4},
     vital:{title:['丰饶','Vitality'],stat:'maxHp',amount:28},
@@ -107,7 +132,7 @@ window.RunGear = (() => {
       +'  ·  '+(n>=4?'✓ ':'')+t('4件 ','4pc ')+(def.effect?t(...def.effect):statsText(def.four));
   }
   function flavor(item,t){
-    if(item.style==='oathbreaker')return t('「他折断了誓剑，把断刃钉在盾上。」','“He broke his oathblade and riveted the shards to his shield.”');
+    if(Object.hasOwn(unique,item.style))return t(...unique[item.style].lore);
     if(dawnCape(item))return t('「钟鸣则卸甲，旗落则交守。白昼归你了，接班人。」','“At the bell, lay down your arms. At the lowering of the banner, pass the watch. The day is yours.”');
     if(item.slot==='cape'&&item.source==='ruins:grove'&&item.style==='jade')
       return t('「落叶掩埋了许多名字，风却记得谁守到了最后。」','“Leaves bury many names. The wind remembers who stood until the end.”');
@@ -115,7 +140,7 @@ window.RunGear = (() => {
   }
   function name(cls,item,t) {
     if(item.curio)return t(...curios[item.curio][item.variant]);
-    if(Object.hasOwn(standalone,item.style))return t(...standalone[item.style].title);
+    if(Object.hasOwn(unique,item.style))return t(...unique[item.style].title);
     if(dawnCape(item))return t('初晓披风','Dawn Cape');
     const type=armorTypes[item.armorType||proficiency[cls]],noun=type[item.slot]||catalog[item.slot].title;
     const adornment=item.prefix?t(...prefixes[item.prefix].title)+t('的',' '):'';
@@ -150,13 +175,13 @@ window.RunGear = (() => {
   }
   function cleanupCandidates(gear,visible) {
     // Keep the best representative of each set per slot, even at lower GS.
-    const group=item=>item.slot+'/' +(setId(item)||'');
+    const group=item=>item.slot+'/' +(specialist(item.style)?item.style:setId(item)||'');
     const best={};
     const usable=visible.filter(item=>item.armorType===gear.armorType);
     for(const item of [...Object.values(gear.worn),...usable]){
       if(item.curio)continue;
       const slot=item.slot+'/';
-      best[slot]=Math.max(best[slot]||0,score(item));
+      if(!specialist(item.style))best[slot]=Math.max(best[slot]||0,score(item));
       best[group(item)]=Math.max(best[group(item)]||0,score(item));
     }
     return new Set(usable.filter(item=>item.curio||score(item)<best[group(item)]));
@@ -170,7 +195,7 @@ window.RunGear = (() => {
     orc:[['写反的挑战书','Backwards Challenge Letter'],['哑铃的说明书','Dumbbell Instructions'],['被咬了一口的磨刀石','Half-Eaten Whetstone']],
     cultist:[['召唤失败回执','Summoning Error Receipt'],['恶魔拒接的通话记录','Missed Call to a Demon'],['《如何假装在施法》','How to Look Busy Casting']]
   };
-  function roll(cls,wave,kills,e,gear,cycle=0,runId='0') {
+  function roll(cls,wave,kills,e,gear,cycle=0,runId='0',bonus,ranks) {
     if(e.tier)return null;
     const first=kills===1&&cycle===0&&!e.boss&&!e.elite&&!gear?.worn.weapon&&!gear?.bag.some(i=>i.slot==='weapon');
     let windfall=false,curio;
@@ -203,15 +228,26 @@ window.RunGear = (() => {
       if(!chest(gear?.worn?.armor)&&!gear?.bag?.some(chest))slot='armor';
     }
     const creatureLooks={blackKnight:'blackKnight',lich:'lich',cultist:'cultist',goblin:'goblin',deepOne:'deepOne',skeleton:'skeleton',ogre:'blackKnight',orc:'goblin'};
-    const oathShield=cycle===0&&e.boss&&e.type==='blackKnight'&&slot==='shield';
-    const style=oathShield?'oathbreaker':first?'frost':setBoss?families[(parseInt(runId?.[0],16)||0)%4]:
+    function makeItem(slot,style){
+      const item={slot,style,rank,armorType:proficiency[cls],source:'solo:'+wave,id:newId()};
+      if(curio){item.curio=curio;item.variant=Math.floor(Math.random()*curios[curio].length);}
+      else item.quality=rollQuality(e.boss||windfall,e.elite);
+      if(tier(item)<3)item.prefix=pick(prefixPool(item));
+      else item.special=pick(Object.keys(specialties));
+      return item;
+    }
+    // Roll each piece independently before rolling its quality or affixes.
+    if(cycle===2&&wave===15&&e.boss&&e.type==='blackKnight'){
+      const won=singles(cls).filter(()=>Math.random()<.2);
+      if(won.length){
+        const [primary,...extra]=won.map(id=>makeItem(standalone[id].slot,id));
+        if(bonus)bonus.push(...extra);
+        return primary;
+      }
+    }
+    const style=first?'frost':setBoss?families[(parseInt(runId?.[0],16)||0)%4]:
       e.elite&&cycle>0?pick(families):creatureLooks[e.type]||pick(styles);
-    const item={slot,style,rank,armorType:proficiency[cls],source:'solo:'+wave,id:newId()};
-    if(curio){item.curio=curio;item.variant=Math.floor(Math.random()*curios[curio].length);}
-    else item.quality=rollQuality(e.boss||windfall,e.elite);
-    if(tier(item)<3) item.prefix=pick(prefixPool(item));
-    else item.special=pick(Object.keys(specialties));
-    return item;
+    return makeItem(slot,slot==='weapon'&&!curio?weaponDrop(cls,ranks,style):style);
   }
   const newId=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
   // Only legacy items lack quality. Keep their original validation and require safe GS arithmetic.
@@ -221,7 +257,8 @@ window.RunGear = (() => {
   function parse(raw,fallback) {
     const armorType=raw?.armorType===undefined?fallback:raw.armorType;
     if(!raw || typeof raw.slot!=='string' || !Object.hasOwn(catalog,raw.slot) ||
-      (raw.slot==='shield' && armorType!=='plate') || !validStyle(raw.slot,raw.style) ||
+      (raw.slot==='shield' && armorType!=='plate') || (!validStyle(raw.slot,raw.style,armorType) &&
+        !(raw.slot==='weapon' && proficiency[specialist(raw.style)?.cls]===armorType && !raw.curio)) ||
       !validLevel(raw) ||
       typeof armorType!=='string' || !Object.hasOwn(armorTypes,armorType)) return null;
     const id=typeof raw.id==='string' && /^[0-9a-f]{32}$/.test(raw.id)?raw.id:newId();
@@ -233,7 +270,7 @@ window.RunGear = (() => {
     else if(raw.quality!==undefined)item.quality=raw.quality;
     if(tier(item)<3) {
       const pool=prefixPool(item);
-      item.prefix=pool.includes(raw.prefix)?raw.prefix:pool[(styles.indexOf(item.style)+Object.keys(catalog).indexOf(item.slot))%pool.length];
+      item.prefix=pool.includes(raw.prefix)?raw.prefix:pool[(Math.max(0,styles.indexOf(item.style))+Object.keys(catalog).indexOf(item.slot))%pool.length];
     } else item.special=Object.hasOwn(specialties,raw.special)?raw.special:Object.keys(specialties)[raw.rank%Object.keys(specialties).length];
     return item;
   }
@@ -281,8 +318,22 @@ window.RunGear = (() => {
   function store(gear,raw,notify=false) {
     return receive(gear,raw,notify)?.stored===true;
   }
-  function swap(gear,slot,item) {
-    if(item && (item.slot!==slot || item.armorType!==gear.armorType || !gear.bag.includes(item))) return false;
+  function canEquip(gear,item,ranks){
+    const spec=specialist(item.style);
+    return item.armorType===gear.armorType && (!spec || (spec.slot===item.slot &&
+      proficiency[spec.cls]===gear.armorType && ranks?.[spec.path]===4));
+  }
+  function reconcile(gear,ranks){
+    const weapon=gear?.worn?.weapon;
+    if(!weapon||!specialist(weapon.style))return false;
+    if(!canEquip(gear,weapon,ranks))return swap(gear,'weapon',null);
+    if(weapon.style==='greatblade'&&gear.worn.shield)return swap(gear,'shield',null);
+    return false;
+  }
+  function swap(gear,slot,item,ranks) {
+    if(item && (item.slot!==slot || !canEquip(gear,item,ranks) || !gear.bag.includes(item))) return false;
+    if(item?.style==='greatblade'&&gear.worn.shield)swap(gear,'shield',null);
+    if(item&&slot==='shield'&&gear.worn.weapon?.style==='greatblade')swap(gear,'weapon',null);
     const old=gear.worn[slot];
     if(item) {
       gear.bag.splice(gear.bag.indexOf(item),1);
@@ -314,6 +365,7 @@ window.RunGear = (() => {
     p.beforeGear=Object.fromEntries(Object.keys(stats).map(k=>[k,p[k]]));
   }
   function apply(p) {
+    reconcile(p.gear,p.talents);
     const amounts=totals(p.gear);
     const cls=p.gear.armorType;
     p.classSet=counts(p.gear)[cls]>=4?cls:null;
@@ -344,5 +396,5 @@ window.RunGear = (() => {
     return outfit;
   }
   return {newId,validLevel,rollQuality,costs,cost,level,sets,setId,setText,skillMultiplier,catalog,slots,colors,rarity,tier,stat,value,bonus,name,flavor,roll,create,receive,store,swap,totals,capture,apply,look,
-    armorTypes,proficiency,prefixes,appearances,standalone,validStyle,specialties,attributes,score,cleanupCandidates};
+    armorTypes,proficiency,prefixes,appearances,standalone,advanced,unique,specialist,canEquip,reconcile,weaponDrop,singles,validStyle,specialties,attributes,score,cleanupCandidates};
 })();

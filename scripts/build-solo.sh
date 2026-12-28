@@ -157,7 +157,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         keys.add('song')
     for key in keys:
         archive.getinfo(root + 'assets/voice/en/' + key + '.mp3')
-    for sheet in ('skills', 'knight', 'mage', 'ranger', 'talents', 'heroes', 'items', 'set-arms', 'set-helms', 'set-garb', 'set-ruins', 'wardrobe-refined', 'oathbreaker', 'enemies', 'party'):
+    for sheet in ('skills', 'knight', 'mage', 'ranger', 'talents', 'heroes', 'items', 'set-arms', 'set-helms', 'set-garb', 'set-ruins', 'wardrobe-refined', 'oathbreaker', 'windfan', 'drumstick', 'citrus', 'greatblade', 'sunbow', 'twinfang', 'enemies', 'party'):
         archive.getinfo(root + 'assets/icons/' + sheet + '.webp')
     for track in ('ruins', 'arena1', 'arena2', 'arena3', 'arena4'):
         archive.getinfo(root + 'assets/bgm/' + track + '.m4a')

@@ -127,7 +127,7 @@ window.GearStash = (() => {
   }
   function learn(db,cls,item){
     if(!item||item.armorType!==RunGear.proficiency[cls]||!RunGear.slots(cls).includes(item.slot)||
-       !RunGear.validStyle(item.slot,item.style)||item.style==='base')return false;
+       !RunGear.validStyle(item.slot,item.style,item.armorType)||item.style==='base')return false;
     const list=album(db,cls).unlocked[item.slot]??=[];
     if(list.includes(item.style))return false;
     list.push(item.style);
@@ -146,10 +146,10 @@ window.GearStash = (() => {
     }
     if(dirty)put(KEY,db);
   }
-  function canWear(book,slot,style){
+  function canWear(book,slot,style,cls=book.cls){
     if(style==='none')return slot==='headwear'||slot==='cape';
     if(style==='eclipse')return book.eclipse===true;
-    return style==='base'||(RunGear.validStyle(slot,style)&&book.unlocked[slot]?.includes(style));
+    return style==='base'||(RunGear.validStyle(slot,style,RunGear.proficiency[cls])&&book.unlocked[slot]?.includes(style));
   }
   function wardrobe(cls){
     let book;
@@ -157,20 +157,23 @@ window.GearStash = (() => {
     const worn={};
     for(const slot of RunGear.slots(cls)){
       const style=book.worn[slot];
-      if(style&&canWear(book,slot,style))worn[slot]=style;
+      if(style&&canWear(book,slot,style,cls))worn[slot]=style;
     }
-    return {...book,worn};
+    return {...book,cls,worn};
   }
   function saveStyle(cls,worn){
     if(!Object.hasOwn(RunGear.proficiency,cls))return false;
     const db=load(),book=album(db,cls),slots=RunGear.slots(cls);
-    if(!Object.entries(worn).every(([slot,style])=>slots.includes(slot)&&canWear(book,slot,style)))return false;
+    if(!Object.entries(worn).every(([slot,style])=>slots.includes(slot)&&canWear(book,slot,style,cls)))return false;
     book.worn={...worn};
     put(KEY,db);
     return true;
   }
   function outfit(cls,gear,baseOutfit){
-    return {...RunGear.look({gear,baseOutfit}),...wardrobe(cls).worn};
+    const look={...RunGear.look({gear,baseOutfit}),...wardrobe(cls).worn};
+    const weapon=gear.worn.weapon?.style;
+    if(RunGear.specialist(weapon))look.weapon=weapon;
+    return look;
   }
   function fresh(cls){
     try{return RunGear.create(cls,load().classes[cls]);}catch{return RunGear.create(cls);}
@@ -217,7 +220,7 @@ window.GearStash = (() => {
     if(!stock)return;
     const target=item&&stock.bag.find(x=>x.id===item.id);
     if(item?!target:stock.worn[slot]?.id!==previous?.id)return;
-    if(RunGear.swap(stock,slot,target))put(KEY,db);
+    if(RunGear.swap(stock,slot,target,db.profiles[cls]?.talents))put(KEY,db);
   }
   const dustPerEmber=10;
   const dust=db=>Number.isInteger(db.dust)&&db.dust>=0&&db.dust<dustPerEmber?db.dust:0;
@@ -361,7 +364,7 @@ window.GearStash = (() => {
       known.add(item.id);
       learn(db,cls,item);
       if(!stored)payout+=addDust(account,dustValue([item]));
-      else if(gear.worn[item.slot]?.id===item.id)RunGear.swap(stock,item.slot,item);
+      else if(gear.worn[item.slot]?.id===item.id)RunGear.swap(stock,item.slot,item,account.talents);
     }
     commit(db,mode,data);
     return payout;
@@ -438,6 +441,7 @@ window.GearStash = (() => {
     account.dust=bill.after;
     account.embers=bill.embers-bill.split;
     delete account.lastSalvage;
+    RunGear.reconcile(db.classes[cls],[0,0]);
     writeTalents(db,account,[0,0]);
     return true;
   }

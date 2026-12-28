@@ -76,7 +76,34 @@ window.animateModel = (() => {
       g.armL.rotation.z+=.29;g.armR.rotation.z-=.29;
       g.torso.rotation.x+=.08;
     }
-    if(g.drawBow) {
+    const weapon=g.outfit?.weapon;
+    if(weapon==='twinfang'){
+      const right=active?smooth(t,0,.32)*(1-smooth(t,.34,.8)):0;
+      const left=active?smooth(t,.27,.62)*(1-smooth(t,.64,1)):0;
+      g.torso.rotation.y+=.63*(right-left);
+      for(const side of [-1,1]){
+        const [arm,fore,hand,strike]=side>0?[g.armL,g.foreL,g.handL,left]:[g.armR,g.foreR,g.handR,right];
+        reach(arm,fore,hand,side*(.46-.19*strike),.092+.16*strike+.14*cast,.15+.24*strike+.06*sw*side,side);
+        wrist(arm,fore,hand,-.32-.4*lift+.37*strike,side*(.47-.92*strike),side*.53);
+      }
+    }else if(weapon==='sunbow'){
+      const aim=cast||lift||finish;
+      const pitch=.29*(1-aim)-.18*finish,yaw=1.06+.19*aim;
+      const x=.18*Math.sin(yaw)*Math.cos(pitch),y=-.18*Math.sin(pitch),z=.18*Math.cos(yaw)*Math.cos(pitch);
+      const height=.29+.098*aim,depth=.236-.033*finish;
+      g.torso.rotation.y-=.72+.53*aim;
+      reach(g.armL,g.foreL,g.handL,x,height+y,depth+z,1);
+      reach(g.armR,g.foreR,g.handR,-x,height-y,depth-z,-1);
+      wrist(g.armL,g.foreL,g.handL,pitch,yaw,-.11*(1-aim));
+    }else if(weapon==='greatblade'){
+      // Both grips lie on the same hilt in chest space.
+      const x=-.69,y=.39+.25*(cast||lift)-.68*finish,z=Math.sqrt(1-x*x-y*y);
+      const h=.327+.019*sw;
+      g.torso.rotation.y+=.8*(cast||lift)-1.02*finish;
+      reach(g.armL,g.foreL,g.handL,-x*.143,h-y*.143,.172-z*.143,1);
+      reach(g.armR,g.foreR,g.handR,x*.143,h+y*.143,.172+z*.143,-1);
+      wrist(g.armR,g.foreR,g.handR,-Math.asin(y),Math.atan2(x,z),.43);
+    }else if(g.drawBow) {
       // Release the string before relaxing the arms and turning back to idle.
       const raised=cast||wind;
       const aim=active?1-smooth(t,.31,.99):smooth(raised,0,.59);
@@ -115,7 +142,18 @@ window.animateModel = (() => {
       // Carry the broad crossguard outside the visor during the wind-up.
       if(g.root.userData.appearance==='starshield'){
         const raise=smooth(-g.armR.rotation.x,.68,2.45);
-        if(raise)g.armR.rotateOnWorldAxis(forward,.87*raise);
+        // Keep the cast vertical. During a slash, turn the blade edge
+        // into the lateral arc as the shoulder closes, then relax.
+        if(raise){
+          g.armR.rotateOnWorldAxis(forward,.87*raise);
+          if(cast){
+            parentQ.copy(g.armR.quaternion).multiply(g.foreR.quaternion).invert();
+            const axis=dir.copy(forward).applyQuaternion(parentQ);
+            g.handR.rotateOnWorldAxis(axis,-.87*raise*cast);
+          }
+        }
+        const turn=smooth(t,.09,.19)*(1-smooth(t,.226,.35));
+        if(turn)g.handR.rotateZ(1.15*turn);
       }
     }
     g.head.rotation.set(-.025*breath+.04*run,-g.torso.rotation.y*.7,-.024*sw);

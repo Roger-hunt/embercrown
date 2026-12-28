@@ -9,10 +9,9 @@ window.HeroGear = (() => {
     base:['赤誓','Ember'],frost:['星霜','Frost'],dawn:['曜阳','Sun'],jade:['翠羽','Jade'],
     goblin:['哥布林','Goblin'],deepOne:['深潜','Tide'],
     skeleton:['骸骨','Bone'],cultist:['教团','Cult'],
-    lich:['巫妖','Lich'],blackKnight:['黑骑士','Dread'],none:['卸下','Off'],
-    oathbreaker:['背誓者之盾','Oathbreaker’s Shield']
+    lich:['巫妖','Lich'],blackKnight:['黑骑士','Dread'],none:['卸下','Off']
   };
-  const outfits=Object.keys(styles).filter(k=>k!=='none'&&k!=='oathbreaker');
+  const outfits=Object.keys(styles).filter(k=>k!=='none');
   // A single inventory slot may span multiple moving joints. The joints stay
   // on the wearer, only their local geometry is swapped.
   const clothing=['belt','bracerL','bracerR','bootL','bootR'];
@@ -24,13 +23,17 @@ window.HeroGear = (() => {
   const heroes = Object.keys(armor);
   function parts(cls) {
     if (!heroes.includes(cls)) return {};
-    return {weapon:cls==='ranger'?['offHand','back']:['mainHand'], ...(cls==='knight'?{shield:['offHand']}:{}),
+    return {weapon:cls==='ranger'?['offHand','back','mainHand']:['mainHand'], ...(cls==='knight'?{shield:['offHand']}:{}),
       headwear:['headwear'],armor:armor[cls],cape:['cape']};
   }
-  const options = slot => slot==='headwear'||slot==='cape' ? [...outfits,'none'] : slot==='shield'?[...outfits,'oathbreaker']:outfits;
+  const options=(slot,cls)=>{
+    if(slot==='headwear'||slot==='cape')return [...outfits,'none'];
+    if(slot==='weapon'||slot==='shield')return outfits.concat(window.RunGear?.singles(cls,slot)||[]);
+    return outfits;
+  };
   function normalize(cls, value) {
     const result={};
-    for(const slot of Object.keys(parts(cls))) result[slot]=options(slot).includes(value?.[slot])?value[slot]:'base';
+    for(const slot of Object.keys(parts(cls))) result[slot]=options(slot,cls).includes(value?.[slot])?value[slot]:'base';
     return result;
   }
   const session = new Map(), storageKey = cls => 'ec_gear_v1_'+cls;
@@ -48,13 +51,27 @@ window.HeroGear = (() => {
   // and materials, while animated transforms belong to each individual wearer.
   function factory(tools) {
     const templates=new Map();
+    let polished;
     function template(key,quality,style='base') {
       const id=quality+':'+key+':'+style;
       if(!templates.has(id)) {
         const rig=buildUpgradedModel(key,quality,tools,style);
         const groups=[];
         rig.root.traverse(o=>{if(o.isGroup) groups.push(o);});
-        for(const group of groups) tools.bake(group);
+        for(const group of groups){
+          // Only the ornament assemblies are rigid. Bowstrings and the arrow
+          // stay outside these groups, as do every moving joint and socket.
+          if(group.userData.rigidTrim){
+            // Shared vertex colors keep the lightning channel and both bevels
+            // in one draw. Specular highlights follow the swing and the camera.
+            if(group.userData.polished)polished??=new THREE.MeshPhongMaterial({
+              vertexColors:true,specular:0xd6edff,shininess:24,emissive:0x131c29,
+              color:new THREE.Color().setRGB(1.68,1.72,1.76)
+            });
+            tools.bake(group,{recursive:true,mat:group.userData.polished?polished:undefined});
+            group.remove(...group.children.filter(child=>child.isGroup));
+          }else tools.bake(group);
+        }
         templates.set(id,rig);
       }
       return templates.get(id);
@@ -65,6 +82,7 @@ window.HeroGear = (() => {
       rig.outfit=normalize(key);
       rig.wear = next => {
         const data=normalize(key,next);
+        if(window.RunGear?.specialist(next?.weapon)?.cls===key)data.weapon=next.weapon;
         // Reward-only style. Keep it outside the Lab presets and stored base outfit.
         for(const slot of Object.keys(data))if(next?.[slot]==='eclipse')data[slot]='eclipse';
         for(const [slot,names] of Object.entries(parts(key))) {
@@ -75,6 +93,7 @@ window.HeroGear = (() => {
           const source=style==='none'?null:template(key,quality,style);
           for(const name of names) rig.equip(name,source?.sockets[name].children[0].clone(true));
         }
+        if(key==='knight')rig.sockets.offHand.visible=data.weapon!=='greatblade';
         rig.outfit=data;
       };
       rig.wear(value);
@@ -108,8 +127,8 @@ window.HeroGear = (() => {
     for(const slot of Object.keys(parts(key))) {
       const row=add(root,'div','');row.className='gear-row';row.setAttribute('role','group');
       const title=t(...slots[slot]);row.setAttribute('aria-label',title);add(row,'span',title);
-      for(const style of options(slot)) {
-        const b=button(row,t(...styles[style]),()=>preview({...rig.outfit,[slot]:style},slot));
+      for(const style of options(slot,key)) {
+        const b=button(row,t(...(styles[style]||RunGear.standalone[style].title)),()=>preview({...rig.outfit,[slot]:style},slot));
         b.dataset.part=slot;b.dataset.style=style;buttons.push(b);
       }
     }
@@ -126,10 +145,10 @@ window.HeroGear = (() => {
   // Stable order for the optional roster field, independent of inventory data.
   const codes=['','base','frost','dawn','jade','goblin','deepOne','skeleton','cultist','lich','blackKnight','none','eclipse'];
   function encode(worn){
-    // Shield cannot be hidden. Its unused 'b' code stays within the existing
-    // five-character roster and older clients fall back to the default shield.
+    // Neither hand can be hidden. Each has one class-specific look at 'b'.
+    // Older clients safely ignore 'b' on a weapon.
     const value=Object.keys(slots).map(k=>{
-      if(k==='shield'&&worn[k]==='oathbreaker')return 'b';
+      if(Object.hasOwn(window.RunGear?.standalone||{},worn[k])&&RunGear.standalone[worn[k]].slot===k)return 'b';
       if(worn[k]==='none'&&k!=='headwear'&&k!=='cape')return '0';
       return Math.max(0,codes.indexOf(worn[k])).toString(16);
     }).join('');
@@ -138,8 +157,9 @@ window.HeroGear = (() => {
   function decode(cls,value){
     const out={},allowed=parts(cls);
     if(typeof value==='string'&&/^[0-9a-c]{5}$/.test(value))Object.keys(slots).forEach((slot,i)=>{
-      const style=slot==='shield'&&value[i]==='b'?'oathbreaker':codes[parseInt(value[i],16)];
-      if(style&&allowed[slot]&&(style==='eclipse'||options(slot).includes(style)))out[slot]=style;
+      const single=value[i]==='b'&&(slot==='shield'||slot==='weapon');
+      const style=single?window.RunGear?.singles(cls,slot)[0]:codes[parseInt(value[i],16)];
+      if(style&&allowed[slot]&&(style==='eclipse'||options(slot,cls).includes(style)))out[slot]=style;
     });
     return out;
   }

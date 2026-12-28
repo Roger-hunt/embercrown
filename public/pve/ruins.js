@@ -552,7 +552,7 @@ window.MoonRuins = function (h) {
     }[id];
     if(!item)return;
     const [slot,rank,style]=item;
-    const result=RunGear.receive(p.gear,{slot,rank:rank+r.difficulty,quality:RunGear.rollQuality(id==='court'||id==='tower',true),style,special:'execution',source:'ruins:'+id},true);
+    const result=RunGear.receive(p.gear,{slot,rank:rank+r.difficulty,quality:RunGear.rollQuality(id==='court'||id==='tower',true),style:slot==='weapon'?RunGear.weaponDrop(r.cls,p.talents,style):style,special:'execution',source:'ruins:'+id},true);
     if(!result)return;
     r.rewards=[result.item];
     if(result.stored){h.syncBagBadge();tone(988,.6,'sine');}

@@ -2,13 +2,74 @@
 (() => {
 // Starshield base knight and refined models are the only runtime look.
 // Geometry is shared, but every actor owns its joints, sockets and animation state.
+// One additive draw per equipped blade. Frames are shared by every knight and
+// indexed by simulation time, with no gameplay RNG, wall clock or particle pool.
+const lightningFrames=[];
+let lightningMaterial;
+function lightning(frame){
+  if(lightningFrames[frame])return lightningFrames[frame];
+  const T=THREE,hot=frame>=12,verts=[],colors=[];
+  let seed=42397+frame*1381;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const black=[0,0,0],blue=[.045,.44,.94],light=[.67,1,1];
+  function vertex(x,y,z,c){verts.push(x,y,z);colors.push(...c);}
+  function spark(z,r){
+    for(let i=0;i<14;i++){
+      vertex(0,.414,z,light);
+      for(let j=i;j<i+2;j++)vertex(r*Math.sin(j*Math.PI/7),.414+r*Math.cos(j*Math.PI/7),z,black);
+    }
+  }
+  function chain(points,z,width){
+    for(let i=1;i<points.length;i++){
+      const [ax,ay]=points[i-1],[bx,by]=points[i],dx=bx-ax,dy=by-ay;
+      const k=width*(1-.65*i/points.length)/Math.hypot(dx,dy);
+      const emit=(x,y,s,c)=>vertex(x+s*dy*k,y-s*dx*k,z,c);
+      for(const s of [-1,1]){
+        for(const [u,v,c,d] of [[0,s,light,blue],[s,s*4,blue,black]]){
+          emit(ax,ay,u,c);emit(bx,by,u,c);emit(ax,ay,v,d);
+          emit(ax,ay,v,d);emit(bx,by,u,c);emit(bx,by,v,d);
+        }
+      }
+    }
+  }
+  for(const face of [-1,1]){
+    const z=face*.105;
+    spark(face*.142,(hot?.224:.154)+.04*random());
+    for(const s of [-1,1]){
+      const path=[[0,.414]],len=s===1?1.69:1.48;
+      const peak=hot?len:.68+random()*.46;
+      for(let i=1;i<=10;i++){
+        const k=i/10,y=.414+(peak-.414)*k;
+        const x=.065+.165*Math.sin(Math.PI*Math.pow(k,.52))+(random()-.5)*.145;
+        path.push([s*x,y+(random()-.5)*.074]);
+      }
+      path.push([s*.051,peak]);
+      if(hot||random()>.38||frame===0)chain(path,z,hot?.010:.006);
+      const [x,y]=path[3];
+      chain([path[0],[s*.172,.39+random()*.12],[x,y],[s*.31,y-.068],[s*.284,y-.098],
+        [s*(.34+random()*.12),y-.136]],z,.006);
+    }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  return lightningFrames[frame]=geo;
+}
+
 function bindRig(g,key) {
   g.modelKey=key;
   g.sockets=Object.create(null);
   g.root.traverse(node=>{
     if(node.name.startsWith('socket.')) g.sockets[node.name.slice(7)]=node;
   });
-  g.adjustPose=(state,time=0)=>animateModel(g,key,state,time);
+  g.stormFX=g.sockets.mainHand?.getObjectByName('stormFX');
+  g.adjustPose=(state,time=0)=>{
+    animateModel(g,key,state,time);
+    if(g.stormFX){
+      const hot=state.atkT>0||state.spinUltT>0||state.casting;
+      g.stormFX.geometry=lightning((hot?12:0)+Math.floor(time*(hot?22:10))%12);
+    }
+  };
   if(key==='ranger') {
     g.fitHair=()=>{
       const hood=g.sockets.headwear;
@@ -38,6 +99,7 @@ function bindRig(g,key) {
     const old=socket.children[0];
     socket.clear();
     if(item) socket.add(item);
+    if(name==='mainHand')g.stormFX=item?.getObjectByName('stormFX');
     if(name==='offHand' && (key==='ranger'||key==='skeleton')) {
       g.bowRoot=item || null;
       for(const part of ['nockedArrow','upperString','lowerString']) g[part]=item?.getObjectByName(part);
@@ -1091,6 +1153,183 @@ function carvedLimb(limb){
   if(style==='lich'||style==='blackKnight'||style==='frost')
     line(edge,[[.174,bend,.038],[.273,bend+.09,.029],[.327,bend+.199,.003]]);
 }
+// The joke pieces use the same grip, bowstring endpoints and baked hand meshes.
+// Rigid ornaments bake with the socket. Keep the bowstring and nock separate.
+// Contiguous faceted strips. Each station defines a left edge, bevel ridge,
+// and right edge. Exact shared edges keep the polished flats free of seams.
+function honed(parent,rows,colors){
+  for(let side of [-1,1])for(let i=1;i<rows.length;i++){
+    const section=([y,l,m,r,h])=>[[l,y,0],[m,y,h*side],[r,y,0]];
+    const a=section(rows[i-1]),b=section(rows[i]);
+    for(let k=0;k<2;k++){
+      const rim=[a[k],a[k+1],b[k+1],b[k]];
+      const center=rim.reduce((sum,p)=>sum.map((v,j)=>v+p[j]/4),[0,0,0]);
+      panel(parent,rim,center,colors[k],side<0);
+    }
+  }
+}
+function fanblade(axis){
+  axis.userData.rigidTrim=true;axis.userData.polished=true;axis.rotation.y=1.08;
+  const steel=0x54749d,shadow=0x243451,edge=0xf2fcff,arc=0x08beff,white=0xe9ffff;
+  // A single dark tang runs up into the socket behind the captive spark.
+  form(axis,shadow,[[-.29,.038],[-.22,.051],[-.163,.033],[.122,.032],[.153,.059],[.297,.074],[.344,.11],[.426,.103]],8);
+  for(let i=0;i<8;i++){
+    const y=-.171+.038*i;
+    form(axis,i%2?0x46739c:steel,[[y,.038],[y+.017,.039]],8);
+  }
+  form(axis,steel,[[-.279,.033,.029],[-.252,.076,.053],[-.183,.061,.047],[-.158,.034,.03]],6);
+  form(axis,0xfad89b,[[-.375,.001],[-.259,.038]],6);
+  sweep(axis,0xe7bc81,[[.028,-.228,0,.042],[.139,-.148,0,.001]],5);
+  for(const y of [.122,.183,.243,.303])form(axis,steel,[[y,.067+(y-.12)*.17],[y+.018,.071+(y-.12)*.17]],8);
+  for(const y of [.178,.257])sweep(axis,0xffde9a,[[-.052,y,0,.038],[-.157,y+.016,0,.002]],5);
+  // Unequal tines. The opening extends all the way from the eye to the tips.
+  const lengths=[1.48,1.69];
+  for(const s of [-1,1]){
+    const tip=lengths[Number(s>0)];
+    const rows=[[.349,.019,.105,.149,.052],[.447,.069,.139,.197,.069],
+      [.566,.037,.134,.186,.056],[1.137,.031,.108,.144,.039],
+      [tip-.135,.037,.073,.089,.019],[tip,.049,.05,.051,.001]];
+    honed(axis,rows.map(([y,a,b,c,h])=>s<0?[y,-c,-b,-a,h]:[y,a,b,c,h]),
+      s<0?[0x86abd0,edge]:[0xc5f4ff,0x416c9f]);
+    // Hooked silver cheeks sweep back toward the handle.
+    sweep(axis,steel,[[s*.046,.345,0,.066],[s*.142,.391,0,.067],[s*.217,.352,0,.042],[s*.264,.257,0,.001]],6);
+    sweep(axis,shadow,[[s*.05,.337,0,.045],[s*.112,.293,0,.031],[s*.18,.287,0,.002]],5);
+    for(const d of [-1,1]){
+      sweep(axis,edge,[[s*.068,.361,d*.052,.005],[s*.149,.407,d*.06,.018],[s*.218,.361,d*.042,.011],[s*.264,.257,0,.001]],4);
+      sweep(axis,0x2fb9ee,[[s*.047,.478,d*.042,.021],[s*.05,.576,d*.012,.01],[s*.039,1.097,d*.007,.004]],4);
+    }
+  }
+  P(axis,'torus',[.103,.031,5,12],steel,0,.414);
+  oval(axis,arc,0,.414,0,.105,.105,.102);
+  for(const d of [-1,1]){
+    oval(axis,white,0,.414,d*.073,.079,.079,.065);
+    for(let j=0;j<8;j++){
+      const a=j*TAU/8+.24,r=j%2?.103:.157;
+      sweep(axis,white,[[0,.414,.131*d,.018],[r*Math.cos(a),.414+r*Math.sin(a),.102*d,.001]],4);
+    }
+  }
+  lightningMaterial??=new T.MeshBasicMaterial({vertexColors:true,transparent:true,
+    blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+  const arcs=new T.Mesh(lightning(0),lightningMaterial);
+  arcs.name='stormFX';arcs.userData.noFlash=true;axis.add(arcs);
+}
+function roastStaff(axis){
+  axis.userData.rigidTrim=true;
+  const bark=0x754422,reed=0xaa713c,binding=0x633a21;
+  form(axis,bark,[[-.59,.023],[-.41,.033],[.31,.028],[.56,.049],[.76,.035],[.95,.057]],7);
+  form(axis,0xb3ad9c,[[-.622,.012],[-.529,.037],[-.474,.036]],7);
+  for(let j=0;j<3;j++){
+    const path=[];
+    for(let i=0;i<13;i++){
+      const a=j*TAU/3+i*.53,r=i<8?.028:.04;
+      path.push([Math.cos(a)*r,-.451+i*.114,Math.sin(a)*r,.009]);
+    }
+    sweep(axis,reed,path,4);
+  }
+  const basket=[[.913,.043],[1.008,.082],[1.139,.116],[1.218,.109],[1.298,.063],[1.34,.057],[1.375,.012]];
+  form(axis,reed,basket,9);
+  for(let j=0;j<8;j++){
+    const a=j*TAU/8;
+    sweep(axis,bark,basket.map(([y,r])=>[r*Math.sin(a+y),y,r*Math.cos(a+y),.008]),4);
+  }
+  for(const [y,r] of [[.89,.055],[.982,.084],[1.041,.101],[1.114,.124],[1.194,.128],[1.25,.104],[1.303,.071]]){
+    form(axis,binding,[[y-.009,r],[y+.013,r]],9);
+  }
+  for(const y of [.814,.868,1.311])form(axis,gold,[[y,.063],[y+.023,.064]],8);
+  sweep(axis,0xd31f28,[[0,.86,0,.026],[-.107,.852,.013,.027],[-.139,.755,.014,.018],[-.164,.324,.009,.012],[-.182,.196,.003,.011]],5);
+  oval(axis,gold,-.101,.853,.007,.069,.07,.064);
+  for(const s of [-1,1]){
+    oval(axis,0x3261b4,-.102,.853,.008+s*.051,.054,.054,.035);
+    P(axis,'oct',[.022],0x9ce9ff,-.116,.871,.008+s*.081);
+  }
+  for(let i=0;i<3;i++)P(axis,'oct',[.021],i===1?0x5489cc:gold,-.181,.207-.036*i);
+  P(axis,'oct',[.036],0xe5bf86,-.18,.078).scale.y=1.63;
+}
+function citrusLimb(limb){
+  limb.userData.rigidTrim=true;
+  const wing=Gp(limb);wing.rotation.y=Math.PI/2;
+  const steel=0x23334b,edge=0xa4acb4,ice=0x37d8ff,brass=0xd28e39;
+  const line=(c,path,z=0)=>sweep(wing,c,path.map(([x,y,w,d])=>[x,y,z,w,d]),6);
+  line(steel,[[-.01,.077,.052],[-.106,.187,.076],[-.059,.316,.079],[.079,.438,.06],[.12,.516,.05],[.213,.59,.031]]);
+  line(brass,[[.012,.078,.034],[-.065,.15,.026],[-.095,.249,.021],[-.048,.311,.037],[.125,.474,.014],[.186,.56,.011]],.042);
+  line(steel,[[-.095,.242,.044],[-.19,.173,.058],[-.196,.117,.042],[-.139,.064,.004]]);
+  line(edge,[[-.079,.264,.009],[-.222,.18,.021],[-.227,.11,.016],[-.141,.064,.001]]);
+  line(steel,[[.003,.122,.042],[.082,.12,.066],[.159,.082,.043],[.226,.049,.001]]);
+  line(brass,[[.011,.067,.028],[.093,.062,.02],[.187,.039,.001]]);
+  line(ice,[[.034,.117,.019],[.115,.098,.013],[.215,.05,.001]],.046);
+  line(steel,[[.111,.47,.037],[.201,.56,.051],[.229,.676,.033],[.286,.797,.001]]);
+  line(ice,[[.163,.516,.003],[.231,.57,.03],[.25,.707,.02],[.286,.797,.001]]);
+  line(0xbfffff,[[.247,.574,.005],[.262,.698,.009],[.286,.797,.001]]);
+  P(wing,'torus',[.087,.024,5,12],steel,-.018,.307);
+  oval(wing,ice,-.018,.307,0,.072,.072,.078);
+  for(const s of [-1,1]){
+    P(wing,'torus',[.078,.012,4,12],brass,-.018,.307,s*.038);
+    P(wing,'oct',[.034],0xb8ffff,-.014,.308,s*.066);
+    line(0x3be1ff,[[.132,.493,.003],[.207,.568,.037],[.237,.682,.022],[.286,.797,.001]],s*.036);
+    line(0xc3ffff,[[.178,.581,.008],[.213,.656,.012],[.28,.78,.001]],s*.047);
+    line(0x89a5c1,[[-.198,.137,.009],[-.165,.189,.021],[-.108,.209,.015],[-.052,.272,.007]],s*.056);
+    line(0x4fa8de,[[.031,.145,.006],[.085,.119,.021],[.187,.064,.001]],s*.051);
+    line(gold,[[-.169,.185,.014],[-.091,.185,.02],[-.061,.143,.007],[.012,.138,.002]],s*.057);
+    line(edge,[[.021,.384,.021],[.111,.414,.013],[.163,.473,.004]],s*.051);
+    P(wing,'oct',[.031],ice,-.116,.166,s*.072);
+    for(let i=0;i<3;i++){
+      const y=.194+i*.041;
+      line(i%2?0xaebed6:gold,[[-.138,y,.003],[-.083,y+.038,.019],[-.059,y+.067,.002]],s*.079);
+    }
+    line(gold,[[-.075,.316,.011],[-.028,.394,.021],[.067,.432,.018],[.122,.502,.009]],s*.068);
+  }
+}
+function dagger(item,side){
+  const blade=Gp(item);blade.rotation.x=Math.PI/2;blade.userData.rigidTrim=true;
+  form(blade,ink,[[-.158,.036],[.115,.037]],6);
+  const shape=[[.098,-.056,.009,.058,.022],[.203,-.114,.019,.097,.049],[.276,-.058,.034,.135,.045],
+    [.416,-.009,.098,.161,.039],[.541,.102,.162,.181,.022],[.691,.219,.22,.221,.001]];
+  honed(blade,shape.map(([y,l,m,r,z])=>side>0?[y,l,m,r,z]:[y,-r,-m,-l,z]),
+    side>0?[0x563a87,0xd3ddff]:[0xd3ddff,0x563a87]);
+  for(const d of [-1,1]){
+    sweep(blade,0xd5aaff,[[0,.132,d*.036,.022],[side*.009,.247,d*.048,.012],[side*.074,.421,d*.036,.009],[side*.174,.571,d*.019,.001]],4);
+    P(blade,'oct',[.036],0xe1b3ff,0,.126,d*.05);
+  }
+  for(let i=0;i<5;i++)form(blade,0x683e69,[[-.122+i*.04,.041],[-.103+i*.04,.041]],7);
+  for(const s of [-1,1])sweep(blade,gold,[[0,.113,0,.03],[.119*s,.084,0,.026],[.156*s,.179,0,.001]],5);
+  P(blade,'oct',[.058],0xd381ff,0,.128);P(blade,'oct',[.044],gold,0,-.15);
+}
+function arbalest(item){
+  const rail=Gp(item);rail.rotation.x=Math.PI/2;rail.userData.rigidTrim=true;
+  form(rail,leather,[[-.418,.076,.092],[-.276,.063,.066],[-.115,.043,.05],[.21,.065,.072],[.548,.051,.053]],7);
+  for(const y of [-.386,-.119,.326,.516])form(rail,gold,[[y,.077,.087],[y+.028,.077,.087]],7);
+  for(const s of [-1,1]){
+    sweep(rail,0x304563,[[0,.397,0,.063],[s*.173,.42,0,.077],[s*.389,.275,0,.048],[s*.473,.273,0,.015]]);
+    sweep(rail,gold,[[0,.396,-.056,.014],[s*.161,.441,-.054,.035],[s*.335,.344,-.033,.017],[s*.471,.268,0,.002]]);
+    sweep(rail,ivory,[[s*.47,.269,0,.007],[0,-.18,-.103,.007]],4);
+    sweep(rail,0x55768e,[[s*.102,.312,-.033,.019],[s*.218,.343,-.039,.036],[s*.359,.247,-.023,.022],[s*.438,.252,0,.002]]);
+    sweep(rail,0xe5a44a,[[s*.067,.011,-.053,.016],[s*.154,.164,-.053,.029],[s*.127,.37,-.044,.011]],5);
+    sweep(rail,0x365465,[[s*.081,.029,-.05,.016],[s*.123,.181,-.043,.044],[s*.106,.32,-.034,.039]],5);
+    P(rail,'oct',[.061],gold,s*.155,.407,-.057);
+    P(rail,'oct',[.042],0x6bffd8,s*.155,.407,-.108);
+    sweep(rail,0x8294aa,[[s*.046,-.165,-.087,.014],[s*.043,.539,-.065,.014]],4);
+  }
+  for(let i=0;i<4;i++)form(rail,0x402538,[[-.321+i*.045,.068,.075],[-.302+i*.045,.071,.074]],8);
+  sweep(rail,ivory,[[0,-.18,-.108,.014],[0,.557,-.105,.014]],5);
+  P(rail,'cone',[.049,.15,5],0x62e8cf,0,.601,-.105);
+}
+function greatsword(axis){
+  axis.userData.rigidTrim=true;axis.rotation.y=.65;
+  form(axis,ink,[[-.463,.047],[.158,.045]],8);
+  for(const y of [-.444,-.369,-.289,-.206,-.12,-.04,.04,.12])form(axis,gold,[[y,.05],[y+.014,.05]],7);
+  P(axis,'oct',[.083],gold,0,-.461);
+  for(const s of [-1,1]){
+    const rows=[[.15,.052,.095,.053],[.337,.151,.207,.082],[.442,.094,.131,.069],
+      [.49,.119,.176,.069],[1.174,.084,.143,.057],[1.327,.053,.119,.042],[1.596,.001,.002,.001]];
+    honed(axis,rows.map(([y,m,r,z])=>s>0?[y,0,m,r,z]:[y,-r,-m,0,z]),s>0?[0x283b56,0xe6efff]:[0xafbed8,0x506485]);
+    for(const f of [-1,1]){
+      sweep(axis,0xffbe60,[[0,.209,f*.128,.017],[s*.1,.341,f*.081,.027],[s*.045,.447,f*.06,.015],[s*.07,.526,f*.069,.002]],4);
+      sweep(axis,0xde4431,[[0,.397,f*.058,.016],[s*.056,.517,f*.062,.024],[0,.641,f*.058,.014],[0,1.35,f*.042,.001]],4);
+    }
+  }
+  for(const s of [-1,1])sweep(axis,gold,[[0,.192,0,.066],[s*.16,.158,0,.058],[s*.26,.225,0,.038],[s*.281,.368,0,.002]]);
+  P(axis,'oct',[.122],gold,0,.22);P(axis,'oct',[.091],0xe54529,0,.22).scale.z=1.61;
+}
 function equip(g) {
   const item=slot(g,'mainHand',g.handR), knight=key==='knight'||key==='blackKnight';
   const dark=key==='blackKnight'||(knight && style==='blackKnight');
@@ -1098,6 +1337,15 @@ function equip(g) {
   const axis=Gp(item);axis.rotation.x=Math.PI/2;
   const rod=(z0,z1,r,c,r2=r)=>P(axis,'cyl',[r2,r,z1-z0,10],c,0,(z0+z1)/2);
   const jewel=(z,r,c)=>P(axis,'oct',[r],c,0,z);
+  if(style==='greatblade'&&key==='knight'){
+    greatsword(axis);shield(g,false);return;
+  }
+  if(style==='windfan'&&key==='knight'){
+    fanblade(axis);shield(g,false);return;
+  }
+  if(style==='drumstick'&&key==='mage'){
+    roastStaff(axis);return;
+  }
   if(ornate&&knight){
     forgedSword(axis);shield(g,false);return;
   }
@@ -1188,10 +1436,37 @@ function makeBow(g,foe) {
   foe=foe||style==='skeleton';
   const bow=slot(g,'offHand',g.handL), wood=foe?0x593043:0x844826;
   P(bow,'cyl',[.042,.042,.256,9],leather);
+  let bridge;
+  // A crown spans both limbs above the grip. Keep the arrow line and draw pivots free.
+  if(style==='citrus'&&key==='ranger'){
+    bridge=Gp(bow);
+    for(const s of [-1,1]){
+      const mask=Gp(bridge,s*.08,0,0);
+      mask.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(
+        new T.Vector3(0,-s,0),new T.Vector3(0,0,-1),new T.Vector3(s,0,0)));
+      const blue=0x27415e,brass=0xeaaa47,sky=0x76f1ff;
+      panel(mask,[[0,.164,0],[-.092,.033,0],[-.135,-.105,0],[-.083,-.174,0],[0,-.217,0],[.083,-.174,0],[.135,-.105,0],[.092,.033,0]],
+        [0,-.041,.035],[0x46678d,blue,0x14273f,blue]);
+      for(const side of [-1,1]){
+        const vein=(c,path,z)=>sweep(mask,c,path.map(([x,y,w])=>[side*x,y,z,w]),5);
+        vein(brass,[[.117,-.119,.008],[.063,-.161,.018],[.024,-.119,.019],[.018,-.047,.014],[.061,.009,.011],[.109,-.037,.002]],.033);
+        vein(0xacbbd0,[[0,.083,.009],[.054,.008,.013],[.093,.037,.017],[.124,.113,.002]],.021);
+        vein(0x447fbd,[[.129,-.049,.004],[.076,-.069,.015],[.089,-.131,.002]],.029);
+        P(mask,'oct',[.023],sky,side*.05,-.041,.045);
+      }
+      P(mask,'oct',[.038],gold,0,-.171,.023).scale.y=1.55;
+      P(mask,'oct',[.038],sky,0,.15,.016);
+      P(mask,'oct',[.025],sky,0,.058,.049);
+    }
+  }
   const strings=[];
   for(const side of [-1,1]) {
     const limb=Gp(bow);limb.rotation.z=side<0?Math.PI:0;
-    if(ornate && key==='ranger')carvedLimb(limb);
+    if(bridge){
+      citrusLimb(limb);
+      if(side===1)limb.add(bridge);
+    }
+    else if(ornate && key==='ranger')carvedLimb(limb);
     else if(ornate && !foe) {
       sweep(limb,fabric,[[0,.078,0,.039],[0,.202,.081,.057],[0,.377,.045,.043],[0,.56,-.18,.024],[0,.59,-.21,.015]],8);
       sweep(limb,edge,[[0,.12,.045,.013],[0,.224,.134,.032],[0,.37,.095,.024],[0,.524,-.11,.002]]);
@@ -1202,7 +1477,7 @@ function makeBow(g,foe) {
       sweep(limb,wood,[[0,.082,0,.035,.044],[0,.201,.026,.045,.058],[0,.308,.017,.033,.046],[0,.47,-.074,.025,.039],[0,.567,-.203,.021,.027],[0,.644,-.216,.012,.011]],8);
       sweep(limb,foe?0xcd5368:0xb7ce73,[[0,.097,.038,.013],[0,.211,.083,.024],[0,.308,.064,.016],[0,.459,-.028,.004]]);
     }
-    if(key==='ranger' && !foe && !ornate){
+    if(key==='ranger' && !foe && !ornate && style!=='citrus'){
       sweep(limb,0x63351d,[[0,.14,.036,.042],[0,.321,.021,.045],[0,.574,-.218,.033],[0,.707,-.196,.006]],5);
       sweep(limb,gold,[[0,.325,.062,.014],[0,.476,-.04,.014],[0,.569,-.171,.009]],4);
     }
@@ -1363,6 +1638,10 @@ function plate(g, dark) {
 function quiver(g, foe) {
   const q=slot(g,'back',g.torso,-.274,.249,-.383); q.rotation.z=.55;
   if(key==='ranger'){
+    const hand=slot(g,'mainHand',g.handR);
+    if(style==='twinfang'){
+      dagger(hand,-1);dagger(slot(g,'offHand',g.handL),1);return;
+    }
     q.rotation.z=.743;
     q.position.set(.167,.023,-.177);
     const tube=ornate?fabric:0x864228,band=ornate?edge:0xd88945;
@@ -1374,7 +1653,9 @@ function quiver(g, foe) {
       for(const s of [-1,1])panel(q,[[x,.386,0],[x*1.48-.029,.533,0],[x*1.74,.622,0],[x*1.48+.029,.533,0]],
         [x*1.33,.51,s*.027],[ivory,0xf9e1ab,0xc8b995,ivory],s<0);
     }
-    makeBow(g,foe);return;
+    if(style==='sunbow')arbalest(slot(g,'offHand',g.handL));
+    else makeBow(g,foe);
+    return;
   }
   form(q,leather,[[-.249,.077],[.184,.106]],8);
   form(q,gold,[[.142,.11],[.185,.11]],8);

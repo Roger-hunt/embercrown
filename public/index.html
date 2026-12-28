@@ -1067,7 +1067,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <button type="button" class="login-enter" id="btnEnterGame" disabled>进入游戏</button>
     </div>
     <div class="login-foot">
-      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.5.0（最近更新）</button>
+      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.6.0（最近更新）</button>
       <div class="login-links">
         <button type="button" class="mini-btn" id="btnAbout">关于</button>
       </div>
@@ -1076,14 +1076,13 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 
   <div id="verModal" class="screen center login-modal" hidden>
     <div class="plate card login-card">
-      <h2 id="verTitle">版本 v2.5.0 · 最近更新</h2>
+      <h2 id="verTitle">版本 v2.6.0 · 最近更新</h2>
       <p id="verStale" class="ver-stale" hidden><span id="verStaleText"></span></p>
       <ul id="verList">
-        <li>全模型与场景精修定版：统一三职业、泠纱与大祭司脸型，精修全部 27 套英雄/怪物/首领、11 套外观（143 格）及竞技场与眠月九平台（月井双银树、星盘与远景）；骑士基础外观固化为星盾版，移除所有经典回退（?art=classic、骑士切换开关与旧版 wardrobe.webp）；保留历史 GLB 供实验室参考。</li>
-        <li>全新背景音乐与独立音量控制：新增 5 首 CC0 1.0 配乐（眠月遗迹 Quiet Ruins 无缝循环；竞技场含无尽/联机 4 首顺序无限循环，按模式懒加载、对话自动压低音量）；设置面板新增音乐与音效独立音量滑块及独立开关。</li>
-        <li>更换开场号角音效：horn.m4a 更换为 CC0 1.0 维京号角实录（Viking Horn in D），淡入淡出归一化处理。</li>
-        <li>进阶表现、新盾牌与副本队友增强：重绘圣骑士/狂战士/神射手/刺客/白袍法师/术士 6 条进阶头像与技能图集；新增黑骑士掉落散件「背誓者之盾」；眠月遗迹中法师/游侠 NPC 队友新增大招释放（星火陨落/穿云齐射）。</li>
-        <li>渲染性能优化：竞技场观众改用 GPU 实例化合批（4 次绘制），低画质小怪部件与月井水柱/飘叶合批绘制。</li>
+        <li>进阶专属武器：对应天赋分支投入 4 点后解锁掉落与装备（实体掉落，不进幻化库，重置天赋自动卸回背包）——狂战士「断岳双手剑」（双手持剑并自动卸盾）、神射手「逐日重弩」（弩矢替代长箭）、刺客「夜鸦双刃」（4 米内双刃突刺、远处投掷飞刃）；武器掉落与展示按职业与天赋校验。</li>
+        <li>独立趣味武器与掉落调整：新增三周目第 15 波黑骑士掉落（20%）独立散件——骑士「风剑·三档强风」、法师「鸡腿杖·加辣」、游侠「橙弓·鲜榨」（含专属 3D 模型、动作、图标与文案，入库可幻化）；「背誓者之盾」同步调整至三周目第 15 波黑骑士（20%），独立散件不再被自动视作过期装回收。</li>
+        <li>双掉与实验室同步：支持同时掉落两件装备时错位摆放；同步更新 model-motion / model-upgrade / equipment / game-animation。</li>
+        <li>上一版 v2.5.0：全模型与场景精修定版、骑士固化星盾版并移除经典回退、新增 5 首 CC0 BGM 与音乐/音效独立音量调节、更换 CC0 维京号角、六大进阶图标、背誓者之盾、队友大招与 GPU 合批。</li>
         <li>上一版 v2.3.1：3D 低多边形鼠标指针、修复《眠月遗迹》倒悬月井首次葬花卡顿、修复手柄菜单「继续·第 N 波」导航、精灵版泠纱与 P4 实验室数据。</li>
         <li>上一版 v2.3.0：职业天赋树与六大进阶（P4）、首领转阶段与词缀破盾（P3）、《眠月遗迹》难度与节奏重构（P2.5）、装备经济与图标美术全面更新。</li>
         <li>上一版 v2.2.0：守旗人委托与独立传说钥匙、无尽装备等级/独立品质/GS 重构、远程判定与 /lab 曲线、手柄矢量图标、多端同步与 MITNC-1.0 许可。</li>
@@ -1114,7 +1113,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <div class="about-pane" id="aboutPaneInfo" role="tabpanel" aria-labelledby="aboutTabInfo">
       <p id="aboutDesc">低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。</p>
       <p id="aboutServerNote" style="color:var(--gold)" hidden></p>
-      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.5.0/embercrown-solo-v2.5.0.zip" target="_blank" rel="noopener noreferrer">v2.5.0 单机离线版 (ZIP)</a></p>
+      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.6.0/embercrown-solo-v2.6.0.zip" target="_blank" rel="noopener noreferrer">v2.6.0 单机离线版 (ZIP)</a></p>
       <p>GitHub：<a href="https://github.com/Roger-hunt/embercrown" target="_blank" rel="noopener noreferrer">https://github.com/Roger-hunt/embercrown</a></p>
       <p id="aboutThanks">致谢：<a href="https://linux.do/" target="_blank" rel="noopener noreferrer">linux.do</a> 社区</p>
       </div>
@@ -1501,18 +1500,18 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 </div>
 
 <script src="vendor/three.min.js"></script>
-<script src="models/model-motion.js?v=knight2"></script>
-<script src="models/knight-sample.js?v=2"></script><script src="models/model-upgrade.js?v=facets7"></script><script src="models/equipment.js?v=3"></script>
-<script src="models/run-gear.js?v=arms1"></script>
+<script src="models/model-motion.js?v=arms3"></script>
+<script src="models/knight-sample.js?v=2"></script><script src="models/model-upgrade.js?v=arms3"></script><script src="models/equipment.js?v=arms3"></script>
+<script src="models/run-gear.js?v=arms3"></script>
 <script src="models/arena-boss.js?v=trees1"></script>
 <script src="models/arena-crowd.js?v=1"></script>
-<script src="models/talents.js?v=4"></script>
-<script src="models/gear-stash.js?v=arms1"></script>
-<script src="models/wardrobe.js?v=6"></script>
+<script src="models/talents.js?v=arms3"></script>
+<script src="models/gear-stash.js?v=arms3"></script>
+<script src="models/wardrobe.js?v=arms3"></script>
 <script src="pve/ruins-models.js?v=facets4"></script>
 <script src="pve/ruins-stage.js?v=facets3"></script>
 <script src="pve/ruins-story.js?v=quest1"></script>
-<script src="pve/ruins.js?v=allies2"></script>
+<script src="pve/ruins.js?v=arms3"></script>
 <script>
 (() => {
 'use strict';
@@ -3624,7 +3623,7 @@ const game = {
 };
 /* 页面自认为的版本。与 wrangler.jsonc 的 vars.APP_VERSION、package.json 的 version 三处保持一致。
    加载后若服务器上的版本比它新，左下角版本按钮变成「待更新」——只改文案，不弹窗、不打断。 */
-const APP_VER = 'v2.5.0';
+const APP_VER = 'v2.6.0';
 let verStale = false, verNew = '', verProbedAt = 0;
 /* 非侵入式版本检查：只拉一个字符串，版本不同才把左下角文案换成「待更新」。
    不弹窗、不打断、不写遥测；失败静默（离线版 file:// 与没有 /version 的官服会自动忽略）。
@@ -3665,7 +3664,7 @@ function inpMode() {
 /* ================= 单人难度遥测（每局一包，POST /telemetry/solo） =================
    目的：给 BALANCE-SOLO.md 的难度曲线提供真实数据（每波耗时/受伤/残血、小怪击杀构成、
    首领 TTK、死亡波次、祝福组合）。单机离线版（file://）只写本地 localStorage 不上报。   */
-const TP_BUILD = 'v2.5.0', TP_KEY = 'ec_solo_log_v1';
+const TP_BUILD = 'v2.6.0', TP_KEY = 'ec_solo_log_v1';
 // 上报一律走「页面自己的源」：CF 版由 Workers 收下写进 D1，官服版由 server.js 写进本地 sqlite。
 // 2026-11-23 官服到期后只剩 CF 这条链路，所以这里不能写死绝对地址。
 function tpUrl() { return '/telemetry/solo'; }
@@ -4011,9 +4010,9 @@ function gearIcon(cls,slot,item){
   if(item)badge.style.setProperty('--rarity',RunGear.colors[RunGear.tier(item)]);
   // A legacy bag may contain weapons from a different class.
   const hero=Object.keys(RunGear.proficiency).find(id=>RunGear.proficiency[id]===item?.armorType)||cls;
-  if(item?.style==='oathbreaker'&&slot==='shield'){
+  if(item&&Object.hasOwn(RunGear.unique,item.style)&&RunGear.unique[item.style].slot===slot){
     const img=new Image();img.alt='';img.draggable=false;img.style.cssText='inset:0;width:100%;height:100%';
-    img.src='assets/icons/oathbreaker.webp?v=2';badge.append(img);return badge;
+    img.src='assets/icons/'+item.style+'.webp?v=2';badge.append(img);return badge;
   }
   const set=setArtwork(item),img=new Image();
   img.alt='';img.draggable=false;
@@ -4445,8 +4444,13 @@ function banner(h, sub = '') {
 /* ================= solo equipment ================= */
 const lootModels = new Map();
 function dropGear(e) {
-  const item=RunGear.roll(player.def.id,game.wave,game.kills,e,player.gear,game.cycle,game.soloId);
-  if(!item) return;
+  const bonus=[];
+  const item=RunGear.roll(player.def.id,game.wave,game.kills,e,player.gear,game.cycle,game.soloId,bonus,player.talents);
+  if(!item)return;
+  placeGear(e,item,bonus.length?-.48:0);
+  for(const extra of bonus)placeGear(e,extra,.48);
+}
+function placeGear(e,item,offset){
   const tier=RunGear.tier(item);
   if(!lootModels.has(tier)) {
     const chest=new T.Group(), trim=new T.Color(RunGear.colors[tier]).getHex();
@@ -4459,7 +4463,7 @@ function dropGear(e) {
     P(chest,'ring',[.38,.42,24],light,0,-.265,0,-Math.PI/2);
     bake(chest);lootModels.set(tier,chest);
   }
-  const g=lootModels.get(tier).clone(), drop={item,g,x:e.x,z:e.z,r:.42};
+  const g=lootModels.get(tier).clone(), drop={item,g,x:e.x+offset,z:e.z,r:.42};
   confine(drop);g.position.set(drop.x,.35,drop.z);scene.add(g);game.loot.push(drop);
 }
 let lootTimer;
@@ -4484,7 +4488,7 @@ function collectLoot(dt,all=false) {
     }
     scene.remove(g);game.loot.splice(i,1);
     const worn=gear.worn[item.slot];
-    const obsolete=!item.curio&&!RunGear.setId(item)&&worn&&!worn.curio&&item.rank<worn.rank&&RunGear.score(item)<RunGear.score(worn);
+    const obsolete=!item.curio&&!Object.hasOwn(RunGear.unique,item.style)&&!RunGear.setId(item)&&worn&&!worn.curio&&item.rank<worn.rank&&RunGear.score(item)<RunGear.score(worn);
     if(obsolete){
       game.pendingSalvage.push(item);
       dust+=GearStash.dustValue([item]);
@@ -4551,7 +4555,7 @@ function bagPadGuide(forge=false) {
 }
 function changeGear(slot,item) {
   const previous=player.gear.worn[slot];
-  if(!bagFrom || !RunGear.swap(player.gear,slot,item)) return;
+  if(!bagFrom || !RunGear.swap(player.gear,slot,item,player.talents)) return;
   try{GearStash.equip(player.def.id,slot,item,previous);}catch{stashError();}
   bagBeforeClean=null;
   $('forgeNote').textContent='';
@@ -4700,7 +4704,8 @@ function renderBag() {
     appendGearLore(info,item);
     if(!game.ruins&&game.pendingLoot.includes(item.id))line.append(t(' · 清波后入库',' · Banked on clear'));
     if(current) append(info,'em',t('当前 GS ','Worn GS ')+RunGear.score(current)+' · '+gearBonus(current));
-    const usable=item.armorType===gear.armorType;
+    const usable=RunGear.canEquip(gear,item,player.talents);
+    if(slot==='shield'&&gear.worn.weapon?.style==='greatblade')append(info,'em',t('穿戴将卸下双手剑','Equipping removes the greatsword'));
     if(manualSalvage){
       const value=GearStash.dustValue([item]);
       const action=t('分解 +','Dust +')+value;
@@ -4723,7 +4728,7 @@ function renderBag() {
       };
       continue;
     }
-    const label=usable?(current?t('替换','Swap'):t('穿戴','Equip')):t(...RunGear.armorTypes[item.armorType].title);
+    const label=usable?(current?t('替换','Swap'):t('穿戴','Equip')):t(...(RunGear.specialist(item.style)?.requirement||RunGear.armorTypes[item.armorType].title));
     const btn=append(row,'button',label);btn.type='button';btn.setAttribute('aria-label',label+' '+name);
     btn.disabled=!usable;
     btn.onclick=()=>changeGear(slot,item);
@@ -4967,7 +4972,7 @@ function heroAttack(p, fa, lock=null) {
     // Let a same-frame charge launch the barrel. The swing still hits its normal targets.
     if(!held('dodge')||p.cds.dodge>0)hitKegsInArc(p.x, p.z, fa, range, half);
   } else if (d.id === 'ranger') {
-    if(p.talents[1]===4){
+    if(p.talents[1]===4&&p.gear?.worn.weapon?.style==='twinfang'){
       const foe=lock||game.enemies.find(e=>!e.dead&&!e.immune&&!e.cine&&Math.hypot(e.x-p.x,e.z-p.z)<=4&&Math.abs(angDiff(Math.atan2(e.x-p.x,e.z-p.z),fa))<1.1);
       if(foe&&!foe.cine&&Math.hypot(foe.x-p.x,foe.z-p.z)<=4){
         const a=Math.atan2(foe.x-p.x,foe.z-p.z);
@@ -6625,7 +6630,13 @@ function projMesh(kind, green, airborne=true, theme) {
 function spawnProj(o) {
   const p = Object.assign({ pierce: 0, life: 2, r: 0.35, hit: null }, o);
   p.vx = Math.sin(o.a) * o.speed; p.vz = Math.cos(o.a) * o.speed;
-  const m = projMesh(o.kind, o.green,true,o.theme);
+  const weapon=o.team===0&&o.kind==='arrow'&&player?.gear?.worn.weapon?.style;
+  const m = weapon==='twinfang'?new T.Group():projMesh(o.kind, o.green,true,o.theme);
+  if(weapon==='twinfang'){
+    P(m,'oct',[.137],0xc3b9ff,0,0,.132).scale.set(1,.36,3.4);
+    P(m,'box',[.29,.058,.068],0xe4ac58,0,0,-.15);
+    P(m,'box',[.075,.067,.22],0x473569,0,0,-.26);
+  }else if(weapon==='sunbow')m.scale.set(1.24,1.24,.67);
   if(p.team===1&&p.lock){
     const mark=new T.Mesh(geo('oct',.18),M.fireCore);
     mark.position.y=.52;m.add(mark);
@@ -7646,6 +7657,9 @@ function openTalents(){
   function applyBuild(){
     if(!inRun)return;
     player.talents=draft.slice();
+    if(RunGear.reconcile(player.gear,player.talents)){
+      RunGear.apply(player);wearGear(player);saveSoloState();
+    }
     $('hRune').innerHTML=heroPortrait(player);
     $('hName').textContent=progressTitle(cls,player.talents);
     buildSkillBar();
@@ -7674,7 +7688,7 @@ function openTalents(){
   $('talentClose').onclick=()=>{
     if(quote)return backToTree();
     show('talentPanel',false);clearGpFocus();
-    if(!inRun){show('menu',true);renderMenu();$('talentButton').focus();return;}
+    if(!inRun){show('menu',true);setPreview(cls);renderMenu();$('talentButton').focus();return;}
     $('hud').inert=false;game.state=from;clearInputs();last=performance.now();
     if(!playing){show('pause',true);$('pauseTalents').focus();}
   };
@@ -7768,8 +7782,9 @@ function setPreview(id) {
   if (preview) scene.remove(preview.rig.root);
   const rig = makeRig(id), saved = loadSoloState(id);
   const gear=saved?.cls===id?RunGear.create(id,saved.gear):GearStash.fresh(id);
+  RunGear.reconcile(gear,Talents.read(id).ranks);
   const actual=RunGear.look({gear,baseOutfit:rig.outfit});
-  rig.wear({...actual,...GearStash.wardrobe(id).worn});
+  rig.wear(GearStash.outfit(id,gear,rig.outfit));
   scene.add(rig.root);
   preview = { rig, actual, moving: false, walk: 0, windK: 0, atkT: 0, atkDur: 0.3, style: CLASSES[id].style, seed: 0 };
 }
@@ -9421,11 +9436,10 @@ function applyI18n() {
   if ($('verStale')) $('verStale').hidden = !verStale;
   if ($('btnVerReload')) $('btnVerReload').hidden = !verStale;
   setH('#verList',
-    '<li>全模型与场景精修定版：统一三职业、泠纱与大祭司脸型，精修全部 27 套英雄/怪物/首领、11 套外观（143 格）及竞技场与眠月九平台（月井双银树、星盘与远景）；骑士基础外观固化为星盾版，移除所有经典回退（?art=classic、骑士切换开关与旧版 wardrobe.webp）；保留历史 GLB 供实验室参考。</li>' +
-    '<li>全新背景音乐与独立音量控制：新增 5 首 CC0 1.0 配乐（眠月遗迹 Quiet Ruins 无缝循环；竞技场含无尽/联机 4 首顺序无限循环，按模式懒加载、对话自动压低音量）；设置面板新增音乐与音效独立音量滑块及独立开关。</li>' +
-    '<li>更换开场号角音效：horn.m4a 更换为 CC0 1.0 维京号角实录（Viking Horn in D），淡入淡出归一化处理。</li>' +
-    '<li>进阶表现、新盾牌与副本队友增强：重绘圣骑士/狂战士/神射手/刺客/白袍法师/术士 6 条进阶头像与技能图集；新增黑骑士掉落散件「背誓者之盾」；眠月遗迹中法师/游侠 NPC 队友新增大招释放（星火陨落/穿云齐射）。</li>' +
-    '<li>渲染性能优化：竞技场观众改用 GPU 实例化合批（4 次绘制），低画质小怪部件与月井水柱/飘叶合批绘制。</li>' +
+    '<li>进阶专属武器：对应天赋分支投入 4 点后解锁掉落与装备（实体掉落，不进幻化库，重置天赋自动卸回背包）——狂战士「断岳双手剑」（双手持剑并自动卸盾）、神射手「逐日重弩」（弩矢替代长箭）、刺客「夜鸦双刃」（4 米内双刃突刺、远处投掷飞刃）；武器掉落与展示按职业与天赋校验。</li>' +
+    '<li>独立趣味武器与掉落调整：新增三周目第 15 波黑骑士掉落（20%）独立散件——骑士「风剑·三档强风」、法师「鸡腿杖·加辣」、游侠「橙弓·鲜榨」（含专属 3D 模型、动作、图标与文案，入库可幻化）；「背誓者之盾」同步调整至三周目第 15 波黑骑士（20%），独立散件不再被自动视作过期装回收。</li>' +
+    '<li>双掉与实验室同步：支持同时掉落两件装备时错位摆放；同步更新 model-motion / model-upgrade / equipment / game-animation。</li>' +
+    '<li>上一版 v2.5.0：全模型与场景精修定版、骑士固化星盾版并移除经典回退、新增 5 首 CC0 BGM 与音乐/音效独立音量调节、更换 CC0 维京号角、六大进阶图标、背誓者之盾、队友大招与 GPU 合批。</li>' +
     '<li>上一版 v2.3.1：3D 低多边形鼠标指针、修复《眠月遗迹》倒悬月井首次葬花卡顿、修复手柄菜单「继续·第 N 波」导航、精灵版泠纱与 P4 实验室数据。</li>' +
     '<li>上一版 v2.3.0：职业天赋树与六大进阶（P4）、首领转阶段与词缀破盾（P3）、《眠月遗迹》难度与节奏重构（P2.5）、装备经济与图标美术全面更新。</li>' +
     '<li>上一版 v2.2.0：守旗人委托与独立传说钥匙、无尽装备等级/独立品质/GS 重构、远程判定与 /lab 曲线、手柄矢量图标、多端同步与 MITNC-1.0 许可。</li>' +
@@ -9440,11 +9454,10 @@ function applyI18n() {
     '<li>衣橱幻化与四档轮回难度：支持外观幻化与「初晓披风」收藏切换；开放普通/英雄/史诗/传说四档难度解锁与轮回进阶。</li>' +
     '<li>触屏摇杆与稳定性修复：修复升级或开关背包后左侧虚拟摇杆偶发消失的问题，并新增副本与成长系统回归测试。</li>' +
     '<li>上一版 v2.0.0：单人装备与 GS 评分系统、第 15 波起精英与首领软狂暴、游侠大招「爆裂箭雨」重做及独立设置菜单。</li>',
-    '<li>Finalized model & scene refinement: unified face geometry across heroes, Lingsha, and Seraya; refined 27 rigs, 11 outfits (143 slots), the arena, and all 9 Moonfall platforms (twin silver trees, star dial, horizon); made Starshield the sole base Knight and removed all classic fallbacks (?art=classic, knight toggle, legacy wardrobe.webp) while keeping archival GLBs for /lab.</li>' +
-    '<li>New CC0 BGM & independent audio mix: added 5 CC0 1.0 tracks (seamless Quiet Ruins loop for Moonfall; 4-track cycling playlist for Arena/Endless/PvP, lazy-loaded per mode with voice ducking), plus independent Music and SFX volume sliders and mute toggles in Settings.</li>' +
-    '<li>New opening horn SFX: replaced horn.m4a with a trimmed, normalized CC0 1.0 recording of a Viking Horn in D.</li>' +
-    '<li>Branch icons, Oathbreaker’s Shield & NPC ultimates: redrew portrait/skill atlases for all 6 specializations, added the standalone Black Knight shield drop, and gave Moonfall Mage/Ranger companions active ultimate casts.</li>' +
-    '<li>Render optimizations: GPU-instanced arena crowd (4 draw calls) and batched low-tier mob parts, Moonwell waterfalls, and drifting leaves.</li>' +
+    '<li>Specialization weapons: unlocked at 4 points in the matching branch (physical drops only, not wardrobe skins, auto-unequipped on talent reset) — Berserker “Mountainbreaker” (two-handed greatsword, returns shield to bag), Sharpshooter “Sunseeker Crossbow” (fires bolts), and Assassin “Raven Twins” (twin strikes within 4 m, throwing knives at range).</li>' +
+    '<li>Standalone fun weapons & drop tuning: added Cycle III Wave 15 Black Knight (20%) drops — Knight “Gale Force Fanblade”, Mage “Spicy Drumstaff”, and Ranger “Fresh-Squeezed Bow” (custom 3D models, animations, icons, and flavor text; collectible for Wardrobe). Oathbreaker’s Shield now shares the same Cycle III Wave 15 Black Knight (20%) table, and unique pieces are exempt from obsolete auto-salvage.</li>' +
+    '<li>Dual drops & lab sync: offsets twin chest drops when bonus gear spawns, and syncs model-motion / model-upgrade / equipment / game-animation.</li>' +
+    '<li>Previous v2.5.0: Finalized model & scene refinement, Starshield-only Knight without classic fallbacks, 5 CC0 BGMs with independent Music/SFX volume sliders & toggles, CC0 Viking horn, 6 branch icon atlases, Oathbreaker’s Shield, NPC ultimates, and GPU batching.</li>' +
     '<li>Previous v2.3.1: 3D low-poly cursor set, Inverted Moonwell stutter fix, gamepad Continue · Wave N navigation fix, elf Lingsha, and P4 lab data.</li>' +
     '<li>Previous v2.3.0: Class talent trees & 6 specializations (P4), boss phase shifts & affix shield-breaks (P3), Moonfall Ruins scaling & arena pacing rework (P2.5), and economy/icon refresh.</li>' +
     '<li>Previous v2.2.0: Keeper quests & Legendary key, Endless gear level/quality/GS rework, ranged tracking & /lab curve, vector gamepad glyphs, cross-platform sync, and MITNC-1.0 license.</li>' +
@@ -9464,8 +9477,8 @@ function applyI18n() {
   setQ('#aboutDesc', '低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。', 'A low-poly dark fantasy arena featuring endless solo waves and 8-player online FFA.');
   const aboutSn = $('aboutServerNote'); if (aboutSn) { aboutSn.textContent = ''; aboutSn.hidden = true; }
   setH('#aboutDownload',
-    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.5.0/embercrown-solo-v2.5.0.zip" target="_blank" rel="noopener noreferrer">v2.5.0 单机离线版 (ZIP)</a>',
-    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.5.0/embercrown-solo-v2.5.0.zip" target="_blank" rel="noopener noreferrer">v2.5.0 Offline Solo (ZIP)</a>'
+    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.6.0/embercrown-solo-v2.6.0.zip" target="_blank" rel="noopener noreferrer">v2.6.0 单机离线版 (ZIP)</a>',
+    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.6.0/embercrown-solo-v2.6.0.zip" target="_blank" rel="noopener noreferrer">v2.6.0 Offline Solo (ZIP)</a>'
   );
   setQ('#btnVerClose', '确定', 'Close');
   setQ('#btnAboutClose', '确定', 'Close');

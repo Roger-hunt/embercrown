@@ -11,7 +11,7 @@ window.Talents = (()=>{
         ['沸腾','Fury','重斩命中额外获得 4 怒气。','Gain 4 extra rage on a successful basic attack.'],
         ['血饮','Bloodlust','每第三次重斩命中回复 3% 生命。','Every third successful basic attack heals 3% HP.'],
         ['追猎','Pursuit','强化顺劈命中使冲锋冷却缩短 2 秒。','Landing an empowered Cleave cuts Charge cooldown by 2s.'],
-        ['狂战士','Berserker','旋风斩命中产生 8 怒气，结束后立即可冲锋。','Each Whirlwind pulse that hits grants 8 rage. Reset Charge when the spin ends.']
+        ['狂战士','Berserker','可掉落双手剑，装备时卸盾。旋风斩命中产生 8 怒气，结束后立即可冲锋。','Unlock greatsword drops (replaces shield). Each Whirlwind pulse that hits grants 8 rage. Reset Charge when the spin ends.']
       ]
     ],
     ranger:[
@@ -19,12 +19,12 @@ window.Talents = (()=>{
         ['鹰眼','Eagle Eye','8 米外普攻命中回复 3 能量，每轮射击一次。','Basic hits beyond 8 m restore 3 energy once per shot.'],
         ['透骨','Pierce','普攻箭矢多穿透 2 个目标。','Basic arrows pierce 2 more targets.'],
         ['定身箭','Pin Down','箭雨每次命中施加 1 秒减速。','Arrow Rain slows targets for 1s on each hit.'],
-        ['神射手','Sharpshooter','触发弱点后，下一次扇形齐射立即可用且免能量。','Exposing a weak spot resets Fan Shot and makes it free.']
+        ['神射手','Sharpshooter','可掉落重弩。触发弱点后，下一次扇形齐射立即可用且免能量。','Unlock crossbow drops. Exposing a weak spot resets Fan Shot and makes it free.']
       ],[
         ['贴身','Ambush','4 米内的普攻命中使翻滚冷却缩短 0.3 秒。','Basic hits within 4 m cut Roll cooldown by 0.3s.'],
         ['烟幕','Smoke','翻滚时减速起点 4 米内敌人 2 秒。','Roll slows foes within 4 m of the start for 2s.'],
         ['蛇吻','Venom','翻滚后 3 秒内第一次近身普攻必暴击。','First close basic hit within 3s of rolling critically strikes.'],
-        ['刺客','Assassin','4 米内普攻改为双刃突刺，第二击回复 5 能量，1.2 秒内下一次受伤降低 35%。','Within 4 m, replace arrows with twin strikes. The second restores 5 energy and reduces the next hit within 1.2s by 35%.']
+        ['刺客','Assassin','可掉落双刃。装备后 4 米内普攻改为双刃突刺，第二击回复 5 能量，1.2 秒内下一次受伤降低 35%。','Unlock twin blade drops. Equip to replace arrows within 4 m with twin strikes. The second restores 5 energy and reduces the next hit within 1.2s by 35%.']
       ]
     ],
     mage:[

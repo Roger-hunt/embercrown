@@ -1,6 +1,6 @@
 [中文](README.md) | **English**
 
-# Embercrown Arena (v2.5.0)
+# Embercrown Arena (v2.6.0)
 
 ![Embercrown Arena Banner](docs/media/embercrown-banner-en.png)
 
@@ -129,6 +129,10 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 | [tests/README.md](tests/README.md) | Regression tests (`bash tests/run.sh`): what each group guards, how to point at the tools, how to add a test |
 
 ## Recent Updates
+
+### v2.6.0
+
+- **Specialization & standalone fun weapons**: Added 3 specialization physical weapon drops unlocked at 4 branch points (Berserker *Mountainbreaker* two-handed greatsword, Sharpshooter *Sunseeker Crossbow*, Assassin *Raven Twins* dual blades with close-range twin strikes) and 3 Cycle III Wave 15 Black Knight (20%) fun weapons (Knight *Gale Force Fanblade*, Mage *Spicy Drumstaff*, Ranger *Fresh-Squeezed Bow*) with custom 3D models, animations, icons, and flavor text; *Oathbreaker’s Shield* now shares the same Cycle III Wave 15 Black Knight (20%) pool. See [release notes](dist/RELEASE-v2.6.0.md).
 
 ### v2.5.0
 

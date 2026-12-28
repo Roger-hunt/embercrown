@@ -2,17 +2,20 @@
 // Reuse the menu rig for the fitting room. Preview never touches the player's gear.
 window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
   const panel=$('stylePanel'),stage=$('styleStage');
-  // Keep the sprite order in sync with scripts/render-wardrobe.js.
-  const looks=[...Object.keys(RunGear.appearances),'eclipse'];
-  const columns=HeroGear.heroes.flatMap(hero=>RunGear.slots(hero).map(part=>hero+'/'+part));
+  const {looks,columns}=StyleGallery.atlas;
+  const singles=slot=>Object.keys(RunGear.standalone).filter(id=>RunGear.standalone[id].slot===slot);
   function thumbnail(id){
     const art=document.createElement('i');
     art.setAttribute('aria-hidden','true');
     if(!id||id==='none'){
       art.textContent=id?'∅':'↺';
+    }else if(Object.hasOwn(RunGear.standalone,id)){
+      art.className='look-art';
+      art.style.background='center / contain no-repeat url(assets/icons/'+id+'.webp?v=2)';
     }else{
       art.className='look-art';
       const x=columns.indexOf(cls+'/'+slot),y=looks.indexOf(id);
+      if(window.emberRefined)art.style.backgroundImage='url('+StyleGallery.atlas.src+')';
       art.style.backgroundSize=columns.length*100+'% '+looks.length*100+'%';
       art.style.backgroundPosition=x*100/(columns.length-1)+'% '+y*100/(looks.length-1)+'%';
     }
@@ -26,7 +29,10 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
   }
   function describe(text){$('styleNote').textContent=text;}
   function preview(changes={},locked=''){
-    rig.wear({...base,...draft,...changes});
+    const outfit={...base,...draft,...changes};
+    // A shallow angle keeps all three columns visible on the curved plate.
+    if(slot==='shield'&&changes.shield!=='eclipse')angle=outfit.shield==='oathbreaker'?-.085:.4;
+    rig.wear(outfit);
     $('styleSave').disabled=!!locked;
     describe(locked||t('只改变外观，换装后保留。','Cosmetic only. Kept when swapping gear.'));
     for(const b of $('styleGrid').children){
@@ -37,14 +43,14 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
   }
   function select(next){
     slot=next;
-    angle=slot==='cape'?Math.PI:slot==='weapon'?-.38:slot==='shield'?.4:0;
+    angle=slot==='cape'?Math.PI:slot==='weapon'?-.38:0;
     for(const b of $('styleSlots').children)b.setAttribute('aria-pressed',String(b.dataset.slot===slot));
     const grid=$('styleGrid');grid.replaceChildren();
     function tile(id,name){
       const unlocked=!id||GearStash.canWear(book,slot,id);
       const b=button(grid,'',()=>{
         if(!unlocked){
-          preview({[slot]:id},id==='eclipse'?requirement():t('试穿中 · 用当前职业获得并入库同款装备即可收藏。','Preview only · Bank gear of this style and slot to collect.'));
+          preview({[slot]:id},id==='oathbreaker'?t('试穿中 · 一周目黑骑士有几率掉落，入库后收藏。','Preview · Chance to drop from the Black Knight in Cycle I. Bank to collect.'):id==='eclipse'?requirement():t('试穿中 · 用当前职业获得并入库同款装备即可收藏。','Preview only · Bank gear of this style and slot to collect.'));
           return;
         }
         if(id)draft[slot]=id;else delete draft[slot];
@@ -61,6 +67,7 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
     if(slot==='headwear'||slot==='cape')tile('none',t('隐藏','Hide'));
     for(const [id,label] of Object.entries(RunGear.appearances))tile(id,t(...label));
     tile('eclipse',t('蚀月守誓','Eclipse Oath'));
+    for(const id of singles(slot))tile(id,t(...RunGear.standalone[id].title));
     preview();
   }
   function requirement(){return t('试穿中 · 用当前职业通关传说眠月遗迹，永久解锁全套。','Preview · Clear Legendary Moonfall with this class for the full outfit.');}
@@ -93,9 +100,14 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
   function open(id,model,actual,full){
     cls=id;rig=model;base=actual;book=GearStash.wardrobe(cls);draft={...book.worn};
     panel.hidden=false;
-    const count=all().reduce((n,k)=>n+looks.filter(s=>GearStash.canWear(book,k,s)).length,0);
+    let count=0,total=0;
+    for(const k of all()){
+      const pool=looks.concat(singles(k));
+      total+=pool.length;
+      count+=pool.filter(s=>GearStash.canWear(book,k,s)).length;
+    }
     $('styleName').textContent=clsText(cls).name;
-    $('styleCount').textContent=t('收藏 ','Collection ')+count+' / '+all().length*looks.length;
+    $('styleCount').textContent=t('收藏 ','Collection ')+count+' / '+total;
     $('styleTitle').textContent=t('幻化','Wardrobe');
     $('styleLeft').ariaLabel=t('向左转','Turn left');$('styleRight').ariaLabel=t('向右转','Turn right');
     $('styleSpin').textContent=t('拖动旋转','Drag to rotate');
@@ -114,4 +126,12 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
     $('styleScroll').scrollTop=0;tabs.firstChild.focus({preventScroll:true});
   }
   return {open,get angle(){return angle;},get active(){return !panel.hidden;}};
+};
+
+// The bag, forge and fitting room crop the same cells. Keep the order
+// aligned with scripts/render-wardrobe.js, including the reward-only row.
+StyleGallery.atlas={
+  looks:[...Object.keys(RunGear.appearances),'eclipse'],
+  columns:HeroGear.heroes.flatMap(hero=>RunGear.slots(hero).map(part=>hero+'/'+part)),
+  src:'assets/icons/wardrobe-refined.webp?v=4'
 };

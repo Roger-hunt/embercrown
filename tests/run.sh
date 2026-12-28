@@ -7,7 +7,7 @@ cd "$(dirname "$0")" || exit 2
 
 cmd_of() {
   case "$1" in
-    scope)  echo "node scope-check.js ../public/index.html ../public/pve/ruins.js ../public/pve/ruins-story.js ../public/pve/ruins-stage.js ../public/pve/ruins-models.js ../public/models/arena-boss.js ../public/models/talents.js ../public/models/run-gear.js ../public/models/gear-stash.js ../public/models/wardrobe.js ../public/models/equipment.js ../public/models/model-upgrade.js" ;;
+    scope)  echo "node scope-check.js ../public/index.html ../public/pve/ruins.js ../public/pve/ruins-story.js ../public/pve/ruins-stage.js ../public/pve/ruins-models.js ../public/models/arena-boss.js ../public/models/arena-crowd.js ../public/models/talents.js ../public/models/run-gear.js ../public/models/gear-stash.js ../public/models/wardrobe.js ../public/models/equipment.js ../public/models/model-upgrade.js ../public/models/knight-sample.js" ;;
     server) echo "bash server.test.sh" ;;
     ult)    echo "node ult.test.js" ;;
     client) echo "node client.test.js" ;;
@@ -28,6 +28,10 @@ cmd_of() {
     cycles) echo "node cycles.test.js" ;;
     elite) echo "node elite.test.js" ;;
     hud) echo "node combat-hud.test.js" ;;
+    scenes) echo "node art-scenes.test.js" ;;
+    art) echo "node art-review.test.js" ;;
+    knight) echo "node knight-sample.test.js" ;;
+    render) echo "node arena-render.test.js" ;;
     props) echo "node arena-props.test.js" ;;
     ranged) echo "node ranged.test.js" ;;
     boss) echo "node boss-enrage.test.js" ;;
@@ -46,6 +50,10 @@ what_of() {
     cycles) echo "单人：周目首领预警、背对、追闪和换场" ;;
     elite) echo "单人：精英生成、减伤、控制、掉落与首领狂暴" ;;
     hud) echo "战斗状态、首领血条和手柄改键" ;;
+    scenes) echo "竞技场和眠月九平台对照" ;;
+    art) echo "三档角色、敌人、换装与动作对照" ;;
+    knight) echo "骑士样板切换、挂点、碰撞和绘制预算" ;;
+    render) echo "竞技场观众与低画质批量绘制" ;;
     props) echo "竞技场新怪、火药桶连锁和场地词条输入" ;;
     ranged) echo "远程追踪、打断、掩体与无尽成长" ;;
     party) echo "眠月遗迹队伍编成、嘲讽与医者技能" ;;
@@ -73,7 +81,7 @@ if [ $# -gt 0 ]; then ORDER="$@"; else ORDER="scope server ult client feedback e
 
 for k in $ORDER; do
   c="$(cmd_of "$k")"
-  [ -z "$c" ] && { echo "未知测试组: $k（可选 scope server ult client feedback elite ranged props hud cycles talents gear boss reports pve party progress p1 p2 slots well blessings wardrobe joystick clearance）"; exit 2; }
+  [ -z "$c" ] && { echo "未知测试组: $k（可选 scope server ult client feedback elite ranged props hud cycles talents gear boss reports pve party progress p1 p2 slots well blessings wardrobe joystick clearance render knight art scenes）"; exit 2; }
   echo; echo "=== $k — $(what_of "$k") ==="
   $c; rc=$?
   if [ $rc -eq 0 ]; then pass=$((pass+1)); summary="$summary  通过  $k

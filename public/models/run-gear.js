@@ -39,6 +39,10 @@ window.RunGear = (() => {
     skeleton:['骸骨','Bone'],cultist:['教团','Cult Relic'],
     lich:['巫妖','Lich'],blackKnight:['黑骑士','Black Knight']
   };
+  // Single-slot drops never enter the shared random appearance or set pools.
+  const standalone={oathbreaker:{slot:'shield',title:['背誓者之盾','Oathbreaker’s Shield']}};
+  const validStyle=(slot,style)=>Object.hasOwn(appearances,style)||
+    (Object.hasOwn(standalone,style)&&standalone[style].slot===slot);
   const specialties={
     storm:{title:['迅击','Quickening'],stat:'atkMul',amount:4},
     vital:{title:['丰饶','Vitality'],stat:'maxHp',amount:28},
@@ -103,6 +107,7 @@ window.RunGear = (() => {
       +'  ·  '+(n>=4?'✓ ':'')+t('4件 ','4pc ')+(def.effect?t(...def.effect):statsText(def.four));
   }
   function flavor(item,t){
+    if(item.style==='oathbreaker')return t('「他折断了誓剑，把断刃钉在盾上。」','“He broke his oathblade and riveted the shards to his shield.”');
     if(dawnCape(item))return t('「钟鸣则卸甲，旗落则交守。白昼归你了，接班人。」','“At the bell, lay down your arms. At the lowering of the banner, pass the watch. The day is yours.”');
     if(item.slot==='cape'&&item.source==='ruins:grove'&&item.style==='jade')
       return t('「落叶掩埋了许多名字，风却记得谁守到了最后。」','“Leaves bury many names. The wind remembers who stood until the end.”');
@@ -110,6 +115,7 @@ window.RunGear = (() => {
   }
   function name(cls,item,t) {
     if(item.curio)return t(...curios[item.curio][item.variant]);
+    if(Object.hasOwn(standalone,item.style))return t(...standalone[item.style].title);
     if(dawnCape(item))return t('初晓披风','Dawn Cape');
     const type=armorTypes[item.armorType||proficiency[cls]],noun=type[item.slot]||catalog[item.slot].title;
     const adornment=item.prefix?t(...prefixes[item.prefix].title)+t('的',' '):'';
@@ -197,7 +203,8 @@ window.RunGear = (() => {
       if(!chest(gear?.worn?.armor)&&!gear?.bag?.some(chest))slot='armor';
     }
     const creatureLooks={blackKnight:'blackKnight',lich:'lich',cultist:'cultist',goblin:'goblin',deepOne:'deepOne',skeleton:'skeleton',ogre:'blackKnight',orc:'goblin'};
-    const style=first?'frost':setBoss?families[(parseInt(runId?.[0],16)||0)%4]:
+    const oathShield=cycle===0&&e.boss&&e.type==='blackKnight'&&slot==='shield';
+    const style=oathShield?'oathbreaker':first?'frost':setBoss?families[(parseInt(runId?.[0],16)||0)%4]:
       e.elite&&cycle>0?pick(families):creatureLooks[e.type]||pick(styles);
     const item={slot,style,rank,armorType:proficiency[cls],source:'solo:'+wave,id:newId()};
     if(curio){item.curio=curio;item.variant=Math.floor(Math.random()*curios[curio].length);}
@@ -214,7 +221,7 @@ window.RunGear = (() => {
   function parse(raw,fallback) {
     const armorType=raw?.armorType===undefined?fallback:raw.armorType;
     if(!raw || typeof raw.slot!=='string' || !Object.hasOwn(catalog,raw.slot) ||
-      (raw.slot==='shield' && armorType!=='plate') || !styles.includes(raw.style) ||
+      (raw.slot==='shield' && armorType!=='plate') || !validStyle(raw.slot,raw.style) ||
       !validLevel(raw) ||
       typeof armorType!=='string' || !Object.hasOwn(armorTypes,armorType)) return null;
     const id=typeof raw.id==='string' && /^[0-9a-f]{32}$/.test(raw.id)?raw.id:newId();
@@ -337,5 +344,5 @@ window.RunGear = (() => {
     return outfit;
   }
   return {newId,validLevel,rollQuality,costs,cost,level,sets,setId,setText,skillMultiplier,catalog,slots,colors,rarity,tier,stat,value,bonus,name,flavor,roll,create,receive,store,swap,totals,capture,apply,look,
-    armorTypes,proficiency,prefixes,appearances,specialties,attributes,score,cleanupCandidates};
+    armorTypes,proficiency,prefixes,appearances,standalone,validStyle,specialties,attributes,score,cleanupCandidates};
 })();

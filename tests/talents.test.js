@@ -10,7 +10,7 @@ main(async()=>{
     const {page,errors}=await openGame(browser,server.url,{
       context:{locale:'zh-CN',viewport:{width:812,height:375}},
       documentTransform:html=>html.replace('window.__arenaCtl = ctl;',
-        'window.probe={hurtPlayer,updateEnemies,updateHUD,updateWave,heroAttack,useSkill,ultCast,updateZones,updatePlayer,clearWorld,gpMenuNav,padGlyph};window.__arenaCtl = ctl;')
+        'window.probe={castDone,branchPortrait,hurtPlayer,updateEnemies,updateHUD,updateWave,heroAttack,useSkill,ultCast,updateZones,updatePlayer,heroCharge,updateFx,renderBuffs,buildSkillBar,renderControlGuide,setPad,clearWorld,gpMenuNav,padGlyph};window.__arenaCtl = ctl;')
     });
     const click=id=>page.click('#'+id);
     await click('talentButton');
@@ -94,11 +94,24 @@ main(async()=>{
       for(const i of [0,2,4,6,1,3,5])buttons[i].click();
     });
     await click('talentSave');
+    assert.equal(await page.locator('#kit .art-knight').count(),5,'saving from the lobby refreshes skills without reloading');
     await reloadToMenu(page);
     assert.deepEqual(await page.evaluate(()=>Talents.read('knight').ranks),[4,1]);
+    assert.equal(await page.locator('#hero-knight .art-knight').count(),1);
+    assert.equal(await page.locator('#kit button').nth(3).getAttribute('aria-label'),'圣光回旋');
     await click('talentButton');
     await page.evaluate(()=>{
+      // Cross the two branches on a short screen, including rows below the fold.
+      probe.setPad(true);
+      const list=document.getElementById('branches');
+      for(const [key,index] of [[-1,0],[13,2],[13,4],[13,6],[15,7],[12,5],[12,3],[12,1]]){
+        probe.gpMenuNav(.01,0,0,()=>false,i=>i===key);
+        const node=list.children[index],rect=node.getBoundingClientRect(),box=list.getBoundingClientRect();
+        if(!node.classList.contains('gp-focus')||rect.top<box.top-1||rect.bottom>box.bottom+1)
+          throw Error('offscreen gamepad talent '+index);
+      }
       probe.gpMenuNav(.01,0,0,()=>false,i=>i===1);
+      probe.setPad(false);
       if(!document.getElementById('talentPanel').hidden)throw Error('gamepad Back');
       for(let i=0;i<20;i++){
         const el=document.createElement('div');el.innerHTML=probe.padGlyph(i);
@@ -106,8 +119,7 @@ main(async()=>{
       }
     });
     await page.evaluate(()=>__arena.startGame({cls:'knight',wave:3,cycle:0,opening:true,boons:[{i:1,c:1}]}));
-    assert(await page.isHidden('#pingPlate')&&await page.isVisible('#btnTalents'));
-    assert.equal(await page.textContent('#btnTalents kbd'),'N');
+    assert(await page.isHidden('#pingPlate')&&await page.isVisible('#btnPause'));
     await page.keyboard.press('n');
     assert(await page.isVisible('#talentPanel')&&await page.isHidden('#menu'));
     await page.locator('#branches button').first().click();
@@ -119,7 +131,7 @@ main(async()=>{
     assert.deepEqual(await page.evaluate(()=>GearStash.materials('knight')),{dust:2,embers:1});
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(()=>__arena.player.talents.join()),'4,1');
-    await click('btnTalents');
+    await click('btnPause');await click('pauseTalents');
     const stopped=await page.evaluate(()=>__arena.game.time);
     await click('talentReset');
     assert.equal(await page.evaluate(()=>__arena.game.time),stopped);
@@ -127,16 +139,19 @@ main(async()=>{
     assert.deepEqual(await page.evaluate(()=>GearStash.materials('knight')),{dust:7,embers:0});
     assert.deepEqual(await page.evaluate(()=>GearStash.materials('mage')),{dust:0,embers:0});
     assert(await page.isDisabled('#talentReset'));
-    await click('talentClose');
+    await click('talentClose');await click('btnResume');
     assert.deepEqual(await page.evaluate(()=>[__arena.game.state,__arena.player.talents,Talents.read('knight').free]),['playing',[0,0],9]);
     assert.equal(await page.textContent('#talentCount'),'9');
+    assert.equal(await page.locator('#skills .art-knight').count(),0,'reset restores base kit');
+    assert.equal(await page.textContent('#skills [data-k=u] .sname'),'旋风斩');
     await click('btnPause');
-    assert.equal(await page.locator('#pause .mini-btn .art:visible').count(),3);
+    assert.equal(await page.locator('#pause .mini-btn .art:visible').count(),4);
     await click('pauseTalents');
     await page.evaluate(()=>{const b=document.querySelectorAll('#branches button');for(const i of [0,2,4,6,1])b[i].click();});
     await click('talentSave');
     assert(await page.isVisible('#pause')&&await page.isHidden('#talentCount'));
     assert.match(await page.textContent('#hName'),/圣骑士/);
+    assert.equal(await page.locator('#skills .art-knight').count(),5);
     await click('btnResume');
     await page.evaluate(()=>{
       const a=__arena,g=a.game,h=probe;
@@ -172,10 +187,10 @@ main(async()=>{
       ok(preview.root.parent&&g.kills===0,'execution pending');
       run(30);ok(!preview.root.parent,'hero cleaned up');
       e=boss('blackKnight');h.updateHUD();
-      const bossPortrait=()=>document.querySelector('#bossPortrait .art-enemies').style.backgroundPosition;
-      const greta=bossPortrait();
+      const bossLabel=()=>document.querySelector('#bossName').textContent;
+      const greta=bossLabel();
       hit(e);tick(4.3);h.updateHUD();
-      ok(greta!==bossPortrait(),'successor has a new portrait');
+      ok(greta!==bossLabel()&&!document.querySelector('#bossPortrait'),'successor updates the compact boss label');
       ok(g.boss?.champion&&g.enemies.length===1&&g.kills===0,'no early reward');
       tick(2.5);hit(g.boss);ok(g.kills===1&&g.pickups.length===6,'champion reward');
       run(16);ok(g.streaming,'endless experiment');
@@ -201,6 +216,47 @@ main(async()=>{
       p.talents=[0,4];h.ultCast(0,3);h.updateZones(.2);
       ok(p.hp<p.maxHp&&e.hex>0,'blood inferno');
       hit(e,10,{kind:'meteor',sk:1,act:{}});ok(!e.hex,'meteor detonation');
+      // Both presentations use the original combat data, including when inputs change.
+      const find=sel=>document.querySelector(sel);
+      for(const [cls,ranks,path,ult] of [
+        ['ranger',[4,0],'sharpshooter','落日齐射'],['ranger',[0,4],'assassin','裂影齐射'],
+        ['mage',[4,0],'whiteMage','极光焰'],['mage',[0,4],'warlock','血焰祭']
+      ]){
+        p=run(4,cls,0);p.talents=ranks;h.buildSkillBar();h.renderControlGuide();
+        const icons=[...document.querySelectorAll('#skills .art-'+cls)];
+        ok(new Set(icons.map(el=>el.style.backgroundPosition)).size===5,path+' skills');
+        ok(h.branchPortrait(cls,ranks).includes('art-'+cls)&&find('#castBar').dataset.path===path,path+' portrait');
+        ok(find('#kbGrid [data-bind=u] span').textContent===ult,path+' bindings');
+        h.heroAttack(p,0);h.useSkill(p,0,0);h.useSkill(p,1,0);h.ultCast(0,8);
+        if(cls==='ranger'){
+          ok(find('#castBar span').textContent===ult,path+' draw');
+          h.castDone(p);
+          ok(g.projectiles.filter(o=>o.kind==='blastarrow'&&o.dmg===10).length===5,path+' volley');
+        }else ok(g.zones.some(o=>o.kind==='inferno'&&o.blood===(path==='warlock')),path+' inferno');
+        const shots=[...g.zones,...g.projectiles].filter(o=>o.team===0);
+        ok(shots.length>=3&&shots.every(o=>o.theme?.id===path),path+' launch');
+        p.talents=[0,0];h.buildSkillBar();h.updateZones(.8);h.updateFx(.04);
+        ok(!find('#skills .art-'+cls)&&!find('#castBar').dataset.path&&shots.every(o=>o.theme?.id===path),path+' reset');
+      }
+      for(const [ranks,ult,ward] of [[[4,0],'圣光回旋','圣佑'],[[0,4],'血刃风暴','狼魂']]){
+        p=run(4,'knight',0);p.talents=ranks;h.buildSkillBar();
+        const icons=[...document.querySelectorAll('#skills .art-knight')];
+        ok(new Set(icons.map(el=>el.style.backgroundPosition)).size===5,'five distinct skills');
+        ok(find('#skills [data-k=jump] .art-skills'),'jump stays shared');
+        for(const pad of [false,true]){
+          h.setPad(pad);h.renderControlGuide();
+          ok(find('#kbGrid [data-bind=u] span').textContent===ult&&find('#kbGrid [data-bind=u] .art-knight'),'bindings');
+        }
+        h.setPad(false);
+        h.heroAttack(p,0);h.useSkill(p,0,0);h.useSkill(p,1,0);h.ultCast(0,0);
+        h.updatePlayer(.04);h.updateFx(.04);h.updateHUD();h.renderBuffs();
+        ok(p.shield.visible&&p.shield.children[0].visible&&find('#castBar span').textContent===ult,'wall and spin');
+        ok(find('#buffBar [data-effect=wall]').getAttribute('aria-label')===ward&&find('#buffBar [data-effect=spin] .art-knight'),'active statuses');
+        ok(p.def.ult.name==='旋风斩'&&p.def.ult.dmg===19&&p.def.ult.cd===20,'shared class intact');
+        p=run(4,'knight',0);p.talents=ranks;
+        h.heroCharge(p,0,null);h.updatePlayer(.04);h.updateFx(.04);
+        ok(p.charging&&p.chargeDist>0,'charge trail');
+      }
       h.clearWorld();
     });
     assert.deepEqual(errors,[]);

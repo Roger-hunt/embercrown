@@ -2,6 +2,7 @@
 // Static stonework is batched per room. Reuse the same simple meshes for each frame's telegraphs.
 window.MoonStage = function (host,companion,makeModel) {
   const {T,scene,P,Gp,bake,pillars,occluders,addOccluder,arena,camera,ctl,$}=host;
+  const refined=window.emberRefined;
   const pi=Math.PI, tau=2*pi, gold=0xe9be6e, ivory=0xd5e5ec, jade=0x159a95;
   const mint=0x60ffde, red=0xff6458, violet=0xd592ff, ink=0x272345;
   const bg=scene.background, fog=scene.fog, materials=new Map();
@@ -14,6 +15,16 @@ window.MoonStage = function (host,companion,makeModel) {
   let farewell,root,flag,keeper,gift,water,foliage,oldPillars,oldOcc,hidden,leaves,clapper,portal,portalCore,portalRim,portalHalo,portalOrbits=[],portalSkulls=[],portalTier=0;
   const perimeter=[], crystals=[], actors=[];
   const owned=[], pools=new Map();
+  const sheetMatrices=[], particle=new T.Object3D();
+  let drifting, sheetMask=0;
+  // Reuse the geometry and material caches. Only the instance buffers belong to the room.
+  function instances(kind,args,material,count){
+    const mesh=new T.InstancedMesh(host.geo(kind,...args),material,count);
+    mesh.frustumCulled=false;
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    root.add(mesh);
+    return mesh;
+  }
   const portalColors=[0x6df1c6,0x68c9ff,0xb68aff,0xff6570];
   const skullAngles=[-14,14,-43,43,-72,72];
   function setPortalTier(tier=0){
@@ -80,6 +91,7 @@ window.MoonStage = function (host,companion,makeModel) {
   function batch(g){
     const m=bake(g,{recursive:true,receiveShadow:true});
     if(m) owned.push(m.geometry);
+    return m;
   }
   function clear(){
     if(!root)return;
@@ -88,6 +100,8 @@ window.MoonStage = function (host,companion,makeModel) {
     current=skyline=overpass=tree=foliage=detail=exhibit=rope=null;
     perimeter.length=crystals.length=actors.length=0;
     uploads.length=0;batchPending=false;
+    water?.dispose();drifting?.dispose();drifting=leaves=null;
+    sheetMatrices.length=0;sheetMask=0;
     scene.remove(root); root=null;
     for(const geo of owned.splice(0))geo.dispose();
     for(const o of occluders.splice(0))for(const mat of o.fadeMats||[])mat.dispose();
@@ -109,6 +123,15 @@ window.MoonStage = function (host,companion,makeModel) {
       P(door,'box',[.4,3.2,.55],ivory,s,5,0,0,0,s*.77);
       P(door,'box',[.13,3.2,.6],gold,s,4.63,0,0,0,s*.77);
     }
+    if(refined){
+      // Keep the centre clear for the portal, including the skull difficulty marks.
+      for(const side of [-1,1]){
+        P(door,'oct',[.68],0x253957,side*2,2.42,-.354).scale.set(.43,1.32,.28);
+        P(door,'oct',[.431],0x72d8d0,side*2,2.42,-.488).scale.set(.39,1.41,.27);
+        P(door,'oct',[.429],gold,side*1.095,5.31,0,0,0,-side*.817).scale.set(.31,1,.51);
+      }
+      P(door,'oct',[.364],0xb58ae2,0,5.86,-.422).scale.set(.78,1.41,.56);
+    }
     P(door,'oct',[.58],gold,0,6,0).scale.y=1.8;
     P(door,'torus',[.84,.08,5,20,pi*1.6],gold,0,4.4,0,0,0,pi*.7);
   }
@@ -116,15 +139,65 @@ window.MoonStage = function (host,companion,makeModel) {
   function colors(room){
     const palette={well:[0x1d3651,0x325875,0x85c1d2],tower:[0x403762,0x65577b,0xbaa3ba],
       grove:[0x23454e,0x40696a,0x90cdb1],west:[0x38395a,0x515580,0xb99bb4],east:[0x285064,0x42667b,0xa6d9d8]};
+    if(refined){
+      const stone={well:[0x152944,0x293f60,0x69b6ba],gate:[0x172f50,0x34546e,0x73abae],court:[0x1c3556,0x374e68,0x9ab5c5],
+        hall:[0x252e54,0x445074,0xb3a4ce],stairs:[0x192b49,0x354869,0x83acc7]};
+      if(stone[room])return stone[room];
+    }
     return palette[room]||[0x2e405d,0x435c77,0x82a8bc];
+  }
+  // Paint only the batched platform. Keep actor colours, spell warnings and
+  // the warm dawn sequence independent of the moonlight on the stone.
+  function moonlight(mesh,R,room){
+    const {position:p,color:c}=mesh.geometry.attributes;
+    const smooth=T.MathUtils.smoothstep;
+    const violet=room==='well'||room==='tower';
+    for(let i=0;i<p.count;i++){
+      const y=p.getY(i);
+      if(y>.1||y<-.1)continue;
+      const x=p.getX(i),z=p.getZ(i),r=Math.hypot(x,z);
+      if(r>R+.4)continue;
+      const edge=smooth(r,.45*R,R-1);
+      const beam=1-smooth(Math.abs(x+.55*z+1),.8,8);
+      let shade=1-.32*edge;
+      for(const col of pillars)shade*=.58+.42*smooth(Math.hypot(x-col.x,z-col.z),.8,3.5);
+      const light=shade*(.86+.25*beam);
+      c.setXYZ(i,c.getX(i)*light*(violet?1.12:.91),
+                 c.getY(i)*light*(violet?1:1.14),
+                 c.getZ(i)*light*1.32);
+    }
+  }
+  function starDial(g,R,base,trim){
+    for(let i=0;i<8;i++){
+      const p=Gp(g);p.rotation.y=i*pi/4;
+      for(const s of [-1,1]){
+        // An open lancet running from the inner seal to the rim.
+        for(const [x,z,u,v] of [[0,.92,.91,4.2],[.91,4.2,0,7.4],[0,5.7,.38,6.66],[.38,6.66,0,7.4],[0,7.4,0,12.4]]){
+          if(s<0&&!x&&!u)continue;
+          P(p,'box',[.053,.005,Math.hypot(u-x,v-z)],trim,s*(u+x)/2,.025,(z+v)/2,0,s*Math.atan2(u-x,v-z));
+        }
+        P(p,'ring',[3.14,3.19,22,s>0?0:pi-1.37,1.37],0x7592ac,-s*3.14,.032,10.2,-pi/2);
+        P(p,'box',[.09,.005,1.72],trim,.48*s,.028,R-1.95,0,s*.61);
+      }
+      P(p,'oct',[1],gold,0,.04,6.64).scale.set(.17,.006,.43);
+      P(p,'oct',[1],trim,0,.04,10.26).scale.set(.31,.006,.73);
+      P(p,'oct',[1],base,0,.049,10.26).scale.set(.15,.004,.41);
+      P(p,'oct',[1],gold,0,.042,12.88).scale.set(.16,.008,.56);
+      P(p,'ring',[1.51,1.552,32],0x7592ac,3.18,.023,7.67,-pi/2);
+    }
+    for(const r of [.95,1.22,3.38,3.58,6,10.17,R-1.21,R-.7])
+      P(g,'ring',[r-.057,r,72],r<1||r>R-1?gold:trim,0,.056,0,-pi/2);
   }
   function mosaic(g,R,room){
     const [base,slate,trim]=colors(room);
     P(g,'cyl',[R+.3,R-.5,1.4,64],base,0,-.7,0);
+    P(g,'cyl',[R+.32,R+.29,.09,64],trim,0,-.16,0);
+    P(g,'cyl',[R-.15,R-.4,.13,64],gold,0,-1.05,0);
     for(let j=0;j<4;j++)for(let i=0;i<32;i++){
       const a=(i+j*.5)*tau/32,lo=2.58+j*(R-3.6)/4;
       P(g,'ring',[lo,lo+(R-3.6)/4-.052,3,a,.192],(i*17+j*13)%5?slate:base,0,.009,0,-pi/2);
     }
+    if(refined&&room==='well')return starDial(g,R,base,trim);
     for(let i=0;i<12;i++){
       const a=i*tau/12,petal=Gp(g);petal.rotation.y=a;
       const len=i%2?3.4:5.7;
@@ -135,6 +208,16 @@ window.MoonStage = function (host,companion,makeModel) {
         P(petal,'ring',[2.55,2.61,16,side===1?0:pi-.89,.89],trim,side*-2.55,.035,6.2,-pi/2);
         P(petal,'box',[.055,.014,2.5],trim,side*.36,.024,R-2.65,0,side*.3);
       }
+      if(refined && i%2===0){
+        // Quiet, broken runes outside the fight. Never use the warning palette.
+        const accent=room==='well'||room==='tower'||room==='west'?0xb194d3:0x64b6b1;
+        for(const side of [-1,1]){
+          P(petal,'box',[.081,.01,1.085],trim,side*.388,.044,R-1.78,0,side*.772);
+          P(petal,'oct',[.193],accent,side*.832,.035,R-1.48).scale.set(.72,.032,1.72);
+        }
+        P(petal,'oct',[.269],gold,0,.037,R-2.58).scale.set(.763,.031,1.58);
+        P(petal,'oct',[.187],base,0,.048,R-2.58).scale.set(.71,.028,1.64);
+      }
       P(petal,'oct',[.55],trim,0,.025,R-4).scale.set(.6,.02,1.6);
     }
     for(const radius of [.95,1.08,2.3,2.6,6,6.12,R-1,R-.6,R])P(g,'ring',[radius-.056,radius,64],radius>R-1||radius<1?gold:trim,0,.05,0,-pi/2);
@@ -143,9 +226,10 @@ window.MoonStage = function (host,companion,makeModel) {
     return current?.layout.links.some(o=>Math.cos(a-o.a)>Math.cos(half));
   }
   function outskirts(g,R,room){
-    const grove=room==='grove',cold=room==='well'||room==='tower';
+    const grove=room==='grove',cold=room==='well'||room==='tower'||(refined&&room==='west');
     // Recessed garden beds and faceted hanging lanterns face inward.
     for(let i=0;i<24;i++){
+      if(refined&&room==='well'&&Math.cos(i*tau/24)<-.67)continue;
       if(i%6===0||atBridge(i*tau/24,.29))continue;
       const a=i*tau/24,x=Math.sin(a)*(R+1),z=Math.cos(a)*(R+1);
       const bed=Gp(root,x,0,z);bed.rotation.y=a;
@@ -156,6 +240,11 @@ window.MoonStage = function (host,companion,makeModel) {
       for(let j=0;j<7;j++){
         const h=.5+Math.abs(Math.sin(j*17+i))*(grove?2:1);
         P(bed,'ico',[.56,0],j%2?(cold?0x695e9e:0x217879):0x173e55,(j-3)*.57,.5,Math.cos(j)*.38).scale.set(1,h,1);
+        if(refined && j%3===1){
+          const x=(j-3)*.57;
+          P(bed,'oct',[.363],cold?0x76589c:0x137873,x,.774+h*.323,.092,0,0,(j-3)*.19).scale.set(.78,1.85,.83);
+          P(bed,'oct',[.187],cold?0xb68be3:0x45bfa7,x,.996+h*.383,-.097).scale.set(.641,1.94,.831);
+        }
         P(bed,'oct',[.19],j%3?0xe9b579:ivory,(j-3)*.58,.54+h*.5,-.31).scale.y=1.6;
       }
       if(i%2){
@@ -197,8 +286,14 @@ window.MoonStage = function (host,companion,makeModel) {
     deck.rotation.x=-Math.atan2(dy,span);
     const length=Math.hypot(span,dy);
     P(deck,'box',[4.3,.72,length+.3],0x546388,0,-.4,length/2);
-    P(deck,'box',[3.8,.12,length],ivory,0,-.08,length/2);
+    P(deck,'box',[3.8,.12,length],refined?0x667fa1:ivory,0,-.08,length/2);
     const steps=end.id==='well'?14:detail==='low'?0:8;
+    if(refined&&!steps){
+      for(const u of [.25,.5,.75]){
+        P(deck,'oct',[.54],0xb0d2d9,0,.005,length*u).scale.set(.64,.018,1.52);
+        P(deck,'oct',[.32],0x325679,0,.021,length*u).scale.set(.56,.015,1.62);
+      }
+    }
     for(let i=0;i<steps;i++){
       const tread=P(deck,'box',[3.75,.22,length/steps],i%2?0x91b0c1:ivory,0,.015,length*(i+.5)/steps);
       tread.rotation.x=-deck.rotation.x;
@@ -212,12 +307,47 @@ window.MoonStage = function (host,companion,makeModel) {
       }
     }
   }
+  // A pair of distant ruins above the void, outside the navigable platforms.
+  // They share the skyline draw and fog and never cast into the play area.
+  function wellHorizon(g){
+    for(const s of [-1,1]){
+      const rock=Gp(g,s*18,3.3,-38);
+      P(rock,'cyl',[4.63,.26,5.4,8],0x263658,0,-2.8);
+      P(rock,'cyl',[4.72,4.68,.23,12],0xb69161);
+      P(rock,'cyl',[4.56,4.59,.21,12],0x53648a,0,.19);
+      if(s<0){
+        for(const x of [-1.87,1.87]){
+          P(rock,'cyl',[.24,.42,3.46,6],0xaaa6b5,x,1.91);
+          P(rock,'cyl',[.49,.45,.24,6],0xad8549,x,3.54);
+        }
+        P(rock,'cone',[3.57,2.14,4],0x217873,0,4.74,0,0,pi/4);
+        P(rock,'oct',[.32],gold,0,5.98).scale.y=1.67;
+        P(rock,'cyl',[.47,1.09,1.68,8],0xa47845,0,2.7);
+        P(rock,'oct',[.26],gold,0,1.82);
+      }else{
+        for(const x of [-2.54,2.54]){
+          P(rock,'cyl',[.16,.41,2.5,5],0x727897,x,1.51);
+          P(rock,'ico',[1.54,0],0x3a9189,x,2.91).scale.y=.67;
+        }
+        for(const x of [-1.15,0,1.15]){
+          const h=x?1.85:3.21;
+          P(rock,'box',[.94,h,.63],0x60658a,x,.3+h/2);
+          P(rock,'oct',[.29],0x92cfc9,x,h-.22,.34).scale.set(.61,1.53,.28);
+        }
+      }
+    }
+    for(let i=0;i<112;i++){
+      const x=Math.sin(i*109.3)*29,y=1+16*((i*73)%113)/113;
+      P(g,'oct',[i%11?.045:.102],i%4?0x87aadd:0xffefca,x,y,-42-Math.cos(i)*3).scale.y=i%11?1:1.8;
+    }
+  }
   // Distant platforms have no collision, actors, animation or shadow pass.
   // Bake them and all visible spans into one mesh, including on a quality change.
   function buildSkyline(){
     if(skyline){root.remove(skyline);skyline.geometry.dispose();}
     detail=host.quality;
     const g=Gp(),{sites}=current.layout;
+    if(refined&&current.room==='well')wellHorizon(g);
     const visible=Object.values(sites).filter(o=>!o.d||o.linked||o.d<=(detail==='high'?90:detail==='med'?60:0));
     for(const o of visible){
       if(o.from&&visible.includes(sites[o.from]))bridge(g,sites[o.from],o);
@@ -260,6 +390,20 @@ window.MoonStage = function (host,companion,makeModel) {
     skyline=bake(g,{recursive:true,castShadow:false});
     skyline.name='ruins-vista';root.add(skyline);
   }
+  function waterView(overhead){
+    water.visible=!overhead;
+    if(overhead)return;
+    // Cull each column just like the spires, but upload only on a change of arc.
+    let mask=0;
+    for(let i=0;i<sheetMatrices.length;i++){
+      const pos=sheetMatrices[i].elements;
+      if(pos[12]*camera.position.x+pos[14]*camera.position.z<120)mask|=1<<i;
+    }
+    if(mask===sheetMask)return;
+    sheetMask=mask;water.count=0;
+    for(let i=0;i<sheetMatrices.length;i++)if(mask&(1<<i))water.setMatrixAt(water.count++,sheetMatrices[i]);
+    water.instanceMatrix.needsUpdate=true;
+  }
   function backdrop(){
     if(current){
       if(detail!==host.quality)buildSkyline();
@@ -273,7 +417,7 @@ window.MoonStage = function (host,companion,makeModel) {
       if(overpass)overpass.visible=!overhead;
       if(portal)portal.visible=current.room!=='gate'||camera.position.z>-current.radius;
       if(tree)tree.visible=camera.position.z>-current.radius-2&&!overhead;
-      if(water)water.visible=!overhead;
+      if(water)waterView(overhead);
     }
     // Outer spires between the camera and the player are cut away, including in overhead view.
     for(const o of perimeter)o.visible=!!farewell||o.position.x*camera.position.x+o.position.z*camera.position.z<120;
@@ -289,7 +433,7 @@ window.MoonStage = function (host,companion,makeModel) {
     if(keeper){keeper.root.visible=false;rope.visible=false;}
     for(const rig of actors)root.remove(rig.root);actors.length=0;
     for(const [i,key] of classes.entries()){
-      const rig=i?companion(key):host.makeRig(key,false);actors.push(rig);root.add(rig.root);
+      const rig=i?companion(key):host.makeSoloRig(key,false);actors.push(rig);root.add(rig.root);
       if(i===0){const outfit=GearStash.outfit(key,GearStash.fresh(key),rig.outfit);if(dawn)outfit.cape='dawn';rig.wear(outfit);}
       rig.root.position.set([0,-1.65,1.65][i],0,i?-.76:.49);rig.root.rotation.y=[0,.24,-.24][i];
     }
@@ -319,8 +463,49 @@ window.MoonStage = function (host,companion,makeModel) {
     const shift=camera.aspect*.156;
     camera.position.set(-shift*7,1.8,6.5);camera.lookAt(-shift*7,1.24,0);backdrop();return true;
   }
+  // Two batched meshes. Branches share endpoints and taper into separate
+  // crowns, leaving the space under the suspended bowl clear for Seraya.
+  function wellTrees(R){
+    tree=Gp(root,0,0,-R-1.8);
+    foliage=Gp(root);
+    const up=new T.Vector3(0,1,0);
+    for(const s of [-1,1]){
+      function limb(a,b,r,t,col){
+        const d=new T.Vector3(s*(b[0]-a[0]),b[1]-a[1],b[2]-a[2]);
+        const stem=P(tree,'cyl',[t,r,d.length()+.09,6],col,s*(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);
+        stem.quaternion.setFromUnitVectors(up,d.normalize());
+      }
+      const foot=[3.12,-.36,0],knee=[2.91,1.5,.15],fork=[3.24,3.17,0],bough=[3.05,4.56,-.16];
+      for(const i of [-1,0,1])limb([3.07,.68,0],[3.18+i*1.33,-.27,i===0?1.55:.7],.51,.06,0xb3c2de);
+      limb(foot,knee,.75,.41,0xabbcd6);limb(knee,fork,.43,.36,0xc5d8e7);limb(fork,bough,.39,.3,ivory);
+      for(const [a,b,c] of [
+        [fork,[4.69,3.94,.11],[5.22,5.12,.31]],[bough,[3.96,5.49,-.16],[4.05,6.48,-.36]],
+        [bough,[2.32,5.59,-.22],[2.63,6.86,-.31]],[fork,[2.08,4.33,.02],[1.54,5.21,.1]],
+        [[4.69,3.94,.11],[5.86,4.21,-.14],[6.25,4.92,-.2]]
+      ]){
+        limb(a,b,.28,.154,0xd7dced);limb(b,c,.176,.062,gold);
+      }
+      for(const [x,y,z,r,col] of [[2.71,7.07,-.5,1.54,0x61cbc1],[4.17,6.52,-.43,1.26,0x419b9b],
+        [3.61,6.39,.55,1.02,0xa3f1d1],[2.03,6.59,.5,.76,0x7cdec9],[5.22,5.32,.18,1.06,0x58c7ac],
+        [6.35,5.03,-.22,.83,0x469c9d],[5.86,4.92,.6,.56,0x87dec8]]){
+        P(foliage,'ico',[r,0],col,s*x,y,z,0,x,s*.24).scale.set(1.17,.82,1);
+      }
+      for(let i=0;i<3;i++)P(tree,'oct',[.099],0x66f6d6,s*(2.95+i*.056),1.63+i*.34,.57).scale.y=2;
+      for(const [x,y] of [[.93,4.12],[1.51,3.67],[1.24,3.11]])
+        P(tree,'oct',[.119],0xe496fe,s*x,y,0).scale.y=1.98;
+    }
+    P(tree,'cone',[1.06,1.42,8],0x59eff1,0,4.86,0,pi);
+    for(const x of [-.53,0,.53])
+      P(tree,'oct',[.113],0xbafff6,x,5.03+Math.abs(x)*.34,.7-Math.abs(x)*.22).scale.set(.59,2.2,.63);
+    P(tree,'cyl',[1.51,1.12,.26,12],gold,0,5.58,0);
+    P(tree,'cyl',[1.42,1.42,.055,32],0x62e5ec,0,5.72,0);
+    for(const [r,d] of [[1.54,.117],[1.17,.044]])P(tree,'torus',[r,d,5,24],gold,0,5.75,0,pi/2);
+    for(let j=0;j<8;j++)P(tree,'oct',[.17],0xffd077,1.56*Math.sin(j*pi/4),5.72,1.56*Math.cos(j*pi/4)).scale.y=1.6;
+    batch(tree);batch(foliage);tree.add(foliage);
+  }
   // Split trunk, silver canopy and the suspended well seen through it.
   function silverTree(r,R){
+    if(refined&&r.room==='well')return wellTrees(R);
     tree=Gp(root);
     foliage=Gp(root,0,0,-R-10);
     for(const s of [-1,1]){
@@ -348,7 +533,7 @@ window.MoonStage = function (host,companion,makeModel) {
       hidden=arena.map(o=>[o,o.visible]);oldPillars=pillars.splice(0);oldOcc=occluders.splice(0);
     }
     for(const [o] of hidden)o.visible=false;
-    scene.background=new T.Color(end?0xffd8a0:r.room==='well'?0x483765:0x244672);
+    scene.background=new T.Color(end?0xffd8a0:r.room==='well'?(refined?0x172047:0x342753):0x172f54);
     scene.fog=new T.Fog(scene.background,15,host.quality==='low'?56:46);
     root=Gp(scene); const g=Gp(root), R=r.radius, room=r.room;
     mosaic(g,R,room);
@@ -357,6 +542,7 @@ window.MoonStage = function (host,companion,makeModel) {
       P(tile,'box',[R*.18,.12,.65],i%2?ivory:jade,0,0,0);
       P(tile,'oct',[.17],gold,0,.02,-1).scale.set(1,.2,2.5);
 
+      if(refined&&room==='well'&&(c<-.51||i%2))continue;
       if(i%4&&!atBridge(a,.48)){
         const height=room==='well'?14:3+(i*7%9);
         const tower=Gp(root,s*(R+4),0,c*(R+4));
@@ -387,6 +573,18 @@ window.MoonStage = function (host,companion,makeModel) {
       for(const s of [-1,1]){
         P(g,'cyl',[.075,.14,6,6],gold,s*4,3,-R+1);
         if(end&&s===1){flag=Gp(root,4,5.94,-R+1);continue;}
+        if(refined){
+          // The lowered banner in the finale keeps its own animated cloth.
+          flag=Gp(root,s*4+.82,4.65,-R+1);
+          P(flag,'box',[1.65,2.6,.07],room==='gate'?0x176961:0x345674);
+          for(const side of [-1,1]){
+            P(flag,'box',[.055,2.57,.088],gold,side*.706,0);
+            P(flag,'oct',[.588],ivory,side*.305,-.082,0,0,0,-side*.605).scale.set(.22,1,.166);
+          }
+          P(flag,'oct',[.63],gold,0,.04,0).scale.set(.39,1,.194);
+          P(flag,'oct',[.327],jade,0,.057,.103).scale.set(.41,1,.21);
+          batch(flag);continue;
+        }
         flag=P(root,'box',[1.65,2.6,.07],0x248577,s*4+.82,4.65,-R+1);
         P(flag,'oct',[.46],gold,0,0,.06).scale.set(.7,1.7,.15);
       }
@@ -417,25 +615,54 @@ window.MoonStage = function (host,companion,makeModel) {
     if(room==='hall'||room==='tower'){
       const bell=Gp(root,0,room==='hall'?4:6,-R+1);
       P(bell,'cyl',[.8,1.5,2.2,12],jade);P(bell,'torus',[1.5,.18,6,16],gold,0,-1,0,pi/2);
+      if(refined){
+        const relief=bell;
+        P(relief,'cyl',[.97,1.008,.126,12],gold,0,.65);
+        for(let i=0;i<6;i++){
+          const a=i*tau/6;
+          P(relief,'oct',[.397],gold,Math.sin(a)*1.174,-.17,Math.cos(a)*1.174,-.285,a,0).scale.set(.43,1,.35);
+        }
+        P(relief,'cyl',[.48,.823,.396,8],0x235365,0,1.277);
+        P(relief,'torus',[.34,.089,5,12],gold,0,1.675);
+        batch(relief);
+      }
       clapper=P(bell,'oct',[.52],gold,0,-1.4,0);clapper.visible=!!r.done.tower;addOccluder(bell);
     }
     if(room==='well'){
-      water=Gp(root);
+      water=instances('cyl',[.32,.08,18,5],bright(0x8adeff,.32),24);
+      water.name='ruins-waterfall';
       for(let i=0;i<24;i++){
         const a=i*tau/24;
-        perimeter.push(P(water,'cyl',[.32,.08,18,5],bright(0x8adeff,.32),Math.sin(a)*(R+.7),10,Math.cos(a)*(R+.7)));
+        const rear=refined&&Math.cos(a)<-.82;
+        sheetMatrices.push(new T.Matrix4().makeTranslation(Math.sin(a)*(R+.7),rear?-9:10,Math.cos(a)*(R+.7)));
       }
+      waterView(false);
       overpass=P(root,'box',[5,.7,36],ivory,0,20,0);overpass.name='ruins-overpass';
     }
     if(!end&&(room==='well'||room==='east'))enqueue(host.geo('circle',1,64),ensureInkWater(),false,true);
     for(const [i,p] of r.stones.entries()){
       P(g,'box',[1.6,2,.56],ink,p.x,1,p.z);
+      if(refined){
+        for(const s of [-1,1])P(g,'box',[.059,1.79,.066],gold,p.x+s*.706,1.03,p.z+.274);
+        P(g,'box',[1.69,.147,.639],0x425e74,p.x,2,p.z);
+        P(g,'oct',[.279],gold,p.x,2.104,p.z+.254).scale.set(.77,1,.431);
+        P(g,'oct',[.159],jade,p.x,2.104,p.z+.339).scale.set(.69,1,.47);
+      }
       P(g,'ring',[i===0?.36:0,.55,32,pi/2,i===2?tau:pi],ivory,p.x,1.3,p.z+.3);
     }
-    batch(g);
+    const platform=batch(g);
+    if(!end)moonlight(platform,R,room);
     if(current){buildSkyline();paintTerrain(r);}
-    leaves=Array.from({length:28},(_,i)=>P(root,'oct',[.1],i%3?ivory:gold,Math.sin(i*3)*R,0,Math.cos(i*5)*R));
-    if(end)farewell=makeFarewell();
+    if(end){
+      leaves=Array.from({length:28},()=>P(root,'oct',[.1],bright(0xffe6a1)));
+      farewell=makeFarewell();
+    }else if(current){
+      drifting=instances('oct',[.1],host.toon(0xffffff),28);
+      drifting.name='ruins-leaves';
+      const color=new T.Color();
+      for(let i=0;i<drifting.count;i++)drifting.setColorAt(i,color.setHex(i%3?ivory:gold));
+      drifting.visible=false;
+    }
   }
   function mark(kind,args,color,x,z,y=.07,alpha=1){
     const key=kind+args.join(',');let pool=pools.get(key);
@@ -648,9 +875,15 @@ window.MoonStage = function (host,companion,makeModel) {
     const p=host.player,now=r.time;
     if(!batchPending&&(uploads.length||uploadQueue.length||flashQueue.length))uploadBatch(r.combat?6:8);
     for(const pool of pools.values())pool.used=0;
-    for(const [i,o] of leaves.entries()){
-      o.visible=host.quality!=='low';o.rotation.set(i,now+i,now);o.position.y=10-(now+i*1.6)%10;
-      if(r.room==='hall'&&i<10){o.position.x=0;o.position.z=(now+i)%11;o.position.y=.35;}
+    drifting.visible=host.quality!=='low';
+    if(drifting.visible){
+      for(let i=0;i<drifting.count;i++){
+        particle.rotation.set(i,now+i,now);
+        if(r.room==='hall'&&i<10)particle.position.set(0,.35,(now+i)%11);
+        else particle.position.set(Math.sin(i*3)*r.radius,10-(now+i*1.6)%10,Math.cos(i*5)*r.radius);
+        particle.updateMatrix();drifting.setMatrixAt(i,particle.matrix);
+      }
+      drifting.instanceMatrix.needsUpdate=true;
     }
     if(keeper)keeperPose(now);
     if(questMarker){
@@ -875,7 +1108,7 @@ window.MoonStage = function (host,companion,makeModel) {
     const anchor=new T.Vector3(),goal=new T.Vector3(3.2,1.72,-11.97);
     const knot=new T.Vector3(3.9,.72,-12.95);
     P(root,'box',[.29,.06,.09],gold,3.95,.72,-12.94);
-    for(const leaf of leaves){leaf.material=bright(0xffe6a1);leaf.castShadow=false;}
+    for(const leaf of leaves)leaf.castShadow=false;
     return (time,named)=>{
       const turn=named?ease(time,4,4.57)*(1-ease(time,5.04,5.58)):0;
       const salute=turn*(1-ease(time,5,5.5));

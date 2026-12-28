@@ -23,7 +23,10 @@
 :is(#menu,#lobby) .hero-choices,#menu .menu-go{display:grid;gap:clamp(7px,1.6cqh,15px);align-content:center}
 :is(#menu,#lobby) .hero-choices{width:min(28%,312px)}
 #menu .menu-go{width:min(35%,374px);flex:none}
-#menu #styleButton{order:2;margin:0;min-height:32px;border:1px solid #e4ba7266;border-radius:6px;font:600 14px var(--f-body);background:#122136bf;letter-spacing:0}
+#menu .hero-choices header:has(#knightLook:not([hidden])) #chooseHero{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+#menu .hero-choices #knightLook{order:0;color:var(--brass);padding:4px 6px;white-space:nowrap}
+#menu #knightLook[aria-pressed=true]{border-color:var(--brass);background:#1c3955}
+#menu #knightLook,#menu #styleButton{order:2;margin:0;min-height:32px;border:1px solid #e4ba7266;border-radius:6px;font:600 14px var(--f-body);background:#122136bf;letter-spacing:0}
 :is(#menu,#lobby) .heroes{width:100%;grid-template-columns:1fr;gap:clamp(6px,1.3cqh,12px)}
 :is(#menu,#lobby) .hero-row,#ruinsPanel.roster .ruins-class,#menu .mode-link,#menu .arena-mode{
   position:relative;align-items:center;min-width:0;gap:10px;border:1px solid var(--edge);border-radius:8px;
@@ -110,7 +113,7 @@
   :is(#menu,#lobby) .hero-row .rune{width:21px;height:24px}
   #menu .arena-actions{gap:5px}
   #menu .arena-actions button,#menu #btnContinue:not([hidden])+#btnStart{font-size:12px;letter-spacing:0;padding-inline:4px}
-  #menu #styleButton{padding-inline:5px;font-size:12px}
+  #menu #knightLook,#menu #styleButton{padding-inline:5px;font-size:12px}
   #menu #cycleButton{font-size:11.5px}
   #menu .kit-icons{gap:4px}
   #menu .kit-btn{width:29px;height:29px}
@@ -482,10 +485,10 @@
 /* Input glyphs share a baseline across the HUD, bindings and modal actions. */
 #ui svg.pad-glyph{display:inline-block;vertical-align:middle;flex:none;fill:none;pointer-events:none;
   width:auto;height:var(--glyph-size,22px);filter:drop-shadow(0 1px 1px #020814bf);-webkit-text-stroke:0}
-#ui .hud-right button:has(>kbd){position:relative}
-#ui .hud-right kbd{position:absolute;bottom:-7px;left:-4px;color:#ffe3a5;background:#0b182a;border:1px solid #866e49;font:700 10px/14px var(--f-num);border-radius:4px;padding:0 3px;pointer-events:none}
-#ui .hud-right kbd:has(svg){border:none;background:none;padding:0;bottom:-9px;left:-7px}
-#ui .hud-right kbd svg,#ui .kit-btn kbd svg{width:18px;height:18px}
+#ui .hud-tools button:has(>kbd){position:relative}
+#ui .hud-tools kbd{position:absolute;bottom:-7px;left:-4px;color:#ffe3a5;background:#0b182a;border:1px solid #866e49;font:700 10px/14px var(--f-num);border-radius:4px;padding:0 3px;pointer-events:none}
+#ui .hud-tools kbd:has(svg){border:none;background:none;padding:0;bottom:-9px;left:-7px}
+#ui .hud-tools kbd svg,#ui .kit-btn kbd svg{width:18px;height:18px}
 #ui .kit-btn kbd:has(svg){top:-2px;left:-2px;line-height:0}
 #ui .pad-action{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap;gap:4px}
 #ui .pad-action svg+svg{margin-left:-3px}
@@ -545,6 +548,11 @@ body.pad #ui>#charPanel .hint{display:block}
 .ic.art-items{background-image:url(assets/icons/items.webp?v=poly1)}
 .ic.art{display:block;flex:none;aspect-ratio:1;background-size:400% 400%;border-radius:5px;pointer-events:none}
 .art-heroes{background-image:url(assets/icons/heroes.webp?v=poly1)}
+.ic.art-ranger{background-image:url(assets/icons/ranger.webp?v=1);background-size:400% 300%}
+.ic.art-mage{background-image:url(assets/icons/mage.webp?v=1);background-size:400% 300%}
+.ic.art-knight{background-image:url(assets/icons/knight.webp?v=1);background-size:400% 300%}
+#ui #keybinds:not(.pad-config) .bind-btn .art{width:24px;height:24px}
+#ui #keybinds:not(.pad-config) .bind-btn:has(.art) kbd{margin-left:auto}
 .art-skills{background-image:url(assets/icons/skills.webp?v=poly1)}
 .ic.art-talents,.ic.art-enemies{background-size:600% 400%}
 .art-talents{background-image:url(assets/icons/talents.webp?v=poly1)}
@@ -555,7 +563,7 @@ body.pad #ui>#charPanel .hint{display:block}
 #ui .rune .art,#ui #skills .ico .art,#ui .kit-btn .art{width:100%;height:100%;border-radius:inherit}
 #ui #skills .ico:has(.art){position:absolute;inset:0;filter:none;margin:0;border-radius:inherit;pointer-events:none}
 #ui .kit-btn{padding:0}
-#ui .kit-btn kbd:has(svg),#ui .hud-right kbd:has(svg){padding:0;background:none;border:none;box-shadow:none}
+#ui .kit-btn kbd:has(svg),#ui .hud-tools kbd:has(svg){padding:0;background:none;border:none;box-shadow:none}
 #ui .kit-btn kbd:has(svg){left:-6px;top:-7px}
 #ui kbd svg.pad-glyph.shoulder{width:25px}
 #ui #skills .key:has(svg){background:none;border:none;box-shadow:none}
@@ -605,8 +613,8 @@ body.pad #ui #bagPadGuide{--glyph-size:22px}
 @keyframes speech-appear{from{opacity:0}to{opacity:1}}
 
 /* Battle HUD reuses the class hall's slate, brass and portrait frames. */
-#hud{container:hud / inline-size;--tool:42px;--tool-gap:7px;--hud-shadow:0 2px 5px #07101e50}
-#ui #hud .plate,#ui #hud .hud-right .ibtn{
+#hud{container:hud / size;--tool:42px;--tool-gap:7px;--hud-shadow:0 2px 5px #07101e50}
+#ui #hud .plate,#ui #hud .hud-tools .ibtn{
   background:var(--rail);color:var(--ivory);border:var(--panel-border);border-radius:8px;box-shadow:var(--hud-shadow);backdrop-filter:none
 }
 #hud .hero-name{font:700 14px/1.15 var(--f-body);color:var(--ivory);text-shadow:none}
@@ -626,32 +634,62 @@ body.pad #ui #bagPadGuide{--glyph-size:22px}
 #hud .wave-left b{font-size:16px;color:var(--ivory)}
 #hud .wave-left .hud-ico{filter:none;color:var(--soft);width:16px;height:16px}
 #waveStatus.timing .foes,#waveStatus:not(.timing) .timer{display:none}
-#waveTrack{position:absolute;height:3px;inset:auto 9px 2px;background:linear-gradient(90deg,var(--brass) var(--progress),#465c71 0);mask:repeating-linear-gradient(90deg,#000 0 calc(100% / 15 - 1.5px),transparent 0 calc(100% / 15))}
-#hud .hud-right{gap:var(--tool-gap);min-width:0}
-#ui #hud .hud-right .ibtn{position:relative;flex:none;height:var(--tool);padding:0;color:var(--brass);background:#102338}
-#ui #hud .hud-right .ibtn:not(#board){width:var(--tool)}
+#waveTrack{position:absolute;height:2px;inset:auto 16px 3px;background:linear-gradient(90deg,var(--brass) var(--progress),#465c71 0);mask:repeating-linear-gradient(90deg,#000 0 calc(100% / 15 - 1.5px),transparent 0 calc(100% / 15))}
+#hud .hud-right{gap:var(--tool-gap);min-width:0;align-items:flex-start}
+#hud .hud-tools{
+  position:absolute;right:0;bottom:7px;display:flex;align-items:center;gap:var(--tool-gap);
+  z-index:3;pointer-events:none
+}
+/* Keep the desktop dock clear of the widest (English gamepad) skill captions. */
+@container hud (width < 790px){
+  body:is(:not(.touch),.pad) #hud .hud-tools{display:grid;grid-template-columns:repeat(2,auto);gap:12px 6px}
+}
+@container hud (width < 610px){
+  body:is(:not(.touch),.pad) #hud .hud-tools{bottom:86px;display:flex}
+}
+/* On touch the outermost jump button ends 204 scaled pixels from the right edge. */
+body.touch:not(.pad) #hud .hud-tools{right:calc(222px * var(--touch-s));bottom:5px}
+body.touch:not(.pad) #hud #castBar{bottom:calc(var(--tool) + 14px)}
+body.touch:not(.pad) #hud #skipWaitWrap:not(:has(#arenaModBar:not([hidden]))){bottom:90px}
+body.touch:not(.pad) #feed{max-width:min(46%,calc(100% - 230px * var(--touch-s) - 184px))}
+@container hud (width < 650px){
+  body.touch:not(.pad) #hud #castBar{left:46%;width:31%}
+}
+#ui #hud .hud-tools .ibtn{position:relative;flex:none;height:var(--tool);padding:0;color:var(--brass);background:#102338}
+#ui #hud .hud-tools .ibtn:not(#board){width:var(--tool)}
 #ui #hud #board{padding:0 9px}
-#ui #hud .hud-right .ibtn:is(:hover,:focus-visible,[aria-expanded=true]){border-color:var(--brass);background:#30445b}
-#ui #hud .hud-right .art{width:100%;height:100%;border-radius:7px}
-#ui #hud #btnPause>svg{width:68%;height:68%}
-#ui .hud-right kbd{bottom:-5px;left:-2px;font:700 10px/14px var(--f-body);min-width:15px;text-align:center;border-radius:4px;background:#14263a;color:var(--ivory);border-color:#7790a5}
-#ui .hud-right kbd:has(svg){bottom:-6px;left:-3px;line-height:0}
-#hud :is(#bagCount,#talentCount){position:absolute;right:-4px;top:-4px;min-width:17px;padding:0 4px;border:1px solid #102338;border-radius:9px;color:#0a2031;background:var(--mint);font:800 11px/15px var(--f-body)}
-#hud #talentCount{background:var(--brass)}
-#hud #buffBar{top:calc(var(--tool) + 11px)}
+#ui #hud .hud-tools .ibtn:is(:hover,:focus-visible,[aria-expanded=true]){border-color:var(--brass);background:#30445b}
+#ui #hud .hud-tools .art{width:100%;height:100%;border-radius:7px}
+#ui #hud #mpPause>svg{width:68%;height:68%}
+#ui .hud-tools kbd{bottom:-5px;left:-2px;font:700 10px/14px var(--f-body);min-width:15px;text-align:center;border-radius:4px;background:#14263a;color:var(--ivory);border-color:#7790a5}
+#ui .hud-tools kbd:has(svg){bottom:-6px;left:-3px;line-height:0}
+/* One menu key for solo combat, on the map rim in Moonfall. */
+#hud .map-key{
+  display:grid;place-items:center;aspect-ratio:1;background:#112438;color:var(--brass);
+  border:1px solid #dfc995;border-radius:50%;box-shadow:0 2px 4px #07101e80
+}
+#hud .map-key svg{width:68%;height:68%}
+#hud #btnPause{
+  position:relative;flex:none;width:var(--tool);padding:0;pointer-events:auto;
+  touch-action:manipulation;margin-left:4px
+}
+#hud #btnPause svg{width:60%;height:60%}
+#hud #btnPause:is(:hover,:focus-visible),#ruinsMapMenu:focus-visible .map-key{background:var(--brass);color:#112438}
+#hud.menu-notice .map-key::after{
+  content:"";position:absolute;top:0;right:0;width:7px;height:7px;
+  background:var(--mint);border:1px solid #112438;border-radius:50%
+}
 #hud .buff-btn{border:1px solid #d8bc80;border-radius:6px;box-shadow:var(--hud-shadow)}
 #hud #buffPop,#hud #lootToast{background:var(--panel);border:var(--panel-border);box-shadow:var(--hud-shadow);border-radius:7px}
-#hud #buffPop{top:calc(var(--tool) + 43px)}
+#hud #buffPop{top:52px;right:min(232px,40%);width:min(224px,48%)}
 #hud #tRune:has(.art){display:grid}
 /* The name and bar sit directly on the scene in both PvE modes. */
-#hud > #bossBar{top:calc(var(--tool) + 13px);width:min(222px,36%);font:600 13px/1.25 var(--f-body)}
-#hud:has(#buffBar:not(:empty):not([hidden])) > #bossBar{margin-top:36px}
+#hud > #bossBar{top:54px;width:min(222px,36%);font:600 13px/1.25 var(--f-body)}
 #hud #bossBar,#ruinsDetails{
   text-shadow:0 1px 2px #071427,0 0 4px #071427,0 0 2px #071427;
   -webkit-text-stroke:2px #09172ae0;paint-order:stroke fill
 }
 #hud .boss-head{display:flex;align-items:center;gap:7px}
-#hud #bossPortrait .art{width:32px;height:32px;border-radius:5px;box-shadow:0 0 0 1px #e6bc75ae}
 #hud .boss-info{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px}
 #hud #bossName{font:700 14px/1.15 var(--f-body);color:var(--ivory);margin:0;text-shadow:inherit}
 #hud #bossName small{display:none}
@@ -667,6 +705,10 @@ body.pad #ui #bagPadGuide{--glyph-size:22px}
 #hud #bossProgress,#hud #dangerClock i{height:2px;box-shadow:0 0 1px #081322}
 #hud #btnSkipWait,#hud .amod-btn{border:var(--panel-border);border-radius:7px;background:var(--panel);box-shadow:var(--hud-shadow);color:var(--ivory);font:600 13px var(--f-body)}
 #hud #btnSkipWait{background:var(--action);color:#13263c;border-color:#ffeba8}
+#hud #castBar.volley[data-path="sharpshooter"] i{background:linear-gradient(90deg,#278f71,#ffe287)}
+#hud #castBar.volley[data-path="assassin"] i{background:linear-gradient(90deg,#593b9a,#d997ff)}
+#hud #castBar.chan[data-path="paladin"] i{background:linear-gradient(100deg,#985524,#f3bf5b 80%,#fff4c5)}
+#hud #castBar.chan[data-path="berserker"] i{background:linear-gradient(100deg,#89243c,#e44c3b 80%,#ffb064)}
 #hud #castBar:not(.volley){background:#0b192a;border:2px solid #102338;box-shadow:0 0 0 1px #c9b183,0 2px 6px #07101e55;border-radius:6px}
 /* Keep bindings in the caption so cooldowns never obscure them. */
 body:is(:not(.touch),.pad) #ui #skills{
@@ -720,10 +762,9 @@ body.touch:not(.pad) #ui #skills .slot:not(.armed,.auto-on){border:2px solid #15
 body.touch:not(.pad) #ui #skills .slot .sname{border:1px solid #9c906f;background:#102338;color:var(--ivory);box-shadow:none}
 body.touch:not(.pad) #ui #skills::before{display:none}
 @container hud (width < 920px){
-  #hud .hud-top{--tool:36px;--tool-gap:5px}
+  #hud :is(.hud-top,.hud-tools){--tool:36px;--tool-gap:5px}
   #hud .hero-name{font-size:12px}
   #hud > #bossBar{top:48px;width:min(194px,38%);font-size:12px}
-  #hud #bossPortrait .art{width:28px;height:28px}
   #hud #bossName{font-size:13px}
   #hud #bossBar .bar{height:7px}
   #hud .hero-info{gap:2px}
@@ -732,14 +773,13 @@ body.touch:not(.pad) #ui #skills::before{display:none}
   #hud .wave-n b{font-size:17px}
   #hud .wave-left{padding-left:7px}
   #hud .wave-left b{font-size:14px}
-  #hud #buffBar{top:46px}
   #hud .frames{flex-wrap:wrap;gap:4px}
   #hud #boardN{display:none}
 }
 @container hud (width < 620px){
-  #hud .hud-top{--tool:32px;--tool-gap:4px;gap:4px}
+  #hud :is(.hud-top,.hud-tools){--tool:32px;--tool-gap:4px;gap:4px}
   #hud #waveLabel{display:none}
-  #hud #pingPlate{position:absolute;right:0;top:38px;font-size:11px}
+  #hud #pingPlate{font-size:11px;padding-inline:1px}
   #hud .hero-plate{min-width:0}
 }
 @container hud (width < 455px){
@@ -747,8 +787,7 @@ body.touch:not(.pad) #ui #skills::before{display:none}
   #ui #hud .wave-plate{position:absolute;top:55px;left:50%;transform:translateX(-50%)}
   #hud .frames{flex-direction:column}
   #hud .frames .hero-plate{flex-basis:auto;width:100%}
-  #hud > #bossBar{top:94px;width:44%}
-  #hud > #bossBar #bossPortrait{display:none}
+  #hud > #bossBar{width:44%}
 }
 
 /* Battle cues sit on the same slots in keyboard, controller and touch layouts. */
@@ -766,21 +805,66 @@ body.touch:not(.pad) #ui #skills::before{display:none}
 body.touch:not(.pad) #skills .spirit-ring rect{rx:50%}
 body.touch:not(.pad) #skills .gathering.oom{filter:none}
 body.touch:not(.pad) #skills .gathering.oom .ico{filter:saturate(.3) brightness(.72)}
-#ui #banner.wave{
-  margin-top:max(56px,calc(var(--vh)*.11));padding:7px 22px;max-width:58%;
-  border-block:1px solid #efcc86ba;background:var(--rail);
-  clip-path:polygon(0 50%,12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%);
-  font-variant-numeric:tabular-nums
+/* Reserve the expanded space so the target and controls don't move on a new wave. */
+#hud #wavePlate{
+  container:wave / inline-size;position:relative;flex:none;width:clamp(196px,100cqw - 898px,246px);height:var(--tool);
+  --compact:174px;--inset:10px;--label:14px;--detail:12px;
 }
-#ui #banner.wave.show{animation-name:wave-in}
-#banner.wave :is(h2,p){text-shadow:none;-webkit-text-stroke:0;font-family:var(--f-body)}
-#banner.wave h2{font-size:clamp(15px,2.6vh,21px);font-weight:800;color:var(--brass);line-height:1.24}
-#banner.wave h2:before,#banner.wave h2:after{content:"";display:inline-block;vertical-align:middle;margin:0 10px 3px;width:7px;height:7px;transform:rotate(45deg);background:var(--action)}
-#banner.wave p{color:var(--ivory);font-size:clamp(11px,1.7vh,14px);margin:3px 9px 0}
-#banner.wave p:empty{display:none}
-@keyframes wave-in{from{opacity:0;transform:translateY(-5px)}12%,74%{opacity:1;transform:none}to{opacity:0}}
-@keyframes wave-still{from{opacity:1}to{opacity:0}}
-@media(prefers-reduced-motion:reduce){#ui #banner.wave.show{animation:wave-still 2.2s step-end forwards}}
+#ui #hud #waveIsland{
+  position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(100%,var(--compact));
+  color:var(--brass);border-radius:21px;overflow:hidden;padding:0 var(--inset);
+  background:linear-gradient(120deg,#172f47fa,#0d2035f7);border-color:#a7b8be77;
+  transition:width .32s cubic-bezier(.22,.8,.25,1),border-color .25s,border-radius .25s;
+}
+#hud #waveIsland.endless:lang(zh){--compact:158px}
+#ui #hud #waveIsland.open{width:100%;border-color:#e9bf70bd}
+#ui #hud #waveIsland.cleared{color:#88ebc0;border-color:#75d7b4aa}
+#waveLine{display:flex;align-items:center;justify-content:center;gap:10px;min-height:calc(var(--tool) - 2px)}
+#waveStatus{flex:none}
+#waveLine .wave-n,#waveEvent{white-space:nowrap}
+#waveEvent{display:none;align-items:center;gap:6px;font:750 var(--label)/1.2 var(--f-body)}
+#waveEvent svg{width:1.2em;height:1.2em;flex:none;fill:currentColor}
+#waveMode:not(:empty)::after{content:' · ';color:#95aabe}
+#waveMode{font-size:.92em;color:#e4edf2}
+#waveIsland.open .wave-n,#waveIsland.cleared .wave-swords,#waveIsland:not(.cleared) .wave-check{display:none}
+#waveIsland.open #waveEvent{display:flex}
+#waveIsland.open #waveEvent,#waveIsland:not(.open) .wave-n{animation:wave-swap .24s ease-out both}
+#waveMore{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease,opacity .18s;opacity:0}
+#waveIsland.open #waveMore{grid-template-rows:1fr;opacity:1}
+#waveIsland:not(.open) #waveMore{visibility:hidden}
+#waveDetail{min-height:0;overflow:hidden;text-align:center;color:var(--ivory);font:600 var(--detail)/1.35 var(--f-body);text-wrap:balance}
+#waveDetail:not(:empty)::after{content:'';display:block;height:10px}
+#ui #hud #waveIsland.open:has(#waveDetail:not(:empty)){border-radius:16px}
+@keyframes wave-swap{from{opacity:0;transform:translateY(4px) scale(.9)}to{opacity:1;transform:none}}
+@container hud (width < 920px){
+  #hud #wavePlate{width:clamp(154px,100cqw - 600px,232px);--compact:136px;--inset:7px;--label:12px;--detail:11px}
+  #hud #waveIsland.endless{--compact:146px}
+  #hud #waveIsland.endless:lang(zh){--compact:128px}
+  #waveLine{gap:7px}
+}
+@container hud (width >= 600px){
+  #hud .hud-top:has(#wavePlate:not([hidden])) .frames{flex-wrap:nowrap}
+}
+@container wave (width < 212px){
+  #waveMode{display:none}
+}
+@container wave (width < 155px){
+  #waveEvent svg{width:12px;height:12px}
+  #waveEvent{font-size:11px}
+}
+@container hud (width < 620px){
+  #hud #wavePlate{width:142px;--compact:110px;--inset:6px}
+  #hud #wavePlate #waveIsland.endless{--compact:94px}
+  #waveEvent{gap:3px}
+  #waveLine{gap:4px}
+  #hud #wavePlate .wave-left{padding-left:4px}
+}
+@container hud (width < 455px){
+  #hud #wavePlate{position:absolute;top:55px;left:50%;transform:translateX(-50%)}
+}
+@media(prefers-reduced-motion:reduce){
+  #ui #hud #waveIsland,#waveMore,#waveIsland.open #waveEvent,#waveIsland:not(.open) .wave-n{animation:none;transition:none}
+}
 
 #hud #arenaModBar{width:min(730px,98%);display:flex;flex-wrap:nowrap;gap:7px}
 #hud .amod-btn{flex:1;min-width:0;max-width:244px;padding:9px;display:grid;grid-template-columns:42px minmax(0,1fr);gap:3px 9px;align-content:start;line-height:1.35}
@@ -796,7 +880,7 @@ body.touch:not(.pad) #skills .gathering.oom .ico{filter:saturate(.3) brightness(
   #hud .amod-btn b{font-size:12px}
   #hud .amod-btn span{grid-column:1/-1;font-size:11px}
 }
-@container hud (width < 470px){
+@container hud (width < 430px){
   #hud #arenaModBar{flex-direction:column;align-items:center;gap:4px}
   #hud .amod-btn{width:100%;max-width:310px;grid-template-columns:32px 1fr}
   #hud .amod-btn .mod-art{grid-row:1/3}
@@ -833,8 +917,17 @@ body.touch:not(.pad) #skills .gathering.oom .ico{filter:saturate(.3) brightness(
 /* Combat effects sit outside the frame so the health bar never moves. */
 #hud #tFrame{position:relative;overflow:visible}
 #targetEffects{position:absolute;inset:calc(100% + 5px) 0 auto;display:flex;align-items:start;gap:4px;pointer-events:auto;flex-wrap:wrap;z-index:3}
-#hud :is(#buffBar,#targetEffects){--size:26px;gap:4px 5px}
-#hud #buffBar{max-width:min(34%,310px)}
+/* High-priority debuffs start at the right edge. Only overflow scrolls. */
+#hud #buffBar{
+  --size:36px;gap:6px;align-items:start;max-width:100%;min-width:0;
+  padding:4px 4px 9px;margin:-4px -4px 0 0;direction:rtl;
+  overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none
+}
+#hud #buffBar::-webkit-scrollbar{display:none}
+#hud #buffBar .buff-btn{direction:ltr;flex:0 1 var(--size);min-width:24px;height:auto;aspect-ratio:1;border-radius:8px}
+#hud #buffBar .buff-btn .ic{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px)}
+#hud #buffBar .buff-btn b.timer{font-size:11px;line-height:13px}
+#hud #buffBar .debuff{order:-1}
 #hud #targetEffects{--size:24px}
 #hud .buff-btn{width:var(--size);height:var(--size);padding:1px;background:#10233b;cursor:pointer}
 #hud .buff-btn.debuff{border-color:#ff796f;background:#381e33}
@@ -847,11 +940,17 @@ body.touch:not(.pad) #skills .gathering.oom .ico{filter:saturate(.3) brightness(
 #hud #buffPop.target-pop{left:0;right:auto;top:112px}
 #hud #buffPop .bp-h .ic{width:25px;height:25px}
 @container hud (width < 920px){
-  #hud #buffBar,#hud #targetEffects{--size:21px;gap:4px}
+  #hud #buffBar{--size:30px;gap:5px}
+  #hud #buffBar .buff-btn b.timer{font-size:10px;line-height:11px}
+  #hud #targetEffects{--size:21px;gap:4px}
   #hud .buff-btn b{font-size:9px;line-height:10px}
 }
 #hud .buff-btn b.timer{right:50%;transform:translateX(50%);bottom:-7px;white-space:nowrap}
 #hud #targetEffects{row-gap:10px}
+@container hud (width < 620px){
+  #hud #buffBar{--size:27px;gap:4px}
+  #hud #buffBar .buff-btn{min-width:22px}
+}
 
 #talentPanel button:disabled{opacity:.48;cursor:default}
 #talentBill{display:grid;justify-items:center;align-content:center;gap:12px;min-height:0;padding:clamp(8px,4cqh,28px) 8px;background:#0c1e32;border:1px solid var(--edge);border-radius:9px;text-align:center;overflow:auto}
@@ -894,4 +993,71 @@ body.touch:not(.pad) #skills .gathering.oom .ico{filter:saturate(.3) brightness(
     cursor:url("assets/cursors/not-allowed.png?v=1") 16 16,not-allowed;
     cursor:image-set(url("assets/cursors/not-allowed.png?v=1") 1x,url("assets/cursors/not-allowed-2x.png?v=1") 2x) 16 16,not-allowed;
   }
+}
+
+/* Shared arena and dungeon pause menu. */
+#ui:has(#pause.solo-menu:not([hidden]))>:is(#hud,#tags,#nums,#feed,#banner,#errs){visibility:hidden}
+#ui #pause.solo-menu{pointer-events:auto;z-index:18}
+#ui #pause.solo-menu::before{
+  inset:-12vmax;
+  background:radial-gradient(ellipse at 50% 18%,#102a47d9,#081b32ea 60%,#030f20fa 85%);
+}
+#ui #pause.solo-menu .card{
+  width:min(94%,820px,150cqh);padding:8px 6px;gap:clamp(8px,2.3cqh,24px);
+  border:0;background:none;box-shadow:none
+}
+#ui #pause.solo-menu:has(>#charPanel) .card{display:none}
+#ui #pause.solo-menu>#charPanel{align-self:center;max-height:96%;width:min(420px,96%)}
+#ui #pause.solo-menu h2{font-size:clamp(24px,6.3cqh,46px);letter-spacing:.08em}
+#ui #pause.solo-menu #pauseP{
+  margin-top:clamp(-12px,-1.3cqh,-2px);font:600 clamp(12px,2.5cqh,17px)/1.35 var(--f-body);
+  color:#d4edea;text-shadow:0 1px 3px #071124;letter-spacing:.04em
+}
+#ui #pause.solo-menu .row{justify-content:center;gap:clamp(9px,2.2cqw,28px);flex-wrap:nowrap}
+#ui #pause.solo-menu .row+.row{padding:1.2cqh 0 3px;border:0;gap:14px}
+#ui #pause.solo-menu .go{max-width:min(34%,210px);padding:8px 10px}
+#ui #pause.solo-menu .mini-btn{
+  --cloth:#245673;--shade:#143044;
+  position:relative;isolation:isolate;flex:1;display:flex;flex-direction:column;
+  height:clamp(112px,37cqh,247px);gap:clamp(4px,1.6cqh,15px);padding:0 0 min(3.8cqh,24px);
+  font:700 clamp(14px,3cqh,22px)/1.2 var(--f-body);white-space:nowrap;text-shadow:0 2px 2px #081423;
+  background:none;border:0;border-radius:0;box-shadow:none;
+  filter:drop-shadow(0 6px 6px #010a1873)
+}
+#ui #pause.solo-menu #pauseBag{--cloth:#793e3d;--shade:#482636}
+#ui #pause.solo-menu #pauseTalents{--cloth:#22645e;--shade:#123c43}
+#ui #pause.solo-menu #btnSettings{--cloth:#54517b;--shade:#302f50}
+#ui #pause.solo-menu .mini-btn::before{
+  content:"";position:absolute;inset:3px 2% 0;z-index:-1;
+  clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%);
+  background:
+    linear-gradient(90deg,transparent 5%,#f7d5907a 5% 6%,transparent 6% 94%,#f7d5907a 94% 95%,transparent 95%),
+    radial-gradient(closest-side,#f7d590 75%,transparent 80%) center 91%/5px 5px no-repeat,
+    linear-gradient(160deg,#ffffff12 24%,transparent 24% 72%,#050d2026 72%),
+    linear-gradient(var(--cloth),var(--shade));
+  box-shadow:inset 0 5px 0 #08152666
+}
+#ui #pause.solo-menu .mini-btn::after{
+  content:"";position:absolute;inset:0 0 auto;height:clamp(4px,.9cqh,7px);
+  background:linear-gradient(90deg,#c69653 0 3%,#f8da96 3% 5%,#ae8555 5% 95%,#f8da96 95% 97%,#c69653 97%);
+  border-radius:3px;box-shadow:inset 0 1px #ffe5ae
+}
+#ui #pause.solo-menu .mini-btn .art{width:min(18cqh,13cqw,124px);height:auto;aspect-ratio:1;filter:drop-shadow(0 4px 1px #07101e45)}
+#ui #pause.solo-menu .mini-btn:is(:focus-visible,.gp-focus,:hover){
+  outline:0;color:var(--brass);filter:brightness(1.18) drop-shadow(0 2px 0 #ffda89)
+}
+#ui #pause.solo-menu .mini-btn:is(:focus-visible,.gp-focus,:hover)::after{background:var(--brass)}
+/* Trim the square atlas backing to the two equipment silhouettes. */
+#pause.solo-menu #pauseChar .art{clip-path:polygon(5% 40%,10% 26%,18% 18%,34% 16%,40% 11%,60% 11%,66% 16%,82% 18%,90% 26%,95% 40%,89% 47%,94% 59%,82% 65%,75% 64%,77% 81%,50% 90%,23% 81%,25% 64%,18% 65%,6% 59%,11% 47%)}
+#pause.solo-menu #pauseBag .art{clip-path:polygon(6% 85%,8% 63%,16% 39%,23% 21%,35% 16%,40% 6%,50% 6%,54% 17%,71% 17%,78% 5%,89% 5%,95% 15%,93% 55%,87% 72%,69% 88%,58% 95%,14% 93%)}
+#ui #pause.solo-menu .mini-btn b{
+  position:absolute;top:6%;right:10%;border-radius:12px;padding:1px 6px;
+  color:#0a2031;background:var(--mint);font:800 13px/1.35 var(--f-body);text-shadow:none
+}
+#ui #pause.solo-menu #pauseTalents b{background:var(--brass)}
+@container (aspect-ratio < 1){
+  #ui #pause.solo-menu .row:first-of-type{display:grid;grid-template-columns:repeat(2,1fr);width:min(100%,410px)}
+  #ui #pause.solo-menu .mini-btn{height:26cqh;padding-bottom:2.5cqh;font-size:clamp(14px,4cqw,20px)}
+  #ui #pause.solo-menu .mini-btn .art{width:min(24cqw,13cqh)}
+  #ui #pause.solo-menu .go{max-width:none}
 }

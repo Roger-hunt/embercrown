@@ -77,14 +77,14 @@ main(async()=>{
       a.hurtEnemy(a.spawnEnemy('goblin',4,2),1e7);testP1.collectLoot(0,true);
       return a.player.gear.bag[0];
     });
-    await click('btnBag');await page.click('#bagList button');await click('bagClose');
+    await page.keyboard.press('b');await page.click('#bagList button');await click('bagClose');
     assert.equal(await read(stash),null,'mid-wave gear is provisional');
     await page.evaluate(()=>{
       const a=__arena;a.game.phase='fight';a.game.spawnQ.length=0;testP1.updateWave(0);
-      window.waveHint=document.querySelector('#banH').textContent;testP1.updateWave(2.1);a.game.phaseT=500;
+      window.waveHint=document.querySelector('#waveDetail').textContent;testP1.updateWave(2.1);a.game.phaseT=500;
     });
     assert.equal((await read(stash)).profiles.knight.best,10);
-    assert.match(await page.evaluate(()=>waveHint),/再清 5 波|5 waves/);
+    assert.match(await page.evaluate(()=>waveHint),/再清 5 波|5 more waves/);
     const first=await read(solo);assert.equal(first.wave,11);assert.equal(first.boons.length,1);
     assert.equal((await read(stash)).classes.knight.worn.weapon.id,weapon.id);
     await page.keyboard.press('Escape');await click('btnQuit');await click('btnRuins');
@@ -97,7 +97,22 @@ main(async()=>{
     assert.equal((await gear()).worn.weapon.id,weapon.id);
     assert.equal(await page.evaluate(()=>__arena.player.boons.length),0);
     assert(await page.isHidden('#wavePlate')&&await page.isHidden('#pingPlate'));
-    await page.tap('#btnTalents');
+    assert(await page.isHidden('.hud-tools'));
+    await page.tap('#ruinsMap');
+    assert(await page.isVisible('#pause.solo-menu'));
+    const paused=()=>page.evaluate(()=>[__arena.game.state,__arena.game.ruins.time]);
+    const frozen=await paused();
+    assert.equal(frozen[0],'paused');
+    for(const [id,close] of [['pauseChar','cpClose'],['btnSettings','btnSettingsBack'],['pauseTalents','talentClose']]){
+      await page.tap('#'+id);
+      assert(await page.isHidden('#btnResume'));
+      await page.tap('#'+close);
+      assert(await page.isVisible('#btnResume'));
+      assert.deepEqual(await paused(),frozen);
+    }
+    await page.tap('#btnResume');
+    assert.equal((await paused())[0],'playing');
+    await page.keyboard.press('n');
     assert(await page.isVisible('#talentPanel')&&await page.isHidden('#stick'));
     await page.tap('#talentClose');
     assert.equal(await page.evaluate(()=>__arena.game.ruins.room),'gate');
@@ -115,7 +130,11 @@ main(async()=>{
     assert.equal(loot.source,'ruins:gate');assert.equal(loot.rank,4);assert.equal(after.difficulty,1);
     assert.equal(after.partner,before.partner);assert.equal((await read(stash)).pending,undefined);
     assert.deepEqual((await read(stash)).claims['knight:'+before.runId],['gate']);
-    await click('btnBag');await page.click('#bagList button');await click('bagClose');
+    await page.tap('#ruinsMapMenu .map-key');
+    await page.tap('#pauseBag');await page.click('#bagList button');await click('bagClose');
+    assert(await page.isVisible('#pause'));
+    await page.keyboard.press('Escape');
+    assert.equal((await paused())[0],'playing');
     assert.equal((await read(stash)).classes.knight.worn.weapon.id,loot.id);
     await home();await click('btnContinue');
     assert.equal((await gear()).worn.weapon.id,weapon.id);
@@ -153,7 +172,7 @@ main(async()=>{
     await click('btnStart');await click('boon-0');
     assert.ok((await gear()).bag.some(item=>item.id===cape.id));
     const beforeCape=await page.evaluate(()=>[__arena.player.speed,__arena.player.crit]);
-    await click('btnBag');
+    await page.keyboard.press('b');
     assert.match(await page.textContent('#bagList .gear-lore'),/交守/);
     await page.click('#bagList [data-slot="cape"] button');
     assert.match(await page.textContent('#cpEquipment .gear-lore'),/交守/);

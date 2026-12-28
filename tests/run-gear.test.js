@@ -41,6 +41,18 @@ main(async () => {
     });
     assert.equal(new Set(sprites).size,64);
     assert(sprites.every(sprite=>sprite.startsWith('assets/icons/set-')));
+    const loose=await page.evaluate(()=>{
+      const cells=new Set();
+      for(const [cls,armorType] of Object.entries(RunGear.proficiency)){
+        for(const slot of RunGear.slots(cls))for(const style of Object.keys(RunGear.appearances)){
+          const img=lootTest.gearIcon(cls,slot,{slot,armorType,style,rank:2}).querySelector('img');
+          if(img.getAttribute('src')!==StyleGallery.atlas.src)throw Error('wrong equipment sprite');
+          cells.add(img.style.left+'/'+img.style.top);
+        }
+      }
+      return cells.size;
+    });
+    assert.equal(loose,130,'each loose piece maps to its own wardrobe cell');
     const initial = await read();
     const first = await page.evaluate(() => {
       const a=__arena, g=a.game;
@@ -55,6 +67,7 @@ main(async () => {
     });
     await page.waitForFunction(() => !__arena.game.loot.length && __arena.player.gear.bag.length===1);
     assert.equal(await page.textContent('#bagCount'),'1');
+    assert(await page.isVisible('#hud.menu-notice #btnPause'));
     await page.keyboard.press('b');
     assert(await page.isVisible('#charPanel')&&await page.isVisible('#bagPanel'),'the compact character sheet and backpack stay open together');
     assert(await page.locator('#bagPanel').evaluate(el=>el.classList.contains('paired')));
@@ -74,6 +87,7 @@ main(async () => {
     assert(await page.isHidden('#charPanel')&&await page.isVisible('#bagList'),'the character sheet can be collapsed inside the backpack');
     await page.keyboard.press('c');
     assert(await page.isVisible('#charPanel'));
+    await page.evaluate(async()=>{if(document.fullscreenElement)await document.exitFullscreen();});
     for(const [width,height] of [[812,375],[375,812]]) {
       await page.setViewportSize({width,height});await frames(page,3);
       const a=await page.locator('#charPanel').boundingBox(),b=await page.locator('.bag-book').boundingBox();
@@ -116,7 +130,7 @@ main(async () => {
     });
     assert.deepEqual(curio.slice(0,4),[1,0,true,true]);
     assert.match(curio[4],/拾取 写着「绝密」的菜单/);
-    await page.click('#btnBag');
+    await page.keyboard.press('b');
     assert.match(await page.innerText('#bagList'),/趣味白装/);
     await page.click('#bagClean');
     assert.match(await page.innerText('#dustHint'),/待清波 \+1/);
@@ -146,7 +160,7 @@ main(async () => {
     });
     assert.deepEqual(drops,{dealt:Math.round(100*equipped.dmgMul),items:[11],potions:4,left:0,phase:'cleared',bag:3});
     assert.equal(await page.evaluate(()=>__arena.game.state),'playing');
-    await page.click('#btnBag');
+    await page.keyboard.press('b');
     await page.keyboard.press('1');
     assert.equal(await page.evaluate(()=>__arena.game.state),'paused');
     await page.click('#bagList [data-slot=armor] button');
@@ -202,7 +216,7 @@ main(async () => {
     await page.click('#btnContinue');
     assert.deepEqual(await read(),checkpoint,'resume keeps loot order, stats and appearance');
     assert.equal(await page.locator('#buffBar button').count(),1);
-    await page.click('#btnBag');
+    await page.keyboard.press('b');
     await page.click('#cpEquipment [data-slot=weapon] button');
     const removed=await read();
     assert.equal(removed.dmgMul,1);
@@ -351,12 +365,12 @@ main(async () => {
     await mobile.tap('#btnPause');await mobile.tap('#btnSettings');
     assert(await mobile.isVisible('#btnHideJump') && await mobile.isHidden('#btnKeybinds'));
     await mobile.tap('#btnSettingsBack');await mobile.tap('#btnResume');
-    await mobile.tap('#btnBag');
+    await mobile.tap('#btnPause');await mobile.tap('#pauseBag');
     assert.equal(await mobile.locator('#cpEquipment .cp-gear-row').count(),4);
     assert.match(await mobile.textContent('#bagList'),/Staff/);
     assert.equal(await mobile.locator('#bagList .gear-icon').getAttribute('aria-label'),'Weapon');
-    assert.equal(await mobile.locator('#bagList .gear-icon img').evaluate(img=>img.style.left),'-200%');
-    await mobile.tap('#bagList button');await mobile.tap('#bagClose');
+    assert.deepEqual(await mobile.locator('#bagList .gear-icon img').evaluate(img=>[img.style.left,img.style.top]),['-900%','-100%']);
+    await mobile.tap('#bagList button');await mobile.tap('#bagClose');await mobile.tap('#btnResume');
     await mobile.evaluate(()=>{
       const g=__arena.player.gear;
       RunGear.store(g,{slot:'weapon',style:'base',rank:9,special:'stride'});
@@ -365,7 +379,7 @@ main(async () => {
       localStorage.ec_gear_stash_v1=JSON.stringify(db);
       GearStash.save('solo',{gear:g,cls:'mage',runId:'fixture',cycle:0,wave:1},g.bag);
     });
-    await mobile.tap('#btnBag');await mobile.tap('#bagList [data-slot=weapon]:last-child button');
+    await mobile.tap('#btnPause');await mobile.tap('#pauseBag');await mobile.tap('#bagList [data-slot=weapon]:last-child button');
     assert.match(await mobile.textContent('#dustHint'),/Salvage \+6 → ◆ \+1/);
     await mobile.tap('#bagClean');
     assert.match(await mobile.textContent('#bagTotals'),/Crafted ◆ \+1/);
@@ -382,7 +396,7 @@ main(async () => {
     assert.deepEqual(await mobile.evaluate(()=>GearStash.materials('mage')),{embers:0,dust:9});
     await mobile.tap('#cpEquipment [data-slot=weapon] button');
     assert(await mobile.isHidden('#bagUndo'));
-    await mobile.tap('#bagList button[aria-label*="Froststar"]');await mobile.tap('#bagClose');
+    await mobile.tap('#bagList button[aria-label*="Froststar"]');await mobile.tap('#bagClose');await mobile.tap('#btnResume');
     assert(await mobile.evaluate(()=>__arena.game.state==='playing' && __arena.player.dmgMul>1 && !document.getElementById('stick').hidden));
     assert.deepEqual(touch.errors,[]);
     console.log('PASS solo gear: drops, pickups, combat, pause, blessings, swaps, quality, saves, catalog validation and touch');

@@ -22,17 +22,31 @@ main(async () => {
       const mage = engine.makeActor('mage'), ranger = engine.makeActor('ranger');
       const frostMage = engine.makeActor('mage'), frostRanger = engine.makeActor('ranger');
       for (const actor of [frostMage, frostRanger]) actor.rig.wear({headwear:'frost',weapon:'frost',armor:'frost',cape:'frost'});
-      const styles = ['goblin','deepOne','skeleton','cultist','lich','blackKnight','eclipse'];
-      const monsters = styles.map(style => {
+      const styles = ['dawn','jade','goblin','deepOne','skeleton','cultist','lich','blackKnight','eclipse'];
+      const otherMages = styles.map(style => {
         const actor = engine.makeActor('mage');
         actor.rig.wear({headwear:style,weapon:style});
         return actor.rig;
       });
-      const mageRigs = [mage.rig, frostMage.rig, ...monsters];
-      const knight = engine.makeActor('knight');
+      const mageRigs = [mage.rig, frostMage.rig, ...otherMages];
+      const knight = engine.makeActor('knight'), tower = engine.makeActor('knight');
+      tower.rig.wear({shield:'oathbreaker'});
+      const towerShield=tower.rig.sockets.offHand,point=new T.Vector3();
+      const tips=new Set();
+      towerShield.traverseVisible(mesh=>{
+        if(!mesh.isMesh)return;
+        const pos=mesh.geometry.attributes.position;
+        for(let i=0;i<pos.count;i++){
+          point.fromBufferAttribute(pos,i);
+          if(point.z>.5)tips.add(point.toArray().join(','));
+        }
+      });
+      if(tips.size!==9)throw Error('Expected nine distinct shield spikes, got '+tips.size);
       function checkAttachments(rig) {
-        const {shoulderL,shoulderR,cape,offHand}=rig.sockets;
-        for(const [socket,parent] of [[shoulderL,rig.armL],[shoulderR,rig.armR],[cape,rig.torso],[offHand,rig.handL]]) {
+        const {shoulderL,shoulderR,cape,offHand,bracerL,bracerR,bootL,bootR,belt}=rig.sockets;
+        for(const [socket,parent] of [[shoulderL,rig.armL],[shoulderR,rig.armR],[cape,rig.torso],
+            [bracerL,rig.foreL],[bracerR,rig.foreR],[bootL,rig.kneeL],[bootR,rig.kneeR],
+            [belt,rig.torso],[offHand,rig.handL]]) {
           const part=socket.children[0];
           if(socket.parent!==parent||!part||part.position.length()>1e-6||!part.matrixWorld.elements.every(Number.isFinite))
             throw Error('Detached '+socket.name+' on '+JSON.stringify(rig.outfit));
@@ -73,24 +87,33 @@ main(async () => {
       const intersects = (a, b) => a.some(x => b.some(y => crosses(x, y) || crosses(y, x)));
       // Rigid parts have exact local vertex bounds. For the skinned reference
       // meshes, compute bounds only after applying the current bone transforms.
+      // A posed hat is compared to every staff. Reuse its world-space
+      // triangles only until the next pose, including any equipment changes.
+      const bounds=new Map(), surfaces=new Map();
+      function box(root){
+        if(!bounds.has(root))bounds.set(root,new T.Box3().setFromObject(root));
+        return bounds.get(root);
+      }
       function checkParts(a, b) {
-        const common = new T.Box3().setFromObject(a).intersect(new T.Box3().setFromObject(b));
+        const common = box(a).clone().intersect(box(b));
         if (common.isEmpty()) return false;
         function collect(root) {
-          const out = [];
-          root.traverseVisible(o => {
-            if (o.isMesh) for (const t of triangles(o)) if (t.box.intersectsBox(common)) out.push(t);
-          });
-          return out;
+          if(!surfaces.has(root)){
+            const out=[];
+            root.traverseVisible(o=>{if(o.isMesh)out.push(...triangles(o));});
+            surfaces.set(root,out);
+          }
+          return surfaces.get(root).filter(t=>t.box.intersectsBox(common));
         }
         return intersects(collect(a), collect(b));
       }
       const hat = [], face = [];
       const skin = ranger.rig.head.children.find(o => o.isMesh);
       for (let frame = 0; frame <= 60; frame++) for (const mode of ['attack', 'channel', 'windup', 'idle', 'run', 'runningAttack']) {
+        bounds.clear();surfaces.clear();
         const time = frame / 10;
-        if(frame%10===0) {
-          const i=frame/10, style=k=>styles[(i+k)%styles.length];
+        if(frame%6===0) {
+          const i=frame/6, style=k=>styles[(i+k)%styles.length];
           for(const actor of [knight,frostRanger]) actor.rig.wear({armor:style(0),cape:style(1),weapon:style(2),shield:style(3),headwear:'frost'});
         }
         for (const actor of [mage, ranger, knight]) {
@@ -104,8 +127,20 @@ main(async () => {
           engine.pose(actor === mage ? frostMage.rig : frostRanger.rig, actor, time);
           ref.pose(actor === mage ? oldMage : oldRanger, actor, time);
         }
-        for (const rig of monsters) engine.pose(rig, mage, time);
+        engine.pose(tower.rig, knight, time);
+        for (const rig of otherMages) engine.pose(rig, mage, time);
         scene.updateMatrixWorld(true);
+        checkAttachments(tower.rig);
+        // Check actual vertices. The corners of a transformed bounding box
+        // extend well beyond the curved plate when the knight leans forward.
+        towerShield.traverseVisible(mesh=>{
+          if(!mesh.isMesh)return;
+          const pos=mesh.geometry.attributes.position;
+          for(let i=0;i<pos.count;i++){
+            if(point.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld).y<0)
+              throw Error('Tower shield below ground '+mode+' '+frame);
+          }
+        });
         checkAttachments(knight.rig);checkAttachments(frostRanger.rig);
         scene.traverse(o => { if (o.isSkinnedMesh) o.skeleton.update(); });
         for (const hatRig of mageRigs) for (const staffRig of mageRigs) {
@@ -124,7 +159,7 @@ main(async () => {
     });
     assert.deepEqual(result.hat, [], 'staff must clear the deformed hat mesh');
     assert.deepEqual(result.face, [], 'draw arm must clear the deformed face mesh');
-    console.log('PASS hero clearance: 9 × 9 hat/staff pairs and reference meshes clear across 61 samples each of attacks, channels, windups, idle, runs and running attacks');
+    console.log('PASS hero clearance: 9 shield spikes, grip and ground, 11 × 11 hat/staff pairs and reference meshes clear across 61 samples each of attacks, channels, windups, idle, runs and running attacks');
     return 0;
   } finally {
     if (browser) await browser.close();

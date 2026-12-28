@@ -39,7 +39,9 @@ main(async()=>{
       ok.multi=victims.every(e=>e.dead)&&!g.enemies.length&&!g.props.includes(keg)&&p.cds.u===11&&disposed===2;
       ok.fuse=g.zones.some(z=>z.kind==='sapperblast');
       updateWave(.01);
-      const bar=document.getElementById('arenaModBar');
+      const bar=document.getElementById('arenaModBar'),island=document.getElementById('waveIsland');
+      updateHUD();
+      ok.clearNotice=island.matches('.open.cleared')&&island.querySelector('#waveStatus.timing #left')?.textContent==='6s';
       ok.choice=g.phase==='cleared'&&g.phaseT===6&&!bar.hidden&&bar.children.length===3&&bar.querySelectorAll("svg.mod-art").length===3;
       p.x=keg.x;p.z=keg.z;p.inv=0;
       const hp=p.hp;
@@ -55,7 +57,12 @@ main(async()=>{
       ok.refill=g.props.length===3&&!g.props.includes(keg)&&g.props.includes(retained[1])&&g.props[2]!==retained[1];
       ok.pad=bar.hidden&&g.arenaMods.join()==='pillarSlam,chainWave'&&bar.querySelectorAll('kbd svg').length===3;
       startWave(7);g.phase='fight';
-      ok.banner=document.getElementById('banner').classList.contains('wave');
+      updateHUD();
+      ok.waveNotice=island.matches('.open:not(.cleared)')&&island.querySelector('#waveMessage').textContent.includes('7')&&
+        !island.querySelector('#waveStatus.timing')&&!document.querySelector('#banner.show');
+      g.time+=3;updateHUD();
+      ok.compact=!island.classList.contains('open')&&island.querySelector('#waveN').textContent==='7'&&
+        Number(island.querySelector('#left').textContent)===g.spawnQ.length+g.enemies.length;
       const [seal,barrel,second]=g.props;
       Object.assign(second,{x:12,z:0});
       Object.assign(barrel,{x:0,z:2});
@@ -153,6 +160,33 @@ main(async()=>{
     });
     for(const [k,v] of Object.entries(checks))assert(v,k+' '+JSON.stringify(checks));
     assert.deepEqual(errors,[]);
+    await page.context().close();
+
+    // DOM clicks also work off screen. Tap the painted cards, including after auto-rotation.
+    const touch=await openGame(browser,server.url,{
+      context:{hasTouch:true,isMobile:true,viewport:{width:844,height:390}},
+      documentTransform:html=>html.replace('window.__arenaCtl = ctl;',`
+        window.clearWave=n=>{
+          startWave(n);game.phase='fight';game.spawnQ=[];updateWave(.01);updateHUD();
+        };window.__arenaCtl = ctl;`)
+    });
+    await touch.page.tap('#btnStart');await touch.page.tap('#boon-0');
+    const cdp=await touch.ctx.newCDPSession(touch.page);
+    for(const [wave,width,height,index] of [[3,844,390,1],[6,390,844,2]]){
+      await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,mobile:true,deviceScaleFactor:1});
+      await touch.page.waitForFunction(rot=>document.body.classList.contains('rot90')===rot,height>width);
+      await touch.page.evaluate(n=>clearWave(n),wave);
+      const hits=await touch.page.locator('.amod-btn,#btnSkipWait').evaluateAll(buttons=>buttons.map(b=>{
+        const r=b.getBoundingClientRect();
+        return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&
+          b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+      }));
+      assert.deepEqual(hits,[true,true,true,true],'touch offers at wave '+wave);
+      await touch.page.locator('.amod-btn').nth(index).tap();
+      assert(await touch.page.isHidden('#arenaModBar'));
+    }
+    assert.deepEqual(await touch.page.evaluate(()=>__arena.game.arenaMods),['pillarSlam','chainWave']);
+    assert.deepEqual(touch.errors,[]);
     console.log('PASS variant rigs, barrel launch and fuse, fixed seals, skill indicators and modifiers');
   }finally{await browser?.close();await server.stop();}
 });

@@ -14,7 +14,7 @@ main(async () => {
         init:()=>localStorage.setItem('ec_autoatk','0'),
         documentTransform:s => s.replace('window.__arenaCtl = ctl;', `
           window.__joyTest = {
-            setup(){setTouch();forceLand=true;resize();},
+            toggleChar,setup(){setTouch();forceLand=true;resize();},
             shout(){
               characterYell(null,'Captain','Rise! Fall in!');
               characterYell(null,'Lingsha','Break the violet soul pin! It drains us to raise the fallen!',null,true);
@@ -61,7 +61,11 @@ main(async () => {
       const a={id:1,x:rect.x+rect.width/2,y:rect.y+rect.height/2};
       const rotated=(await state()).rot90;
       // The character sheet leaves the touch stick exposed, including forced landscape.
-      await page.tap('#btnChar');await frames(page,2);
+      await page.tap('#btnPause');await page.tap('#pauseChar');
+      assert(await page.isVisible('#charPanel')&&await page.isHidden('#stick'));
+      await page.tap('#cpClose');await page.tap('#btnResume');
+      // The direct character shortcut still opens a live, scrollable sheet.
+      await page.evaluate(()=>__joyTest.toggleChar());await frames(page,2);
       assert(await page.isVisible('#charPanel'));
       const down={...a,x:a.x-(rotated?rect.width*.4:0),y:a.y+(rotated?0:rect.height*.4)};
       await touch('touchStart',[a]);await touch('touchMove',[down]);await frames(page,5);
@@ -190,7 +194,7 @@ main(async () => {
         await touch('touchStart',held?[held,point]:[point]);
         await touch('touchEnd',held?[point]:[]);
         await frames(page,3);
-        const next={'#btnBag':'#bagPanel','#pauseBag':'#bagPanel','#upgradeBag':'#bagPanel','#btnPause':'#pause','#btnResume':'#stick'}[selector];
+        const next={'#pauseBag':'#bagPanel','#upgradeBag':'#bagPanel','#btnPause':'#pause','#btnResume':'#stick'}[selector];
         if(next) assert(await page.isVisible(next),selector+' must show '+next);
         else assert(await page.isHidden(selector),selector+' must close');
       }
@@ -200,21 +204,21 @@ main(async () => {
       }
       await page.evaluate(()=>{__arena.game.phaseT=500;});
       await holdStick();
-      await tapButton('#btnBag',right);
+      await tapButton('#btnPause',right);await tapButton('#pauseBag',right);
       assert.equal((await state()).id,null,'opening bag releases stick');
-      await tapButton('#bagClose',right);
+      await tapButton('#bagClose',right);await tapButton('#btnResume',right);
       await touch('touchMove',[a]);await touch('touchMove',[right]);await frames(page,2);
       assert.equal((await state()).ml,0,'old finger cannot resume walking');
       await touch('touchEnd',[]);
       await checkStick('second finger');
 
-      // The stick can be released before the finger on the bag button.
+      // The stick can be released before the finger on the menu button.
       await holdStick();
-      const second=await buttonPoint('#btnBag',2);
+      const second=await buttonPoint('#btnPause',2);
       await touch('touchStart',[right,second]);await touch('touchEnd',[right]);
       await touch('touchEnd',[]);await frames(page,3);
-      assert(await page.isVisible('#bagPanel'),'releasing stick first still opens bag');
-      await tapButton('#bagClose');
+      assert(await page.isVisible('#pause'),'releasing stick first still opens menu');
+      await tapButton('#btnResume');
       for(const cancel of ['outside','touchCancel']) {
         await holdStick();await touch('touchStart',[right,second]);
         if(cancel==='outside') {
@@ -224,7 +228,7 @@ main(async () => {
           await touch('touchEnd',[]);
         } else await touch('touchCancel',[]);
         await frames(page,3);
-        assert(await page.isHidden('#bagPanel'),cancel+' must not open bag');
+        assert(await page.isHidden('#pause'),cancel+' must not open the menu');
         assert.equal((await state()).ml,0,cancel+' stops on release');
       }
       await holdStick();
@@ -232,7 +236,7 @@ main(async () => {
       await touch('touchEnd',[]);await checkStick('two-finger pause');
       await tapButton('#btnPause');await tapButton('#pauseBag');await tapButton('#bagClose');
       assert(await page.isVisible('#pause'));await tapButton('#btnResume');await checkStick('pause');
-      for(let i=0;i<3;i++){await tapButton('#btnBag');await tapButton('#bagClose');}
+      for(let i=0;i<3;i++){await tapButton('#btnPause');await tapButton('#pauseBag');await tapButton('#bagClose');await tapButton('#btnResume');}
       await checkStick('reopen');
       await page.evaluate(()=>{
         const pad={index:0,mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:16},(_,i)=>({pressed:i===8}))};
@@ -241,8 +245,8 @@ main(async () => {
       await frames(page,4);assert(await page.isVisible('#bagPanel'));
       await page.evaluate(()=>{navigator.getGamepads()[0].buttons[8].pressed=false;});
       await tapButton('#bagClose');await checkStick('switch from pad');
-      await tapButton('#btnBag');await page.waitForSelector('#bagPanel:not([hidden])');await cdp.send('Emulation.setDeviceMetricsOverride',{width:viewport.height,height:viewport.width,mobile:true,deviceScaleFactor:1});
-      await frames(page,5);await tapButton('#bagClose');await checkStick('rotated');
+      await tapButton('#btnPause');await tapButton('#pauseBag');await page.waitForSelector('#bagPanel:not([hidden])');await cdp.send('Emulation.setDeviceMetricsOverride',{width:viewport.height,height:viewport.width,mobile:true,deviceScaleFactor:1});
+      await frames(page,5);await tapButton('#bagClose');await tapButton('#btnResume');await checkStick('rotated');
       assert.deepEqual(errors,[]);
       console.log('PASS joystick real touch: '+cls+' '+viewport.width+'x'+viewport.height+' movement, character scroll, fixed bounds, multi-touch camera, capture, cancel, pause');
       await ctx.close();

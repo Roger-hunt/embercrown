@@ -51,14 +51,23 @@
 .ally.down{color:#ffb9b2}
 .ally.down .ally-portrait{filter:grayscale(1);opacity:.65}
 
-/* The minimap and its encounter summary flow together as text changes. */
+/* The minimap owns the corner. Effects share its top edge, never its vertical flow. */
+#hud :is(#ruinsHUD,.hud-top){--map-size:118px}
+#ruinsHUD:not([hidden])~.hud-top .hud-right{padding-right:calc(var(--map-size) + 12px)}
+/* The whole map is the touch target. Only the small corner key covers the rim. */
+#ruinsMapMenu{
+  position:relative;display:block;pointer-events:auto;touch-action:manipulation;
+  background:none;border:0;padding:0;border-radius:50%;color:var(--brass)
+}
+#ruinsMapMenu .map-key{
+  position:absolute;right:-2px;top:-2px;width:clamp(22px,calc(var(--map-size) * .31),30px)
+}
 #ruinsTrack{
-  position:absolute;right:0;top:calc(var(--tool) + 12px);width:202px;
+  position:absolute;right:0;top:0;width:202px;
   display:grid;justify-items:end;gap:7px;font:600 13px/1.4 var(--f-body);
   color:var(--ivory);text-align:left;text-wrap:pretty
 }
-#hud:has(#buffBar:not(:empty):not([hidden])) #ruinsTrack{margin-top:32px}
-#ruinsMap{display:block;width:118px;height:118px;border:1px solid #dfc995;border-radius:50%;background:#0c192fe0;box-shadow:var(--hud-shadow)}
+#ruinsMap{display:block;width:var(--map-size);height:var(--map-size);border:1px solid #dfc995;border-radius:50%;background:#0c192fe0;box-shadow:var(--hud-shadow)}
 #ruinsDetails{width:100%;padding:4px 2px}
 #ruinsArea,#ruinsQuestTrack{color:var(--brass)}
 #ruinsQuestTrack:not(:empty),#ruinsCue:not(:empty){margin-top:4px;border-top:1px solid var(--edge);padding-top:4px}
@@ -67,19 +76,15 @@
 
 
 #hud #ruinsDetails #bossBar{position:static;width:100%;transform:none;text-align:left;margin:0 0 4px}
-#hud #ruinsDetails #bossPortrait .art{width:28px;height:28px;border-radius:4px}
 #hud #ruinsDetails #bossName{font-size:13px;margin:0}
 #hud #ruinsDetails #dangerClock{width:100%;margin:4px 0 0;padding:2px 0 5px;background:none;font-size:inherit}
 #hud #ruinsDetails #dangerClock i{height:2px}
-@media(max-height:445px),(orientation:portrait) and (max-width:445px){
-  #hud:has(#ruinsParty:not([hidden])) #buffBar{right:76px}
-}
 @media(max-height:560px),(max-width:880px){
   #ruinsPanel section{gap:7px;padding:13px 20px}
   #ruinsPanel p{font-size:13px}
 }
 @container hud (width < 920px){
-  #hud:has(#ruinsParty:not([hidden])) .frames{width:min(342px,100% - 164px);gap:3px 5px}
+  #hud:has(#ruinsParty:not([hidden])) .frames{width:min(342px,52%);gap:3px 5px}
   #ruinsParty{gap:2px}
   .ally{padding:2px 5px 3px 3px}
   .ally-head{font-size:11px;line-height:14px}
@@ -87,30 +92,27 @@
   .ally .ally-portrait{width:27px}
   #ruinsParty .ally-hp{height:12px}
   #ruinsParty .res{height:3px}
-  #ruinsTrack{top:46px}
 }
 /* If the objective already counts down this spell, only keep the cast progress. */
 #hud #ruinsDetails #dangerClock.shared{margin:2px 0 0;padding:0;height:2px}
 #ruinsDetails #dangerClock.shared span{display:none}
-@container ruins (height < 545px) or (width < 920px){
-  #ruinsMap{width:82px;height:82px}
+@container hud (height < 545px) or (width < 920px){
+  #hud :is(#ruinsHUD,.hud-top){--map-size:82px}
   #ruinsTrack{width:194px;gap:4px;font-size:11px;line-height:1.25}
   #ruinsDetails{padding:5px 7px}
   #hud #ruinsDetails #bossName{font-size:12px}
   #ruinsDetails .boss-info{row-gap:3px}
 }
-@container ruins (height < 430px){
-  #ruinsDetails #bossPortrait{display:none}
-  #ruinsMap{width:68px;height:68px}
-  #hud:has(#buffBar:not(:empty):not([hidden])) #ruinsTrack{margin-top:0}
+@container hud (height < 430px){
+  #hud :is(#ruinsHUD,.hud-top){--map-size:68px}
   #hud #ruinsDetails #bossBar{margin-bottom:2px}
   #ruinsDetails #bossPercent{font-size:11px}
   #hud #ruinsDetails #bossName{font-size:11px}
   #ruinsDetails #ruinsGoal.hazard~#ruinsCue{display:none}
 }
 /* Keep the short landscape layout above the touch ability arc, including rotated screens. */
-@container ruins (height < 350px){
-  #ruinsMap{width:54px;height:54px}
+@container hud (height < 350px){
+  #hud :is(#ruinsHUD,.hud-top){--map-size:54px}
   #ruinsDetails{padding:3px 6px}
   #ruinsTrack{gap:2px}
   #ruinsQuestTrack:not(:empty),#ruinsCue:not(:empty){margin:1px 0 0;padding:1px 0 0}

@@ -9,7 +9,7 @@ main(async()=>{
       context:{locale:'zh-CN',viewport:{width:812,height:375}},
       init:()=>{localStorage.ec_quality='low';localStorage.ec_autoatk='0';},
       documentTransform:html=>html.replace('window.__arenaCtl = ctl;',
-        'window.lookTest={get rig(){return preview.rig},mpEnt,mpRoster,CLS_IDS,demo:()=>demoToken};window.__arenaCtl = ctl;')
+        'window.lookTest={gearIcon,get angle(){return gallery.angle},get rig(){return preview.rig},mpEnt,mpRoster,CLS_IDS,demo:()=>demoToken};window.__arenaCtl = ctl;')
     });
     page.setDefaultTimeout(45000);
     const click=id=>page.click('#'+id);
@@ -29,10 +29,18 @@ main(async()=>{
     const cells=new Set();
     for(const slot of ['weapon','shield','headwear','armor','cape']){
       await page.click('#styleSlots [data-slot='+slot+']');
-      for(const pos of await looks.evaluateAll(arts=>arts.map(el=>el.style.backgroundPosition)))cells.add(pos);
+      for(const pos of await looks.evaluateAll(arts=>arts.map(el=>el.style.backgroundImage+' '+el.style.backgroundPosition)))cells.add(pos);
     }
-    assert.equal(cells.size,55,'each Knight look has its own preview');
+    assert.equal(cells.size,56,'each Knight look has its own preview');
+    assert.match(await page.textContent('#styleCount'),/\/ 56$/);
+    await page.click('#styleSlots [data-slot=shield]');
+    await wear('oathbreaker');
+    assert.equal((await model()).shield,'oathbreaker');
+    assert.equal(await page.evaluate(()=>lookTest.angle),-.085);
+    assert.ok(await page.isDisabled('#styleSave'));
+    assert.match(await page.textContent('#styleNote'),/黑骑士/);
     await page.click('#styleSlots [data-slot=weapon]');
+    assert.equal(await page.locator('#styleGrid [data-look=oathbreaker]').count(),0);
     await click('styleSet');
     assert.ok(await page.isDisabled('#styleSave'));
     assert.equal((await model()).shield,'eclipse');
@@ -82,6 +90,34 @@ main(async()=>{
     assert.deepEqual((await profile()).worn,{});
     await click('btnContinue');assert.equal(await page.evaluate(()=>__arena.player.rig.outfit.cape),'base');
     console.log('PASS banked looks, salvage, preview, cancel, Legendary first clear, mixed slots, reset, resume and stat isolation');
+    const piece=await page.evaluate(async()=>{
+      const cls='knight',gear=RunGear.create(cls),boss={boss:true,type:'blackKnight'};
+      const random=Math.random,results=[];
+      try{
+        for(let i=0;i<5;i++){
+          Math.random=()=>.1+i/5;
+          results.push(RunGear.roll(cls,15,20,boss,gear,0));
+        }
+      }finally{Math.random=random;}
+      const drops=results.filter(o=>o.style==='oathbreaker');
+      if(drops.length!==1||drops[0].slot!=='shield')throw Error('Unexpected shield rotation');
+      const {item}=RunGear.receive(gear,drops[0]);
+      const icon=lookTest.gearIcon(cls,'shield',item).querySelector('img');
+      await icon.decode();
+      if(!RunGear.swap(gear,'shield',item))throw Error('equip');
+      const saved=RunGear.create(cls,JSON.parse(JSON.stringify(gear)));
+      const other={...item,slot:'weapon'};
+      const invalid=RunGear.receive(gear,other)||RunGear.receive(RunGear.create('mage'),item);
+      GearStash.save('solo',{gear,cls,runId:'spine',cycle:0,wave:15},[item]);
+      const id=item.style,code=HeroGear.encode({shield:id,headwear:'none'});
+      return [RunGear.name(cls,item,cn=>cn),RunGear.setId({...item,rank:9}),icon.naturalWidth,
+        saved.worn.shield.style,!!invalid,GearStash.saveStyle(cls,{shield:id}),
+        GearStash.saveStyle(cls,{weapon:id}),HeroGear.decode(cls,code),HeroGear.decode('mage',code)];
+    });
+    assert.deepEqual(piece,['背誓者之盾',null,256,'oathbreaker',false,true,false,
+      {shield:'oathbreaker',headwear:'none'},{headwear:'none'}]);
+    assert.equal((await profile()).worn.shield,'oathbreaker');
+    console.log('PASS Oathbreaker shield drop, icon, equip, bank, restore and slot restrictions');
     const network=await page.evaluate(async()=>{
       const {mpEnt,mpRoster,CLS_IDS,demo}=lookTest,n=__arena.net;
       const ws=new WebSocket('ws://'+location.host+'/ws');

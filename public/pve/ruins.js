@@ -186,7 +186,7 @@ window.MoonRuins = function (h) {
     const {hp,res,cds,cdMax,gear,calm}=p;
     const data={v:1,quest:r.quest,clearTime:r.clearTime,runId:r.runId,difficulty:r.difficulty,retries:r.retries,cls,seed,room,done,time,stats,pending,dawn,puzzle,hp,res,cds,cdMax,gear,calm,
       boons:p.boons.flatMap(b=>Array(b.count).fill(BOONS.indexOf(b.boon))),
-      partner:r.party[0].id,party:r.party.map(({hp,res,healCD,wardCD,tauntCD,lightCD})=>({hp,res,healCD,wardCD,tauntCD,lightCD}))};
+      partner:r.party[0].id,party:r.party.map(({hp,res,healCD,wardCD,tauntCD,lightCD,ultCD})=>({hp,res,healCD,wardCD,tauntCD,lightCD,ultCD}))};
     checkpoint=JSON.stringify(data);
     try{
       if(firstEntry)return GearStash.beginRuins(data);
@@ -273,7 +273,7 @@ window.MoonRuins = function (h) {
     for(const cls of Object.keys(CLASSES)){
       const btn=button('ruins-'+cls,label(cls),()=>{selectParty(cls);lobby();$('ruins-'+cls).focus();},row);
       btn.classList.add('hero-row','ruins-class');
-      btn.insertAdjacentHTML('afterbegin',h.runeIcon(CLASSES[cls].rune));
+      btn.insertAdjacentHTML('afterbegin',h.savedPortrait(cls));
       if(valid(GearStash.checkpoint('ruins',cls))){
         btn.classList.add('has-save');btn.title=t('有副本进度','Saved dungeon');
       }
@@ -361,7 +361,7 @@ window.MoonRuins = function (h) {
       const resource=CLASSES[id]?.res||'mana',saved=savedParty?.[i];
       const res=Number.isFinite(saved?.res)?Math.min(100,Math.max(0,saved.res)):h.RES[resource].start;
       scene.add(rig.root);
-      return {maxHp,hp:maxHp,healCD:0,wardCD:0,tauntCD:0,lightCD:0,inv:0,cd:0,...saved,resource,res,
+      return {maxHp,hp:maxHp,ultCD:0,healCD:0,wardCD:0,tauntCD:0,lightCD:0,inv:0,cd:0,...saved,resource,res,
         id,rig,root:rig.root,r:.44,style:id==='priest'?'cast':CLASSES[id].style,seed:i,atkDur:.32,walk:0,atkT:0,windK:0};
     });
     $('ruinsDetails').prepend($('bossBar'));
@@ -976,7 +976,77 @@ window.MoonRuins = function (h) {
       action(n,n,t('盾牌格挡','Block'),0xffd859,.85);
     }
   }
+  // Share the party cast bar and particle pool. Never route companion hits
+  // through player spells (talents, crits and player-only targets).
+  const finishers={
+    mage:{label:['星火陨落','Starfall'],color:0xffa259,radius:4,hit:112,splash:64,dur:.82},
+    ranger:{label:['穿云齐射','Sky Volley'],color:0x77ffb8,radius:3.6,hit:126,splash:55,dur:.62}
+  };
+  function burstTarget(n,spell){
+    const foes=g.enemies.filter(e=>!e.dead&&!e.solo&&!e.immune&&!(e.invT>0)&&dist(e,n)<=16);
+    // Wait until the crystal is in reach instead of spending the cooldown
+    // on its closer escorts as the party approaches.
+    if(r.drain){
+      const pin=closest(p,foes.filter(e=>e.kind==='pin'));
+      return r.focus?.kind==='pin'&&foes.includes(r.focus)?r.focus:pin;
+    }
+    if(g.boss?.stagger>0&&foes.includes(g.boss))return g.boss;
+    // Hold for the first mechanic if the boss is alone.
+    let best,count=1;
+    for(const e of foes){
+      const hits=foes.filter(m=>dist(m,e)<=spell.radius).length;
+      if(hits>count){best=e;count=hits;}
+    }
+    if(best)return best;
+    if(r.elapsed>=10)return foes.includes(g.boss)?g.boss:closest(n,foes);
+  }
+  function companionBurst(n,spell){
+    if(n.ultCD>0||n.res<20)return;
+    const c=n.cast;
+    if(!c&&n.cd>.95)return;
+    if(c&&(!g.enemies.includes(c.target)||c.target.dead||c.target.immune||dist(n,c.target)>17)){
+      n.cast=null;return;
+    }
+    if(!c){
+      const target=burstTarget(n,spell);
+      if(!target)return;
+      n.cast={...spell,label:t(...spell.label),until:r.time+spell.dur,target};
+      h.burst(n.x,1.5,n.z,spell.color,6,2,.14,.4);
+      return;
+    }
+    const q=c.target,left=c.until-r.time;
+    if(left>0){
+      if(left<.32&&!c.fired){
+        c.fired=true;
+        const mage=n.id==='mage',x=mage?q.x:n.x,z=mage?q.z:n.z,y=mage?6:1.5;
+        for(let i=-3;i<=3;i++){
+          const a=i*2.4;
+          h.spark(x,y,z,(q.x-x+Math.sin(a)*.55)/left,(.9-y)/left,(q.z-z+Math.cos(a)*.55)/left,
+            i%2?spell.color:0xfff4ca,mage?.28:.17,left,0);
+        }
+      }
+      return;
+    }
+    n.cast=null;n.ultCD=14;n.res-=20;n.cd=1.24;n.atkT=n.atkDur;
+    action(n,q,c.label,c.color,1.1);
+    const record=r.stats.ultimates??={casts:0,hits:0,damage:0};
+    record.casts++;
+    for(const e of g.enemies.slice()){
+      if(e.dead||e.solo||e.immune||dist(e,q)>spell.radius)continue;
+      const before=e.hp;
+      h.hurtEnemy(e,1,{ally:n,amount:e===q?spell.hit:spell.splash,fx:n.x,fz:n.z});
+      if(e.hp<before){
+        record.hits++;record.damage+=before-e.hp;
+        h.burst(e.x,1,e.z,c.color,e===q?14:5);
+      }
+    }
+  }
   function support(n){
+    if(finishers[n.id]){
+      if(r.song||r.flower?.target===n)n.cast=null;
+      else companionBurst(n,finishers[n.id]);
+      return;
+    }
     if(n.id==='knight')return guard(n);
     if(n.id!=='priest')return;
     const team=living(),weak=team.sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
@@ -1056,7 +1126,8 @@ window.MoonRuins = function (h) {
       const strike=(enemy,amount)=>h.hurtEnemy(enemy,1,{ally:n,amount,fx:n.x,fz:n.z});
       const cost={knight:0,mage:11,ranger:12,priest:4}[n.id];
       // Keep enough mana for an emergency shield and heal together.
-      if(n.res<cost+(n.id==='priest'?42:0))return;
+      const reserve=n.id==='priest'?42:finishers[n.id]&&n.ultCD<=3?20:0;
+      if(n.res<cost+reserve)return;
       n.res-=cost;
       n.cd=1.24;n.atkT=n.atkDur;
       if(n.id==='priest'){
@@ -1093,7 +1164,7 @@ window.MoonRuins = function (h) {
         n.root.rotation.x=-1.48;n.progress=r.reviving===n?n.progress+dt:0;
         if(n.progress>=2){n.raised=true;raise(n,.35);r.reviving=null;}continue;
       }
-      for(const cd of ['inv','healCD','wardCD','tauntCD','lightCD','cd','atkT'])n[cd]-=dt;
+      for(const cd of ['inv','healCD','wardCD','tauntCD','lightCD','ultCD','cd','atkT'])n[cd]-=dt;
       if(n.resource!=='rage')n.res=Math.min(100,n.res+dt*(r.combat?h.RES[n.resource].regen:18));
       else if(!r.combat)n.res=Math.max(0,n.res-dt*h.RES.rage.decay);
       if(r.time>=n.wardUntil)n.ward=0;
@@ -1567,5 +1638,5 @@ window.MoonRuins = function (h) {
     if(p.dead&&(r.rescued||!living().length||(r.down-=dt)<=0))return fail();
     hud();stage.draw(r);
   }
-  return {stream,backdrop:stage.backdrop,standalone,ready,migrate,path,cycleName,syncPath,openLobby,tierName,waveNotice,tick,leave,save,damage,killed,priority,upgrade,chosen,ending};
+  return {stream,backdrop:stage.backdrop,standalone,ready,migrate,path,cycleName,syncPath,openLobby,tierName,roomName:name,waveNotice,tick,leave,save,damage,killed,priority,upgrade,chosen,ending};
 };

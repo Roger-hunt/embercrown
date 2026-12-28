@@ -55,16 +55,39 @@ main(async()=>{
       check(!hero('pool')&&!hero('flower'),'leave pool');
       g.ruins=null;target(e);
     });
+    // Starting a run enters fullscreen. Resize the emulated viewport, not the OS window.
+    await page.emulateMedia({reducedMotion:"reduce"});
+    const cdp=await page.context().newCDPSession(page);
     for(const [width,height] of [[1280,720],[812,375],[640,360]]){
-      await page.setViewportSize({width,height});
+      await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,mobile:false,deviceScaleFactor:1});
+      await page.waitForFunction(([w,h])=>innerWidth===w&&innerHeight===h,[width,height]);
       assert.ok(await page.evaluate(()=>{
         const rect=sel=>document.querySelector(sel).getBoundingClientRect();
         const boss=rect('#bossBar'),bar=rect('#buffBar');
-        return boss.left>innerWidth/2&&boss.top>=bar.bottom&&
+        const menu=rect('#btnPause'),hud=rect('#hud');
+        const buffs=document.querySelector('#buffBar'),icon=rect('#buffBar .buff-btn');
+        buffs.hidden=true;
+        const empty=rect('#bossBar');
+        buffs.hidden=false;
+        const island=rect('#waveIsland'),line=document.querySelector('#waveLine');
+        return island.left>=rect('#tFrame').right&&island.right<=rect('.hud-right').left&&
+          line.scrollWidth<=line.clientWidth&&rect('#waveEvent').width>0&&
+          boss.left>innerWidth/2&&boss.top>=bar.bottom&&boss.top===empty.top&&boss.left===empty.left&&
+          !rect('.hud-tools').width&&menu.width>=32&&menu.width===menu.height&&
+          Math.abs(menu.right-hud.right)<1&&menu.top===hud.top&&bar.right<=menu.left&&
+          menu.bottom<=boss.top&&getComputedStyle(document.querySelector('#btnPause')).borderRadius==='50%'&&
+          icon.width>=27&&icon.top===hud.top&&
           rect('#targetEffects').top>=rect('#tFrame').bottom&&
           ['#bossBar','.boss-head'].every(s=>getComputedStyle(document.querySelector(s)).backgroundColor==='rgba(0, 0, 0, 0)');
       }),'unobstructed HUD at '+width);
     }
+    await page.click('#btnPause');
+    assert(await page.isVisible('#pause.solo-menu'));
+    assert.equal(await page.locator('#pause .mini-btn:visible').count(),4);
+    assert.match(await page.textContent('#pauseP'),/无尽|Endless/);
+    await page.click('#pauseChar');await page.click('#cpClose');
+    assert.equal(await page.evaluate(()=>__arena.game.state),'paused');
+    await page.click('#btnResume');
     await page.evaluate(()=>{
       const h=hudTest,find=s=>document.querySelector(s);
       const gp={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false}))};

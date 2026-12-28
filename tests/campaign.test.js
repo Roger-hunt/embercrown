@@ -147,7 +147,7 @@ main(async()=>{
         });
         const [balance,level,dmg]=await status();
         assert.deepEqual([balance,level],[10,0]);
-        await click('btnBag');await click('bagForge');
+        await page.keyboard.press('b');await click('bagForge');
         const forge=page.locator('#forgeList [data-slot=weapon] button');
         await forge.click();
         assert.deepEqual(await status(),[6,1,dmg+2]);

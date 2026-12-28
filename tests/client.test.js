@@ -18,7 +18,7 @@ let fail = 0; const check = (n, ok, d) => { if (!ok) fail++; console.log((ok ? '
     await page.evaluate(() => { document.getElementById('inBots').value = '2'; });
     await page.click('#btnCreateGo'); await page.click('#btnDiffGo');
     await page.waitForFunction(() => window.__arena.game.state === 'mp' && window.__arena.net.me && window.__arena.net.ents.size >= 3, null, { timeout: 15000 });
-    check('Multiplayer shows latency and score without solo talents',await page.isVisible('#pingPlate')&&await page.isVisible('#mpPlate')&&await page.isHidden('#btnTalents'));
+    check('Multiplayer shows latency and score without solo talents',await page.isVisible('#pingPlate')&&await page.isVisible('#mpPlate')&&await page.isVisible('#mpPause')&&await page.isVisible('#board')&&await page.isHidden('#btnPause')&&await page.isHidden('#pauseTalents'));
     await page.evaluate(() => { const n = window.__arena.net, h = n.ws.onmessage; n.ws.onmessage = ev => { try { const m = JSON.parse(ev.data); if (m.t === 's') window.__lastS = m; } catch (e) {} if (!window.__hold) h(ev); }; window.__inject = evs => { const m = JSON.parse(JSON.stringify(window.__lastS)); m.w.ev = evs; m.ack = 0; h({ data: JSON.stringify(m) }); }; });
     await sleep(1500);
     const ids = await page.evaluate(() => { const n = window.__arena.net; return { me: n.id, o: [...n.ents.keys()].filter(i => i !== n.id) }; });
@@ -37,16 +37,16 @@ let fail = 0; const check = (n, ok, d) => { if (!ok) fail++; console.log((ok ? '
     await page.evaluate(() => setTimeout(() => window.__playVoiceTest && window.__playVoiceTest(), 0));
     await mm;
     // crowd toggle
-    const crowd = () => page.evaluate(() => { let v = 0, n = 0; window.__lastScene.traverse(o => { if (o.isInstancedMesh && o.count > 100 && o.count < 600) { n++; if (o.visible) v++; } }); return v + '/' + n; });
+    const crowd = () => page.evaluate(() => { let v = 0, n = 0; window.__lastScene.traverse(o => { if (o.isInstancedMesh && o.name.startsWith('crowd-')) { n++; if (o.visible) v++; } }); return v + '/' + n; });
     await page.evaluate(() => { window.__hold = false; }); await page.keyboard.press('Escape'); await sleep(400);
     await page.click('#btnSettings');
     const before = await crowd(); await page.click('#btnCrowd'); await frames(page, 3); const off = await crowd();
     const label = await page.textContent('#btnCrowd span');
-    check('crowd switch hides the crowd', before === '2/2' && off === '0/2', before + ' -> ' + off + ', label "' + label + '"');
+    check('crowd switch hides the crowd', before === '4/4' && off === '0/4', before + ' -> ' + off + ', label "' + label + '"');
     await page.click('#btnSettingsBack');
     check('settings return to match menu', await page.isVisible('#pause') && await page.evaluate(()=>__arena.net.menu));
     await page.reload(); await enter(page); await frames(page, 3);          // 已登录：不再出现口令页，只过登录加载页
-    check('crowd setting and login survive a reload', (await crowd()) === '0/2', await crowd());
+    check('crowd setting and login survive a reload', (await crowd()) === '0/4', await crowd());
     await page.evaluate(() => { try { localStorage.removeItem('ec_crowd'); } catch (e) {} });
     check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
     await ctx.close();

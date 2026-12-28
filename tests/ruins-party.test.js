@@ -6,7 +6,9 @@ main(async()=>{
   try{
     for(const partner of ['mage','ranger']){
       const {ctx,page,errors}=await openGame(browser,server.url+'pve/?class=knight&partner='+partner,{
-        gate:false,init:()=>{localStorage['embercrown-best-cleared']??='1';
+        gate:false,documentTransform:html=>html.replace('window.__arenaCtl = ctl;',
+          'window.partyStep=()=>ruins.tick(.05);window.__arenaCtl = ctl;'),
+        init:()=>{localStorage['embercrown-best-cleared']??='1';
           localStorage.setItem('ec_quality','low');localStorage.setItem('ec_autoatk','0');
           // Force opposite preview rolls across reloads, leaving the run seed untouched.
           const random=crypto.getRandomValues.bind(crypto);
@@ -34,6 +36,45 @@ main(async()=>{
       await page.waitForFunction(()=>__arena.game.enemies.some(e=>e.lightUntil>__arena.game.ruins.time));
       await page.evaluate(()=>{const {game:g,player:p}=__arena;g.ruins.rescued=true;p.hp=0;p.dead=true;});
       await page.click('#ruinsRetry');assert.deepEqual(await ids(),[partner,'priest']);
+      const report=await page.evaluate(()=>{
+        const {game:g,player:p,hurtEnemy}=__arena,r=g.ruins,n=r.party[0];
+        const check=(v,msg)=>{if(!v)throw Error(n.id+' '+msg);};
+        const step=(count=1)=>{for(let i=0;i<count;i++)partyStep();};
+        p.z=2;step();n.res=0;step(2);
+        check(!n.cast,'insufficient resource');
+        n.res=100;step();
+        check(n.cast&&n.frame.skill.textContent===n.cast.label&&n.cast.target.x===0,'cluster and HUD');
+        const label=n.cast.label;
+        // Lose the whole pack during wind-up. Reacquire the new pin with no wasted cost.
+        for(const e of g.enemies.slice())hurtEnemy(e,1e6);
+        step();check(!n.cast&&n.res===100&&n.ultCD<=0,'cancel');
+        for(let i=0;i<16&&!n.cast;i++)step();
+        check(n.cast?.target.kind==='pin','approach before spending the burst on escorts');
+        const pin=n.cast.target;
+        p.dead=true;p.hp=0;r.down=12;r.helper=n;r.progress=.1;step();
+        check(!n.cast&&n.res===100&&n.ultCD<=0,'rescue overrides burst');
+        p.dead=false;p.hp=p.maxHp;r.progress=0;r.helper=null;step();
+        check(n.cast?.target===pin,'reacquired');
+        const before=pin.hp;
+        for(let i=0;i<25&&!r.stats.ultimates;i++)step();
+        const {casts,hits,damage}=r.stats.ultimates;
+        check(casts===1&&hits===3&&damage>before-pin.hp&&pin.hp>0&&pin.hp<before,'multi-hit pin');
+        check(n.ultCD===14&&n.res===80&&n.frame.skill.textContent===label,'release, cooldown and cost');
+        step(36);check(r.stats.ultimates.casts===1,'no repeated burst');
+        // Move to the actual captain and isolate the stagger multiplier from priest attacks.
+        r.victory=true;step();
+        p.x=r.doors[0].x;p.z=r.doors[0].z;step();document.getElementById('questAction').click();
+        p.x=0;p.z=0;step();p.z=r.doors[0].z;step();p.z=7;step();
+        const boss=g.boss;
+        for(const e of g.enemies.slice())if(e!==boss)hurtEnemy(e,1e6);
+        n.z=5;n.ultCD=n.cd=0;n.res=100;r.party[1].cd=10;
+        step();check(!n.cast,'save for mechanic');
+        boss.stagger=3;n.cd=0;
+        for(let i=0;i<25&&r.stats.ultimates.casts===1;i++)step();
+        check(r.stats.ultimates.damage-damage===Math.round((n.id==='mage'?112:126)*1.25),'stagger');
+        return {label,...r.stats.ultimates};
+      });
+      console.log('PASS companion burst',report);
       assert.deepEqual(errors,[]);await ctx.close();
       console.log('PASS knight + '+partner+' + priest, reload, taunt, heal, ward, mark and retry');
     }
@@ -46,6 +87,7 @@ main(async()=>{
     await page.fill('#inPass',PASS);await page.click('#btnGate');await page.click('#ruinsStart');
     const result=await page.evaluate(()=>{
       const {game:g,player:p}=__arena,r=g.ruins,[tank,priest]=r.party;
+      if(tank.root.userData.appearance!=='starshield')throw Error('companion knight not using default kit');
       p.z=7;advance();r.victory=true;advance();
       p.x=r.doors[0].x;p.z=r.doors[0].z;advance();document.getElementById('questAction').click();
       p.x=0;p.z=0;advance();p.z=r.doors[0].z;advance();p.z=7;advance();

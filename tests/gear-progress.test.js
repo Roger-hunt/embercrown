@@ -25,7 +25,7 @@ main(async()=>{
     assert(await page.isVisible('#upgrade'));await button(1,false);
     await press(2);
     assert.deepEqual(await page.evaluate(()=>[__arena.game.wave,__arena.player.boons.length]),[1,1]);
-    assert(await page.isVisible('#btnTalents kbd svg[data-pad="14"]'));
+    assert(await page.isVisible('#btnPause')&&await page.isHidden('.hud-tools'));
     await press(14);await focused('#talentPanel');
     await press(8);assert(await page.isHidden('#bagPanel'));
     await press(1);assert(await page.isHidden('#talentPanel'));
@@ -50,8 +50,9 @@ main(async()=>{
     const original=await camera();
     await button(10,true);await drive(3,-1);
     const near=await camera();assert(near.dist<original.dist);assert.equal(near.pitch,original.pitch);
-    await drive(3,1);const far=await camera();assert(far.dist>near.dist);assert.equal(far.pitch,original.pitch);
-    await drive(3,0);await button(10,false);await drive(3,1);
+    // Sample after releasing the stick. Another animation frame can run between Playwright calls.
+    await drive(3,1);await drive(3,0);const far=await camera();assert(far.dist>near.dist);assert.equal(far.pitch,original.pitch);
+    await button(10,false);await drive(3,1);
     assert((await camera()).pitch>far.pitch);assert.equal((await camera()).dist,far.dist);
     await drive(3,0);await press(12);
     await page.keyboard.press('KeyC');await page.keyboard.press('KeyC');

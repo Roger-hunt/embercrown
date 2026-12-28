@@ -181,7 +181,7 @@ main(async()=>{
       return bar.top>=map.bottom&&goal.top>=bar.bottom&&bar.right<=map.right+1&&
         (bubble.right<=bar.left||bubble.top>=goal.bottom||bubble.bottom<=bar.top);
     }),'Captain summary and objective sit below the map, clear of speech');
-    assert(await page.isVisible('#bossPortrait .art-enemies'));
+    assert.equal(await page.locator('#bossPortrait').count(),0);
     assert.match(await page.textContent('#bossName small'),/白枝铁卫指挥官|Whitebough/);
     await act(()=>{a.game.boss.hp=2000;});
     assert.ok(await page.evaluate(()=>{

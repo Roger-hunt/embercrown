@@ -127,7 +127,7 @@ window.GearStash = (() => {
   }
   function learn(db,cls,item){
     if(!item||item.armorType!==RunGear.proficiency[cls]||!RunGear.slots(cls).includes(item.slot)||
-       !Object.hasOwn(RunGear.appearances,item.style)||item.style==='base')return false;
+       !RunGear.validStyle(item.slot,item.style)||item.style==='base')return false;
     const list=album(db,cls).unlocked[item.slot]??=[];
     if(list.includes(item.style))return false;
     list.push(item.style);
@@ -149,7 +149,7 @@ window.GearStash = (() => {
   function canWear(book,slot,style){
     if(style==='none')return slot==='headwear'||slot==='cape';
     if(style==='eclipse')return book.eclipse===true;
-    return style==='base'||(Object.hasOwn(RunGear.appearances,style)&&book.unlocked[slot]?.includes(style));
+    return style==='base'||(RunGear.validStyle(slot,style)&&book.unlocked[slot]?.includes(style));
   }
   function wardrobe(cls){
     let book;

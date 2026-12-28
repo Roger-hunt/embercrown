@@ -93,6 +93,26 @@ main(async()=>{
           boss.top>=rect('#ruinsMap').bottom&&rect('#ruinsDetails').bottom<rect('.slot[data-k=u]').top&&
           document.querySelector('#tName').textContent.includes('魂钉')&&document.querySelector('#bossPercent').textContent.endsWith('%');
       }), 'Pin selection keeps boss information below the map and above skills at '+width);
+      assert.ok(await page.evaluate(()=>{
+        const rect=sel=>document.querySelector(sel).getBoundingClientRect();
+        const anchors=()=>['#ruinsMap','#bossBar','#dangerClock','#ruinsGoal'].map(sel=>{
+          const {x,y}=rect(sel);
+          return [x,y];
+        }).join();
+        const bar=document.querySelector('#buffBar'),original=[...bar.children],hidden=bar.hidden;
+        bar.replaceChildren();
+        bar.hidden=true;
+        const empty=anchors();
+        for(let i=0;i<20;i++)bar.append(Object.assign(document.createElement('button'),{className:'buff-btn'}));
+        bar.hidden=false;
+        const map=rect('#ruinsMap'),key=rect('#ruinsMapMenu .map-key');
+        const stable=anchors()===empty&&map.top===rect('#hud').top&&rect('#buffBar').right<=map.left&&
+          bar.scrollWidth>bar.clientWidth&&!rect('.hud-tools').width&&[map,key].every(r=>
+            document.querySelector('#ruinsMapMenu').contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)));
+        bar.replaceChildren(...original);
+        bar.hidden=hidden;
+        return stable&&anchors()===empty;
+      }), 'Buff overflow keeps minimap, boss and warnings fixed and menu reachable at '+width);
     }
     release();
     await page.waitForFunction(()=>readyVoice('well'));

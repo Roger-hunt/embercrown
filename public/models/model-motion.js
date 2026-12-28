@@ -2,6 +2,7 @@
 // The upgraded skeleton faces +Z. Its right shoulder is at negative X.
 window.animateModel = (() => {
   const T=THREE, smooth=T.MathUtils.smoothstep;
+  const forward=new T.Vector3(0,0,1);
   const down=new T.Vector3(0,-1,0), dir=new T.Vector3(), bend=new T.Vector3();
   const parentQ=new T.Quaternion(), angles=new T.Euler();
   // Orient the grip in chest space, cancelling the elbow and shoulder rotations.
@@ -99,13 +100,23 @@ window.animateModel = (() => {
       g.foreR.rotation.x=-.34-.26*lift+.29*finish-.25*run;
       if(g.guard) {
         g.armL.rotation.x=-.46-.12*sw-.35*cast;g.foreL.rotation.x=-1.19;
-        wrist(g.armL,g.foreL,g.handL,-.12,.35,-.19);
+        if(g.outfit?.shield==='oathbreaker'){
+          // Carry the tower shield outside the visor and lift the lower
+          // corners through the forward lean of a running slash.
+          g.armL.rotation.set(-.57-.19*run-.26*finish-.14*cast,0,.4);
+          wrist(g.armL,g.foreL,g.handL,-.065,.425,.101);
+        }else wrist(g.armL,g.foreL,g.handL,-.12,.35,-.19);
       } else if(heavy) g.armL.rotation.x-=.69*lift+1.1*finish;
       const rest=heavy?-.79:key==='deepOne'?-.62:-.96;
       const pitch=T.MathUtils.lerp(rest,-2.19,lift)+(.14-rest)*finish+.24*sw-.47*cast;
       const roll=-Math.PI/2-(active?.76*smooth(stroke,0,.68)*(1-returning):0);
       // Preserve the edge direction through the mirrored torso turn.
       g.handR.rotation.set(pitch-g.armR.rotation.x-g.foreR.rotation.x,-.21,roll);
+      // Carry the broad crossguard outside the visor during the wind-up.
+      if(g.root.userData.appearance==='starshield'){
+        const raise=smooth(-g.armR.rotation.x,.68,2.45);
+        if(raise)g.armR.rotateOnWorldAxis(forward,.87*raise);
+      }
     }
     g.head.rotation.set(-.025*breath+.04*run,-g.torso.rotation.y*.7,-.024*sw);
   };

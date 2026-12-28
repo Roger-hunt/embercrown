@@ -9,21 +9,25 @@ window.HeroGear = (() => {
     base:['赤誓','Ember'],frost:['星霜','Frost'],dawn:['曜阳','Sun'],jade:['翠羽','Jade'],
     goblin:['哥布林','Goblin'],deepOne:['深潜','Tide'],
     skeleton:['骸骨','Bone'],cultist:['教团','Cult'],
-    lich:['巫妖','Lich'],blackKnight:['黑骑士','Dread'],none:['卸下','Off']
+    lich:['巫妖','Lich'],blackKnight:['黑骑士','Dread'],none:['卸下','Off'],
+    oathbreaker:['背誓者之盾','Oathbreaker’s Shield']
   };
-  const outfits=Object.keys(styles).filter(k=>k!=='none');
+  const outfits=Object.keys(styles).filter(k=>k!=='none'&&k!=='oathbreaker');
+  // A single inventory slot may span multiple moving joints. The joints stay
+  // on the wearer, only their local geometry is swapped.
+  const clothing=['belt','bracerL','bracerR','bootL','bootR'];
   const armor = {
-    knight:['chest','shoulderL','shoulderR','mantle'],
-    ranger:['harness','shoulderL','shoulderR','mantle'],
-    mage:['skirt','bracerL','bracerR','mantle']
+    knight:[...clothing,'thighL','thighR','chest','shoulderL','shoulderR','mantle'],
+    ranger:[...clothing,'harness','shoulderL','shoulderR','mantle'],
+    mage:[...clothing,'skirt','mantle','charm']
   };
   const heroes = Object.keys(armor);
   function parts(cls) {
     if (!heroes.includes(cls)) return {};
-    return {weapon:[cls==='ranger'?'offHand':'mainHand'], ...(cls==='knight'?{shield:['offHand']}:{}),
+    return {weapon:cls==='ranger'?['offHand','back']:['mainHand'], ...(cls==='knight'?{shield:['offHand']}:{}),
       headwear:['headwear'],armor:armor[cls],cape:['cape']};
   }
-  const options = slot => slot==='headwear'||slot==='cape' ? [...outfits,'none'] : outfits;
+  const options = slot => slot==='headwear'||slot==='cape' ? [...outfits,'none'] : slot==='shield'?[...outfits,'oathbreaker']:outfits;
   function normalize(cls, value) {
     const result={};
     for(const slot of Object.keys(parts(cls))) result[slot]=options(slot).includes(value?.[slot])?value[slot]:'base';
@@ -122,13 +126,19 @@ window.HeroGear = (() => {
   // Stable order for the optional roster field, independent of inventory data.
   const codes=['','base','frost','dawn','jade','goblin','deepOne','skeleton','cultist','lich','blackKnight','none','eclipse'];
   function encode(worn){
-    const value=Object.keys(slots).map(k=>Math.max(0,codes.indexOf(worn[k])).toString(16)).join('');
+    // Shield cannot be hidden. Its unused 'b' code stays within the existing
+    // five-character roster and older clients fall back to the default shield.
+    const value=Object.keys(slots).map(k=>{
+      if(k==='shield'&&worn[k]==='oathbreaker')return 'b';
+      if(worn[k]==='none'&&k!=='headwear'&&k!=='cape')return '0';
+      return Math.max(0,codes.indexOf(worn[k])).toString(16);
+    }).join('');
     return value==='00000'?undefined:value;
   }
   function decode(cls,value){
     const out={},allowed=parts(cls);
     if(typeof value==='string'&&/^[0-9a-c]{5}$/.test(value))Object.keys(slots).forEach((slot,i)=>{
-      const style=codes[parseInt(value[i],16)];
+      const style=slot==='shield'&&value[i]==='b'?'oathbreaker':codes[parseInt(value[i],16)];
       if(style&&allowed[slot]&&(style==='eclipse'||options(slot).includes(style)))out[slot]=style;
     });
     return out;

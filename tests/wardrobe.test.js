@@ -57,7 +57,12 @@ main(async()=>{
       GearStash.save('solo',{gear,cls,runId:'epic',cycle:2,wave:15},[]);
       GearStash.finishRuins({v:1,best:{},records:[{},{},{knight:150}],last:{cls,runId:'epic-clear',difficulty:2,stats:{},time:150}},true);
     });
-    await click('styleButton');await wear('frost');
+    await click('styleButton');
+    assert.equal((await model()).shield,'eclipse','draft persists across reopen');
+    assert.ok(await page.isDisabled('#styleSave'));
+    await click('styleRevert');
+    assert.equal((await model()).shield,'base','revert clears draft');
+    await wear('frost');
     assert.ok(await page.isEnabled('#styleSave'));await click('styleSave');
     assert.deepEqual((await profile()).worn,{weapon:'frost'});
     await reloadToMenu(page);

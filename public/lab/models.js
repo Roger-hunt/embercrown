@@ -27,7 +27,7 @@
     const pivot=new T.Group(); group.add(pivot);
     return {group,pivot};
   });
-  const createRig = HeroGear.factory(ref);
+  const createRig = HeroGear.factory(ref),weaponFX=HeroGear.weaponEffects(scene);
   const cache = new Map(), requests = new Map();
   function load(file) {
     if (!requests.has(file)) requests.set(file,GLTFLite.load('/assets/models/'+file+'.glb')
@@ -80,11 +80,18 @@
     $('partsCount').textContent=counters[1].textContent;
     recount=false;
   }
+  function stowed(rig,name) {
+    return name==='offHand' && rig.outfit?.weapon==='greatblade';
+  }
+  function restoreParts(rig) {
+    for(const name of Object.keys(rig.sockets))rig.setVisible(name,!stowed(rig,name));
+    parts(rig);recount=dirty=true;
+  }
   function parts(rig) {
     $('parts').replaceChildren();
     for(const [name,label] of Object.entries(labels)) {
       const socket=rig.sockets[name];
-      if(!socket || !socket.children.length) continue;
+      if(!socket || !socket.children.length || stowed(rig,name)) continue;
       const button=document.createElement('button');
       button.textContent=label;button.dataset.slot=name;
       button.setAttribute('aria-pressed',String(socket.visible));
@@ -138,10 +145,9 @@
     const rig=slots[1].rig;
     $('wardrobe').hidden=$('gear').hidden || !rig.wear;
     if(rig.wear) {
-      rig.wear(HeroGear.read(key));
+      HeroGear.labRestore(rig);
       HeroGear.editor($('outfitEditor'),rig,zh=>zh,slot=>{
-        for(const name of Object.keys(rig.sockets)) rig.setVisible(name,true);
-        parts(rig);recount=dirty=true;
+        restoreParts(rig);
         spin=false;yaw=slot==='cape'?Math.PI:.32;sync();
       });
     }
@@ -185,6 +191,7 @@
     camera.position.set(0,target+10*Math.sin(pitch),10*Math.cos(pitch)); camera.lookAt(0,target,0);
     $('scrub').value=Math.round(phase*1000);
     if(recount || style==='bow') countFaces();
+    weaponFX(slots[1].group.visible?slots[1].rig:null,time,false);
     renderer.render(scene,camera);
   }
   function frame(now) {
@@ -197,8 +204,7 @@
   function reset(){
     yaw=.32; pitch=.21;zoom=1;spin=false;
     const rig=slots[1].rig;
-    for(const name of Object.keys(rig.sockets)) rig.setVisible(name,true);
-    recount=true;parts(rig);layout();sync();
+    restoreParts(rig);layout();sync();
   }
   $('scrub').oninput=()=>{paused=true;spin=false;time=Number($('scrub').value)/1000;sync();};
   $('pause').onclick=()=>{paused=!paused;sync();};

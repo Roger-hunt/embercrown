@@ -28,18 +28,42 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
     b.type='button';b.textContent=text;b.onclick=fn;parent.append(b);return b;
   }
   function describe(text){$('styleNote').textContent=text;}
-  function preview(changes={},locked=''){
-    const outfit={...base,...draft,...changes};
-    // A shallow angle keeps all three columns visible on the curved plate.
-    if(slot==='shield'&&changes.shield!=='eclipse')angle=outfit.shield==='oathbreaker'?-.085:.4;
-    rig.wear(outfit);
-    $('styleSave').disabled=!!locked;
-    describe(locked||t('只改变外观，换装后保留。','Cosmetic only. Kept when swapping gear.'));
-    for(const b of $('styleGrid').children){
-      const style=changes[slot]||draft[slot]||'';
-      b.setAttribute('aria-pressed',String(b.dataset.look===style));
+  // Drafts can include locked items. Only GearStash.saveStyle writes a live look.
+  const memory=new Map(),draftKey=()=> 'ec_fitting_v1_'+cls;
+  function restore(){
+    let stored=memory.get(cls);
+    try{stored=JSON.parse(localStorage.getItem(draftKey()))??stored;}catch{}
+    if(!stored||typeof stored!=='object'||Array.isArray(stored))return {...book.worn};
+    const valid={};
+    for(const k of all()){
+      const id=stored[k];
+      if(looks.includes(id)||singles(k).includes(id)||(id==='none'&&(k==='headwear'||k==='cape')))valid[k]=id;
     }
-    $('styleSet').setAttribute('aria-pressed',String(all().every(k=>(changes[k]||draft[k])==='eclipse')));
+    return valid;
+  }
+  function remember(){
+    memory.set(cls,{...draft});
+    try{localStorage.setItem(draftKey(),JSON.stringify(draft));}catch{}
+    preview();
+  }
+  function forget(){
+    memory.delete(cls);
+    try{localStorage.removeItem(draftKey());}catch{}
+  }
+  function preview(){
+    const outfit={...base,...draft};
+    if(slot==='shield'&&draft.shield!=='eclipse')angle=outfit.shield==='oathbreaker'?-.085:.4;
+    rig.wear(outfit);
+    const locked=all().filter(k=>draft[k]&&!GearStash.canWear(book,k,draft[k]));
+    $('styleSave').disabled=locked.length>0;
+    const label=locked.map(k=>t(...RunGear.catalog[k].title)).join(' · ');
+    const id=draft[locked.includes(slot)?slot:locked[0]];
+    if(!locked.length)describe(t('试穿自动记忆，保存后应用到角色。','Preview remembered. Save to apply this look.'));
+    else if(Object.hasOwn(RunGear.standalone,id))describe(label+t('未收藏 · 三周目第 15 波黑骑士掉落（20%）。',' locked · Cycle III, Wave 15 · Black Knight (20%).'));
+    else if(id==='eclipse')describe(requirement());
+    else describe(label+t('未收藏 · 同款装备入库后可保存。',' locked · Bank matching gear to save.'));
+    for(const b of $('styleGrid').children)b.setAttribute('aria-pressed',String(b.dataset.look===(draft[slot]||'')));
+    $('styleSet').setAttribute('aria-pressed',String(all().every(k=>draft[k]==='eclipse')));
   }
   function select(next){
     slot=next;
@@ -49,12 +73,8 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
     function tile(id,name){
       const unlocked=!id||GearStash.canWear(book,slot,id);
       const b=button(grid,'',()=>{
-        if(!unlocked){
-          preview({[slot]:id},Object.hasOwn(RunGear.standalone,id)?t('试穿中 · 三周目第 15 波黑骑士掉落（20%），入库后收藏。','Preview · Cycle III, Wave 15 · Black Knight (20%). Bank to collect.'):id==='eclipse'?requirement():t('试穿中 · 用当前职业获得并入库同款装备即可收藏。','Preview only · Bank gear of this style and slot to collect.'));
-          return;
-        }
         if(id)draft[slot]=id;else delete draft[slot];
-        preview();
+        remember();
       });
       b.dataset.look=id;b.classList.toggle('uncollected',!unlocked);
       b.append(thumbnail(id),document.createTextNode(name));
@@ -74,9 +94,10 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
   $('styleSet').onclick=()=>{
     const full=Object.fromEntries(all().map(k=>[k,'eclipse']));
     angle=-.28;
-    if(book.eclipse){draft=full;preview();}else preview(full,requirement());
+    draft=full;remember();
   };
-  $('styleReset').onclick=()=>{draft={};preview();};
+  $('styleReset').onclick=()=>{draft={};remember();};
+  $('styleRevert').onclick=()=>{forget();draft={...book.worn};preview();};
   $('styleClose').onclick=()=>{drag=null;panel.hidden=true;close();};
   $('styleSave').onclick=()=>{
     try{
@@ -84,7 +105,7 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
         describe(t('外观未解锁，请重新打开幻化。','Appearance locked. Reopen Wardrobe.'));return;
       }
     }catch{describe(t('保存失败，原外观未改动。','Save failed. Your previous look is unchanged.'));return;}
-    $('styleClose').click();
+    forget();$('styleClose').click();
   };
   $('styleLeft').onclick=()=>{angle-=Math.PI/4;};
   $('styleRight').onclick=()=>{angle+=Math.PI/4;};
@@ -98,7 +119,7 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
   };
   stage.onlostpointercapture=()=>{drag=null;};
   function open(id,model,actual,full){
-    cls=id;rig=model;base=actual;book=GearStash.wardrobe(cls);draft={...book.worn};
+    cls=id;rig=model;base=actual;book=GearStash.wardrobe(cls);draft=restore();
     panel.hidden=false;
     let count=0,total=0;
     for(const k of all()){
@@ -111,8 +132,9 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
     $('styleTitle').textContent=t('幻化','Wardrobe');
     $('styleLeft').ariaLabel=t('向左转','Turn left');$('styleRight').ariaLabel=t('向右转','Turn right');
     $('styleSpin').textContent=t('拖动旋转','Drag to rotate');
-    $('styleClose').ariaLabel=t('取消试穿','Cancel preview');
+    $('styleClose').ariaLabel=t('关闭试穿','Close preview');
     $('styleSave').textContent=t('保存幻化','Save look');
+    $('styleRevert').textContent=t('还原已保存','Revert');
     $('styleReset').textContent=t('全部随装备','Use all gear');
     $('styleSetName').textContent=t('蚀月守誓','Eclipse Oath');
     $('styleSetGoal').textContent=book.eclipse?t('已收藏 · 试穿全套','Collected · Full outfit'):t('传说首通 · 试穿全套','Legendary clear · Preview');
@@ -133,5 +155,5 @@ window.StyleGallery = function({$,t,icon,clsText,close,turnDelta}){
 StyleGallery.atlas={
   looks:[...Object.keys(RunGear.appearances),'eclipse'],
   columns:HeroGear.heroes.flatMap(hero=>RunGear.slots(hero).map(part=>hero+'/'+part)),
-  src:'assets/icons/wardrobe-refined.webp?v=4'
+  src:'assets/icons/wardrobe-refined.webp?v=6'
 };

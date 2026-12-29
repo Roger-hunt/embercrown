@@ -1,6 +1,6 @@
 [中文](README.md) | **English**
 
-# Embercrown Arena (v2.6.0)
+# Embercrown Arena (v2.7.0)
 
 ![Embercrown Arena Banner](docs/media/embercrown-banner-en.png)
 
@@ -129,6 +129,10 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 | [tests/README.md](tests/README.md) | Regression tests (`bash tests/run.sh`): what each group guards, how to point at the tools, how to add a test |
 
 ## Recent Updates
+
+### v2.7.0
+
+- **Tempering glow, Raven Twins tuning & Wardrobe/Lab upgrades**: Added `+1`–`+5` weapon tempering shader (`temper-v1`) and starburst sheen; tuned Assassin *Raven Twins* melee range to 1 m (including target radius) with bow shots beyond, reworked twin-blade slash arcs, and added weapon-specific hit flares; Wardrobe keeps unsaved drafts with a new **Revert** button (`wardrobe-refined.webp?v=6`); `/lab` and `/lab/models.html` now preview weapons, shields, and temper levels. See [release notes](dist/RELEASE-v2.7.0.md).
 
 ### v2.6.0
 

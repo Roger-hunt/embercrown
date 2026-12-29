@@ -24,7 +24,7 @@ window.Talents = (()=>{
         ['贴身','Ambush','4 米内的普攻命中使翻滚冷却缩短 0.3 秒。','Basic hits within 4 m cut Roll cooldown by 0.3s.'],
         ['烟幕','Smoke','翻滚时减速起点 4 米内敌人 2 秒。','Roll slows foes within 4 m of the start for 2s.'],
         ['蛇吻','Venom','翻滚后 3 秒内第一次近身普攻必暴击。','First close basic hit within 3s of rolling critically strikes.'],
-        ['刺客','Assassin','可掉落双刃。装备后 4 米内普攻改为双刃突刺，第二击回复 5 能量，1.2 秒内下一次受伤降低 35%。','Unlock twin blade drops. Equip to replace arrows within 4 m with twin strikes. The second restores 5 energy and reduces the next hit within 1.2s by 35%.']
+        ['刺客','Assassin','可掉落双刃。装备后 1 米内普攻改为双刃突刺，第二击回复 5 能量，1.2 秒内下一次受伤降低 35%。','Unlock twin blade drops. Equip to replace arrows within 1 m with twin strikes. The second restores 5 energy and reduces the next hit within 1.2s by 35%.']
       ]
     ],
     mage:[

@@ -53,6 +53,7 @@
   $('logSkillsOnly').addEventListener('click',()=>{skillLogsOnly=!skillLogsOnly;$('logSkillsOnly').setAttribute('aria-pressed',String(skillLogsOnly));$('logSkillsOnly').textContent=skillLogsOnly?'仅技能':'全部事件';drawLog(true);});
   function select(cls) {
     selected=cls;dirty=true;logDirty=true;
+    if(ready===3&&cls!=='all')fitControls(cls);
     document.querySelectorAll('[data-hero]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hero===cls)));
     document.querySelectorAll('[data-member]').forEach(el=>el.classList.toggle('is-muted',cls!=='all'&&el.dataset.member!==cls));
     const member=document.querySelector(`[data-member="${cls}"]`),roster=$('partyRoster');
@@ -128,7 +129,43 @@
   const grid=new T.GridHelper(50,50,0x32473c,0x24362f);grid.position.y=-.02;grid.material.transparent=true;grid.material.opacity=.45;scene.add(grid);own(grid.geometry);own(grid.material);
   scene.fog=new T.FogExp2(0x131c1b,.045);
   const configs=[{cls:'knight',x:-3.35,color:0xe9b76a},{cls:'ranger',x:0,color:0x8cceaa},{cls:'mage',x:3.35,color:0x87bfea}];
-  function render(){if(!disposed)renderer.render(scene,camera);}
+  function render(){
+    if(disposed)return;
+    for(const a of actors)a.fx(a.group.visible?a.player.rig:null,elapsed,false);
+    renderer.render(scene,camera);
+  }
+  function equipPreview(actor){
+    const p=actor.player,style=p.rig.outfit.weapon;
+    p.gear={worn:{weapon:{style}}};
+    p.ravenBow=false;
+    p.talents=style==='twinfang'?[0,4]:[0,0];
+    actor.hud.dataset.weapon=style;
+    actor.hud.dataset.temper=p.rig.temperLevel;
+    dirty=true;
+  }
+  function fitControls(cls){
+    const actor=actors.find(a=>a.cls===cls);
+    if(!actor)return;
+    const rig=actor.player.rig;
+    $('fitHero').value=cls;
+    $('fitMore').href='./models.html#'+cls;
+    $('fitShield').parentElement.hidden=cls!=='knight';
+    for(const slot of ['weapon','shield']){
+      if(slot==='shield'&&cls!=='knight')continue;
+      const input=$(slot==='weapon'?'fitWeapon':'fitShield');
+      input.replaceChildren(...HeroGear.labOptions(cls,slot).map(id=>new Option(HeroGear.labName(id)[0],id)));
+      input.value=rig.outfit[slot];
+      input.onchange=()=>{
+        HeroGear.labWear(rig,{...rig.outfit,[slot]:input.value},rig.temperLevel);
+        equipPreview(actor);fitControls(cls);
+      };
+    }
+    $('fitShield').disabled=rig.outfit.weapon==='greatblade';
+    $('fitLevel').value=rig.temperLevel;
+    $('fitLevel').onchange=()=>{
+      HeroGear.labWear(rig,rig.outfit,Number($('fitLevel').value));equipPreview(actor);
+    };
+  }
   function onAction(a,event) {
     const slot=event.slot,def=a.player.def;
     if(event.phase==='castDone') {
@@ -163,8 +200,18 @@
         const hotkey=document.createElement('small');hotkey.textContent=index+1;const text=document.createElement('span');text.textContent=data.name;const cd=document.createElement('b');cd.textContent='就绪';button.append(hotkey,text,cd);
         button.addEventListener('click',()=>{activate(c.cls);paused=false;syncMotion();engine.trigger(actor.player,slot);});slots.appendChild(button);actor.buttons.push({slot,button,cd,max:data.cd});
       });
+      actor.fx=HeroGear.weaponEffects(scene);
+      HeroGear.labRestore(actor.player.rig);equipPreview(actor);
       actor.next=.7+i*.15;actor.nextSkill=3+i*1.6;actor.skillIndex=0;actor.actionUntil=0;actors.push(actor);
     }
+    for(let level=0;level<=RunGear.costs.length;level++)$('fitLevel').add(new Option('+'+level,level));
+    $('fitHero').onchange=()=>{fitControls($('fitHero').value);activate($('fitHero').value);};
+    fitControls('knight');$('labFit').hidden=false;
+    window.addEventListener('pageshow',e=>{
+      if(!e.persisted)return;
+      for(const a of actors){HeroGear.labRestore(a.player.rig);equipPreview(a);}
+      fitControls($('fitHero').value);
+    });
     ready=3;stage.dataset.ready='3';addLog('demo',{time:'00:00',label:'系统',message:'三职业已就绪',detail:'复用游戏技能与骨骼；本区无限资源展示，不产出实测伤害。'});status.textContent='游戏原速普攻 · 点击技能释放';dirty=true;
   } catch(error) {
     console.error(error);stage.dataset.failed='true';status.textContent='模型加载失败，实测进度仍可查看。';

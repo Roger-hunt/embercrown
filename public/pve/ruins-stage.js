@@ -429,7 +429,11 @@ window.MoonStage = function (host,companion,makeModel) {
     for(const rig of actors)root.remove(rig.root);actors.length=0;
     for(const [i,key] of classes.entries()){
       const rig=i?companion(key):host.makeRig(key,false);actors.push(rig);root.add(rig.root);
-      if(i===0){const outfit=GearStash.outfit(key,GearStash.fresh(key),rig.outfit);if(dawn)outfit.cape='dawn';rig.wear(outfit);}
+      if(i===0){
+        const gear=GearStash.fresh(key),outfit=GearStash.outfit(key,gear,rig.outfit);
+        if(dawn)outfit.cape='dawn';
+        rig.wear(outfit,gear);
+      }
       rig.root.position.set([0,-1.65,1.65][i],0,i?-.76:.49);rig.root.rotation.y=[0,.24,-.24][i];
     }
   }
@@ -1128,5 +1132,5 @@ window.MoonStage = function (host,companion,makeModel) {
     };
   }
   function ending(time,named){farewell(time,named);}
-  return {build,draw,queueGeometry,leave,ending,backdrop,preview,portrait,portraitBoss};
+  return {get previewRig(){return actors[0];},build,draw,queueGeometry,leave,ending,backdrop,preview,portrait,portraitBoss};
 };

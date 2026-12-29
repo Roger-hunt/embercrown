@@ -1638,5 +1638,5 @@ window.MoonRuins = function (h) {
     if(p.dead&&(r.rescued||!living().length||(r.down-=dt)<=0))return fail();
     hud();stage.draw(r);
   }
-  return {stream,backdrop:stage.backdrop,standalone,ready,migrate,path,cycleName,syncPath,openLobby,tierName,roomName:name,waveNotice,tick,leave,save,damage,killed,priority,upgrade,chosen,ending};
+  return {get previewRig(){return stage.previewRig;},stream,backdrop:stage.backdrop,standalone,ready,migrate,path,cycleName,syncPath,openLobby,tierName,roomName:name,waveNotice,tick,leave,save,damage,killed,priority,upgrade,chosen,ending};
 };

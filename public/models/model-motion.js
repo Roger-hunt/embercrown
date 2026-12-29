@@ -22,7 +22,31 @@ window.animateModel = (() => {
     dir.applyQuaternion(parentQ.copy(arm.quaternion).invert());
     fore.quaternion.setFromUnitVectors(down,dir);
   }
-  function archer(g,aim,draw,contact,sw) {
+  // Blend from the last rendered stance, even when a cast interrupts a swap.
+  // Follow simulation time so pauses freeze the wrists without delaying a hit.
+  function ravenSwap(g,blades,time){
+    let swap=g.ravenSwap;
+    if(!swap){
+      const joints=[g.torso,g.armL,g.foreL,g.handL,g.armR,g.foreR,g.handR];
+      swap=g.ravenSwap={joints,blades,start:-Infinity,
+        from:joints.map(()=>new T.Quaternion()),last:joints.map(()=>new T.Quaternion())};
+    }
+    const {joints,from,last}=swap;
+    if(swap.blades!==blades){
+      swap.blades=blades;
+      swap.start=time;
+      for(let i=0;i<joints.length;i++)from[i].copy(last[i]);
+    }
+    const age=time-swap.start;
+    if(age>=0&&age<.09){
+      const k=age/.09,turn=Math.sin(Math.PI*k);
+      g.handL.rotateZ((blades?-.85:.72)*turn);
+      g.handR.rotateX(-.66*turn);
+      for(let i=0;i<joints.length;i++)joints[i].quaternion.slerp(from[i],(1-k)**3);
+    }
+    for(let i=0;i<joints.length;i++)last[i].copy(joints[i].quaternion);
+  }
+  function archer(g,aim,draw,sw) {
     const twist=1.42*aim;
     g.torso.rotation.y=-twist;
     reach(g.armL,g.foreL,g.handL,.445+.23*aim,.144+.271*aim,.239+.073*aim+.04*sw,1);
@@ -30,7 +54,6 @@ window.animateModel = (() => {
     reach(g.armR,g.foreR,g.handR,-.388+.437*aim-.159*draw,.031+.345*aim,.179+.17*aim+.09*sw*(1-aim),-1);
     wrist(g.armL,g.foreL,g.handL,.08*(1-aim),twist+.47*(1-aim),-.17*(1-aim));
     wrist(g.armR,g.foreR,g.handR,-.8*aim,twist,0);
-    g.drawBow(contact);
   }
   return function animateModel(g,key,state,time) {
     const run=state.moving&&!state.air?1:0, sw=run*Math.sin(state.walk||0), breath=Math.sin(time*2.4+(state.seed||0));
@@ -44,7 +67,15 @@ window.animateModel = (() => {
     // Heroes attack immediately. Fit the preparation into their existing attack
     // duration. Enemies, the model viewer and a charged volley already wind up.
     const progress=state.atkT>0?1-state.atkT/state.atkDur:0;
-    const prep=state.def && !state.castRelease ? .23 : 0;
+    // Hold the last weapon between attacks so consecutive shots don't flicker.
+    const weapon=g.outfit?.weapon;
+    const blades=weapon==='twinfang'&&!state.ravenBow&&!state.casting;
+    if(weapon==='twinfang'){
+      g.sockets.mainHand.children[0].visible=g.ravenBlade.visible=blades;
+      g.bowRoot.visible=!blades;
+    }
+    const instant=weapon==='sunbow'||(weapon==='twinfang'&&state.ravenBow);
+    const prep=state.def && !state.castRelease && !instant ? .23 : 0;
     const active=!state.casting && state.atkT>0 && progress>=prep,t=active?(progress-prep)/(1-prep):0;
     const wind=state.casting?0:state.atkT>0 && !active?smooth(progress,0,prep):smooth(state.windK||0,0,1);
     // A timed cast takes priority over any remaining basic attack recovery.
@@ -76,40 +107,78 @@ window.animateModel = (() => {
       g.armL.rotation.z+=.29;g.armR.rotation.z-=.29;
       g.torso.rotation.x+=.08;
     }
-    const weapon=g.outfit?.weapon;
-    if(weapon==='twinfang'){
-      const right=active?smooth(t,0,.32)*(1-smooth(t,.34,.8)):0;
-      const left=active?smooth(t,.27,.62)*(1-smooth(t,.64,1)):0;
-      g.torso.rotation.y+=.63*(right-left);
+    const spinning=key==='knight'&&state.spinT>0;
+    if(spinning)g.torso.rotation.set(0,0,0);
+    if(spinning&&weapon==='greatblade'){
+      // During a spin the cutting plane is horizontal, including while running.
+      const yaw=-.82,x=.143*Math.sin(yaw),z=.143*Math.cos(yaw);
+      reach(g.armL,g.foreL,g.handL,-x,.32,.19-z,1);
+      reach(g.armR,g.foreR,g.handR,x,.32,.19+z,-1);
+      wrist(g.armR,g.foreR,g.handR,0,yaw,-g.bladeAxis.rotation.y);
+    }else if(blades){
+      // The two cuts cross at different heights.
+      const right=active?smooth(t,0,.26)*(1-smooth(t,.33,.79)):0;
+      const left=active?smooth(t,.28,.56)*(1-smooth(t,.61,1)):0;
+      const windup=active?1-smooth(t,0,.26):wind;
+      g.torso.rotation.y+=.51*right-.54*left-.36*windup;
+      g.torso.rotation.x+=.13*(right+left);
       for(const side of [-1,1]){
-        const [arm,fore,hand,strike]=side>0?[g.armL,g.foreL,g.handL,left]:[g.armR,g.foreR,g.handR,right];
-        reach(arm,fore,hand,side*(.46-.19*strike),.092+.16*strike+.14*cast,.15+.24*strike+.06*sw*side,side);
-        wrist(arm,fore,hand,-.32-.4*lift+.37*strike,side*(.47-.92*strike),side*.53);
+        const lead=side<0,strike=lead?right:left,ready=lead?windup:right;
+        const arm=lead?g.armR:g.armL,fore=lead?g.foreR:g.foreL,hand=lead?g.handR:g.handL;
+        reach(arm,fore,hand,side*(.46+.074*ready-.217*strike),
+          .095+.226*ready+(lead?.178:.26)*strike,
+          .15+.23*strike-.098*ready+.05*sw*side*(1-strike),side);
+        wrist(arm,fore,hand,-.32-.36*ready+(lead?.57:.09)*strike,
+          side*(.47+.45*ready-1.6*strike),side*(.53+.62*strike));
       }
+      ravenSwap(g,true,time);
     }else if(weapon==='sunbow'){
-      const aim=cast||lift||finish;
-      const pitch=.29*(1-aim)-.18*finish,yaw=1.06+.19*aim;
+      // Snap forward, recoil into the shoulder, dip and re-cock. Both
+      // hand targets stay on the stock at a fixed separation of .36.
+      const kick=active?smooth(t,0,.105)*(1-smooth(t,.12,.42)):0;
+      const reload=active?smooth(t,.29,.57)*(1-smooth(t,.58,.94)):0;
+      const aim=active?1-smooth(t,.29,.94):cast||wind;
+      const pitch=.29*(1-aim)+.19*reload-.16*kick,yaw=1.06+.19*aim;
       const x=.18*Math.sin(yaw)*Math.cos(pitch),y=-.18*Math.sin(pitch),z=.18*Math.cos(yaw)*Math.cos(pitch);
-      const height=.29+.098*aim,depth=.236-.033*finish;
+      const height=.29+.09*aim-.036*reload,depth=.236-.073*kick;
       g.torso.rotation.y-=.72+.53*aim;
+      g.torso.rotation.x-=.072*kick;
       reach(g.armL,g.foreL,g.handL,x,height+y,depth+z,1);
       reach(g.armR,g.foreR,g.handR,-x,height-y,depth-z,-1);
-      wrist(g.armL,g.foreL,g.handL,pitch,yaw,-.11*(1-aim));
+      wrist(g.armL,g.foreL,g.handL,pitch,yaw,-.11*(1-aim)-.23*reload);
+      wrist(g.armR,g.foreR,g.handR,pitch,yaw,0);
+      const released=active?smooth(t,0,.09)*(1-smooth(t,.22,.71)):0;
+      g.latch.scale.y=1-.91*released;
+      g.bolt.visible=!active||t>.71;
+      g.bolt.position.y=active&&t>.71?.075*(1-smooth(t,.71,.91)):0;
     }else if(weapon==='greatblade'){
-      // Both grips lie on the same hilt in chest space.
-      const x=-.69,y=.39+.25*(cast||lift)-.68*finish,z=Math.sqrt(1-x*x-y*y);
-      const h=.327+.019*sw;
-      g.torso.rotation.y+=.8*(cast||lift)-1.02*finish;
-      reach(g.armL,g.foreL,g.handL,-x*.143,h-y*.143,.172-z*.143,1);
-      reach(g.armR,g.foreR,g.handR,x*.143,h+y*.143,.172+z*.143,-1);
-      wrist(g.armR,g.foreR,g.handR,-Math.asin(y),Math.atan2(x,z),.43);
+      // Shoulder-led diagonal sweep. The blade passes through forward
+      // before the torso begins to unwind, with a short weighted recovery.
+      const cut=active?smooth(t,.025,.49):0;
+      const load=active?1-cut:cast||wind,follow=cut*(1-smooth(t,.54,1));
+      const x=-.68-.052*load+.066*follow,y=.39+.146*load-.629*follow,z=Math.sqrt(1-x*x-y*y);
+      const h=.327+.019*sw+.038*load-.042*follow,depth=.172+.027*load-.02*follow;
+      g.torso.rotation.y+=-.38*load+1.39*follow;
+      g.torso.rotation.x+=-.073*load+.097*follow;
+      g.torso.rotation.z+=.085*load-.118*follow;
+      g.body.position.y-=.043*follow;
+      reach(g.armL,g.foreL,g.handL,-x*.143,h-y*.143,depth-z*.143,1);
+      reach(g.armR,g.foreR,g.handR,x*.143,h+y*.143,depth+z*.143,-1);
+      // Cancel the display roll, then lead the diagonal arc with the edge.
+      const edge=(g.bladeAxis.rotation.y+.34)*(active?1-smooth(t,.54,1):wind);
+      wrist(g.armR,g.foreR,g.handR,-Math.asin(y),Math.atan2(x,z),.43-.41*load-.57*follow-edge);
     }else if(g.drawBow) {
       // Release the string before relaxing the arms and turning back to idle.
       const raised=cast||wind;
       const aim=active?1-smooth(t,.31,.99):smooth(raised,0,.59);
       const draw=active?1-smooth(t,.26,.69):smooth(raised,.53,1);
       const contact=active?1-smooth(t,.13,.24):smooth(raised,.32,.58);
-      archer(g,aim,draw,contact,sw);
+      archer(g,aim,draw,sw);
+      if(weapon==='twinfang')ravenSwap(g,false,time);
+      g.drawBow(contact);
+      // An instant shot is already airborne. Keep the string animated without
+      // showing a second arrow on it. A charged volley still nocks while aiming.
+      if(weapon==='twinfang'&&active)g.nockedArrow.visible=false;
     } else if(state.style==='cast') {
       const raise=cast||lift;
       // Swing the mage's elbow outward so the staff clears the wide brim.
@@ -123,8 +192,11 @@ window.animateModel = (() => {
       if(g.orb) {g.orb.position.z=.291+.027*Math.sin(time*4);g.orb.rotation.z=time*1.36;}
     } else {
       g.torso.rotation.y+=(heavy?.22:.6)*lift-(heavy?.19:.7)*finish;
-      g.armR.rotation.set(-.22+.44*sw-2.48*lift+.67*finish-1.89*cast,0,-.092*(1-lift-finish));
-      g.foreR.rotation.x=-.34-.26*lift+.29*finish-.25*run;
+      const sword=g.root.userData.appearance==='starshield';
+      const cutting=sword?(active?1-returning:wind):0;
+      const stride=sw*(1-cutting);
+      g.armR.rotation.set(-.22+.44*stride-2.48*lift+.67*finish-1.89*cast,0,-.092*(1-lift-finish));
+      g.foreR.rotation.x=-.34-.26*lift+.29*finish-.25*run*(1-cutting);
       if(g.guard) {
         g.armL.rotation.x=-.46-.12*sw-.35*cast;g.foreL.rotation.x=-1.19;
         if(g.outfit?.shield==='oathbreaker'){
@@ -135,12 +207,12 @@ window.animateModel = (() => {
         }else wrist(g.armL,g.foreL,g.handL,-.12,.35,-.19);
       } else if(heavy) g.armL.rotation.x-=.69*lift+1.1*finish;
       const rest=heavy?-.79:key==='deepOne'?-.62:-.96;
-      const pitch=T.MathUtils.lerp(rest,-2.19,lift)+(.14-rest)*finish+.24*sw-.47*cast;
+      const pitch=T.MathUtils.lerp(rest,-2.19,lift)+(.14-rest)*finish+.24*stride-.47*cast;
       const roll=-Math.PI/2-(active?.76*smooth(stroke,0,.68)*(1-returning):0);
       // Preserve the edge direction through the mirrored torso turn.
       g.handR.rotation.set(pitch-g.armR.rotation.x-g.foreR.rotation.x,-.21,roll);
       // Carry the broad crossguard outside the visor during the wind-up.
-      if(g.root.userData.appearance==='starshield'){
+      if(sword){
         const raise=smooth(-g.armR.rotation.x,.68,2.45);
         // Keep the cast vertical. During a slash, turn the blade edge
         // into the lateral arc as the shoulder closes, then relax.
@@ -153,7 +225,11 @@ window.animateModel = (() => {
           }
         }
         const turn=smooth(t,.09,.19)*(1-smooth(t,.226,.35));
-        if(turn)g.handR.rotateZ(1.15*turn);
+        const displayRoll=g.bladeAxis?.rotation.y||0;
+        if(spinning){
+          reach(g.armR,g.foreR,g.handR,-.64,.29,.32,-1);
+          wrist(g.armR,g.foreR,g.handR,0,-.97,-displayRoll);
+        }else g.handR.rotateZ(1.15*turn+(.055-displayRoll)*cutting);
       }
     }
     g.head.rotation.set(-.025*breath+.04*run,-g.torso.rotation.y*.7,-.024*sw);

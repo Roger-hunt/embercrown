@@ -53,7 +53,7 @@ window.RunGear = (() => {
   // Advancement weapons are physical drops, never unlockable wardrobe skins.
   const advanced={
     twinfang:{cls:'ranger',path:1,slot:'weapon',title:['夜鸦双刃','Raven Twins'],requirement:['刺客','Assassin'],
-      lore:['刺客专属 · 4 米内双刃突刺，远处投掷飞刃。','Assassin only · Twin strikes within 4 m, throwing knives at range.']},
+      lore:['刺客专属 · 1 米内双刃突刺，远处切弓射箭。','Assassin only · Twin strikes within 1 m, bow shots beyond.']},
     sunbow:{cls:'ranger',path:0,slot:'weapon',title:['逐日重弩','Sunseeker Crossbow'],requirement:['神射手','Sharpshooter'],
       lore:['神射手专属 · 以弩矢代替长箭。','Sharpshooter only · Fires bolts instead of arrows.']},
     greatblade:{cls:'knight',path:1,slot:'weapon',title:['断岳双手剑','Mountainbreaker'],requirement:['狂战士','Berserker'],

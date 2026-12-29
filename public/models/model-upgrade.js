@@ -56,6 +56,55 @@ function lightning(frame){
   return lightningFrames[frame]=geo;
 }
 
+// Three short pendulums, solved in world space. Only the equipped staff
+// owns this state. Geometry remains shared between all copies of the item.
+const cordLength=.222;
+function bindCord(knot){
+  const T=THREE,down=new T.Vector3(0,-1,0),anchor=new T.Vector3(),last=new T.Vector3();
+  const pivot=new T.Vector3(),delta=new T.Vector3(),inverse=new T.Quaternion();
+  const links=knot.children.map(node=>({node,tip:new T.Vector3(),vel:new T.Vector3()}));
+  let previous;
+  return time=>{
+    knot.updateWorldMatrix(true,false);
+    anchor.setFromMatrixPosition(knot.matrixWorld);
+    const dt=time-previous,scale=delta.setFromMatrixScale(knot.matrixWorld).y;
+    if(!scale)return;
+    const moved=anchor.distanceToSquared(last);
+    const reset=!(dt>=0&&dt<=.15)||moved>2.25*scale*scale||(dt===0&&moved>1e-10);
+    previous=time;
+    // Interpolate fast casts across substeps. Seeking the Lab scrubber,
+    // respawning and teleporting must not impart an enormous impulse.
+    const steps=reset?1:Math.max(1,Math.ceil(dt*90)),h=reset?0:dt/steps;
+    const length=cordLength*scale,drag=Math.exp(-5*h);
+    for(let i=1;i<=steps;i++){
+      pivot.lerpVectors(last,anchor,i/steps);
+      for(const {tip,vel} of links){
+        if(reset){
+          tip.copy(pivot).addScaledVector(down,length);
+          vel.set(0,0,0);
+        }else if(h){
+          vel.multiplyScalar(drag).addScaledVector(down,13*scale*h);
+          delta.subVectors(tip,pivot).addScaledVector(vel,h);
+          if(delta.lengthSq()<1e-10)delta.copy(down);
+          delta.setLength(length);
+          vel.copy(pivot).add(delta).sub(tip).multiplyScalar(1/h);
+          tip.copy(pivot).add(delta);
+        }
+        pivot.copy(tip);
+      }
+    }
+    last.copy(anchor);
+    knot.getWorldQuaternion(inverse).invert();
+    pivot.copy(anchor);
+    for(const {node,tip} of links){
+      node.position.subVectors(pivot,anchor).applyQuaternion(inverse).divideScalar(scale);
+      delta.subVectors(tip,pivot).applyQuaternion(inverse).normalize();
+      node.quaternion.setFromUnitVectors(down,delta);
+      pivot.copy(tip);
+    }
+  };
+}
+
 function bindRig(g,key) {
   g.modelKey=key;
   g.sockets=Object.create(null);
@@ -65,6 +114,10 @@ function bindRig(g,key) {
   // Starshield mounts its blade directly. Other swords have a rotated inner mount.
   function bindBlade(item){
     g.stormFX=item?.getObjectByName('stormFX');
+    if(key==='mage'){
+      const knot=item?.getObjectByName('staffCord');
+      g.swingCord=knot?bindCord(knot):null;
+    }
     if(key==='knight'){
       g.bladeAxis=item?.getObjectByName('swordAxis')||item;
       if(g.bladeAxis)g.bladeAxis.userData.temper='blade';
@@ -73,6 +126,7 @@ function bindRig(g,key) {
   bindBlade(g.sockets.mainHand?.children[0]);
   g.adjustPose=(state,time=0)=>{
     animateModel(g,key,state,time);
+    g.swingCord?.(time);
     if(g.stormFX){
       const hot=state.atkT>0||state.spinUltT>0||state.casting;
       g.stormFX.geometry=lightning((hot?12:0)+Math.floor(time*(hot?22:10))%12);
@@ -125,14 +179,28 @@ function bindBow(g) {
   const T=THREE,bow=g.bowRoot,arrow=g.nockedArrow,strings=[g.lowerString,g.upperString];
   const nock=new T.Vector3(), delta=new T.Vector3(), up=new T.Vector3(0,1,0);
   const forward=new T.Vector3(0,0,1),rest=new T.Vector3(0,0,-.21);
-  g.drawBow=k=>{
+  const carry=new T.Vector3(),toBow=new T.Quaternion(),orient=new T.Quaternion();
+  g.drawBow=(k,fetch=0)=>{
     if(!bow.parent) return;
     bow.updateWorldMatrix(true,false);g.handR.updateWorldMatrix(true,false);
     nock.setFromMatrixPosition(g.handR.matrixWorld);bow.worldToLocal(nock);
+    const carrying=fetch>=.36&&fetch<1;
+    arrow.userData.carried=carrying;
+    arrow.visible=carrying||k>.025;
+    arrow.position.copy(nock);
     nock.lerp(rest,1-k);
-    arrow.visible=k>.025;arrow.position.copy(nock);
-    delta.set(-.042,.044,0).sub(nock);
-    arrow.quaternion.setFromUnitVectors(forward,delta.normalize());
+    if(!carrying)arrow.position.copy(nock);
+    delta.set(-.042,.044,0).sub(arrow.position).normalize();
+    if(carrying){
+      // Reuse the nocked arrow in the draw hand until it reaches the string.
+      // The string stays at rest while the shaft clears the quiver.
+      const lift=T.MathUtils.smoothstep(fetch,.36,.68);
+      carry.set(.67-.84*lift,-.74+.43*lift,-.16+.94*lift);
+      bow.getWorldQuaternion(toBow).invert().multiply(g.torso.getWorldQuaternion(orient));
+      carry.applyQuaternion(toBow).normalize();
+      delta.lerp(carry,1-T.MathUtils.smoothstep(fetch,.66,.98)).normalize();
+    }
+    arrow.quaternion.setFromUnitVectors(forward,delta);
     for(const line of strings) {
       delta.subVectors(nock,line.position);line.scale.y=delta.length();line.quaternion.setFromUnitVectors(up,delta.normalize());
     }
@@ -1327,14 +1395,24 @@ function roastStaff(axis){
     form(axis,binding,[[y-.009,r],[y+.013,r]],9);
   }
   for(const y of [.814,.868,1.311])form(axis,gold,[[y,.063],[y+.023,.064]],8);
-  sweep(axis,0xd31f28,[[0,.86,0,.026],[-.107,.852,.013,.027],[-.139,.755,.014,.018],[-.164,.324,.009,.012],[-.182,.196,.003,.011]],5);
+  sweep(axis,0xd31f28,[[0,.86,0,.026],[-.128,.852,.013,.027]],5);
   oval(axis,gold,-.101,.853,.007,.069,.07,.064);
   for(const s of [-1,1]){
     oval(axis,0x3261b4,-.102,.853,.008+s*.051,.054,.054,.035);
     P(axis,'oct',[.022],0x9ce9ff,-.116,.871,.008+s*.081);
   }
-  for(let i=0;i<3;i++)P(axis,'oct',[.021],i===1?0x5489cc:gold,-.181,.207-.036*i);
-  P(axis,'oct',[.036],0xe5bf86,-.18,.078).scale.y=1.63;
+  // Keep the moving cord outside the rigid bake. The staff's local Y
+  // points along the hand's +Z after the fixed quarter-turn.
+  const knot=Gp(axis.parent,-.138,-.013,.852);
+  knot.name='staffCord';
+  for(let i=0;i<3;i++){
+    const link=Gp(knot,0,-cordLength*i);
+    form(link,0xd31f28,[[-cordLength-.006,.013],[.006,i===0?.022:.015]],5);
+    if(i===2){
+      for(let j=0;j<3;j++)P(link,'oct',[.022],j===1?0x5489cc:gold,0,-.194-.036*j);
+      P(link,'oct',[.036],0xe5bf86,0,-.319).scale.y=1.63;
+    }
+  }
 }
 function citrusLimb(limb){
   limb.userData.rigidTrim=true;
@@ -1746,8 +1824,8 @@ function quiver(g, foe) {
   const q=slot(g,'back',g.torso,-.274,.249,-.383); q.rotation.z=.55;
   if(key==='ranger'){
     const hand=slot(g,'mainHand',g.handR);
-    q.rotation.z=.743;
-    q.position.set(.167,.023,-.177);
+    q.rotation.set(.38,0,.743);
+    q.position.set(.167,.023,-.085);
     const tube=ornate?fabric:0x864228,band=ornate?edge:0xd88945;
     if(ornate){
       folded(q,plateCut,[[-.397,.074,.079],[-.28,.125,.115],[.253,.141,.126],[.308,.133,.125]],[tube,enamel,tube,enamel,tube]);

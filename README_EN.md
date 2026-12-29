@@ -1,6 +1,6 @@
 [中文](README.md) | **English**
 
-# Embercrown Arena (v2.7.0)
+# Embercrown Arena (v2.8.0)
 
 ![Embercrown Arena Banner](docs/media/embercrown-banner-en.png)
 
@@ -129,6 +129,10 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 | [tests/README.md](tests/README.md) | Regression tests (`bash tests/run.sh`): what each group guards, how to point at the tools, how to add a test |
 
 ## Recent Updates
+
+### v2.8.0
+
+- **Combat animations, Frost Ward & cord physics**: Reworked Starshield Knight’s 3-hit sword-and-shield combo with overhead slash arc (Oathbreaker clearance and multiplayer sync) and Ranger’s tilted quiver with 3-stage arrow fetch/reload and haste compression; replaced Mage’s sphere bubble with a single-draw-call 6-crystal Frost Ward ring (elastic open, shatter sparks, steady through Blink); converted *Spicy Drumstaff*’s dangling cord into a 3-link world-space pendulum chain; updated `/lab/models.html` for full 3-stroke sword and quiver-reload previews (`?v=guard4`). See [release notes](dist/RELEASE-v2.8.0.md).
 
 ### v2.7.0
 

@@ -163,10 +163,18 @@
     }
   }
   function draw() {
-    const [key,,style]=entries[index], phase=time%1.6, run=action==='run', attack=action==='attack', casting=action==='cast';
+    const [key,,style]=entries[index],run=action==='run',attack=action==='attack',casting=action==='cast';
+    const current=slots[1].rig;
+    const quiver=key==='ranger'&&attack&&current?.drawBow&&current.outfit.weapon!=='twinfang';
+    const wind=quiver?1.52:.6,period=wind+1,phase=time%period;
+    const cycle=key==='knight'&&attack&&current?.outfit.weapon!=='greatblade'?period*3:period;
+    const max=Math.round(cycle*1000)-1;
+    if(Number($('scrub').max)!==max)$('scrub').max=max;
     const state={style,floaty:key==='lich',moving:run,walk:time*8,casting:casting&&index<3,
-      windK:casting&&index>=3 ? .85+.15*Math.sin(time*3):attack&&phase<.6?phase/.6:0,
-      atkDur:.68,atkT:attack&&phase>=.6?Math.max(0,1.28-phase):0};
+      windK:casting&&index>=3 ? .85+.15*Math.sin(time*3):attack&&phase<wind?phase/wind:0,
+      swordCut:Math.floor((time%cycle)/period),
+      quiverT:quiver&&phase<wind?phase/wind:null,
+      atkDur:.68,atkT:attack&&phase>=wind?Math.max(0,wind+.68-phase):0};
     for(const {group,pivot,rig} of slots) {
       if(!group.visible||!rig) continue;
       pivot.rotation.set(0,yaw,0,'YXZ');
@@ -189,7 +197,7 @@
     }
     const target=style==='blob' ? .57 : style==='critter' ? .77 : (attack||casting) ? 1.26 : .94;
     camera.position.set(0,target+10*Math.sin(pitch),10*Math.cos(pitch)); camera.lookAt(0,target,0);
-    $('scrub').value=Math.round(phase*1000);
+    $('scrub').value=Math.round((time%cycle)*1000);
     if(recount || style==='bow') countFaces();
     weaponFX(slots[1].group.visible?slots[1].rig:null,time,false);
     renderer.render(scene,camera);
@@ -224,7 +232,7 @@
   let drag;
   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e;spin=false;sync();};
   canvas.onlostpointercapture=()=>{drag=null;};
-  function rotate(dx,dy){yaw+=dx;pitch=T.MathUtils.clamp(pitch+dy,.04,1.25);dirty=true;}
+  function rotate(dx,dy){yaw+=dx;pitch=T.MathUtils.clamp(pitch+dy,.04,Math.PI/2-.001);dirty=true;}
   canvas.onpointermove=e=>{
     if(drag?.pointerId!==e.pointerId)return;
     rotate((e.clientX-drag.clientX)*.012,(e.clientY-drag.clientY)*.009);drag=e;

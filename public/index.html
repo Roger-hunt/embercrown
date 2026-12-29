@@ -1067,7 +1067,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <button type="button" class="login-enter" id="btnEnterGame" disabled>进入游戏</button>
     </div>
     <div class="login-foot">
-      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.7.0（最近更新）</button>
+      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.8.0（最近更新）</button>
       <div class="login-links">
         <button type="button" class="mini-btn" id="btnAbout">关于</button>
       </div>
@@ -1076,13 +1076,14 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 
   <div id="verModal" class="screen center login-modal" hidden>
     <div class="plate card login-card">
-      <h2 id="verTitle">版本 v2.7.0 · 最近更新</h2>
+      <h2 id="verTitle">版本 v2.8.0 · 最近更新</h2>
       <p id="verStale" class="ver-stale" hidden><span id="verStaleText"></span></p>
       <ul id="verList">
-        <li>武器强化发光视觉特效：新增 +1～+5 武器强化自定义着色器（temper-v1）与辉光星芒（weaponEffects），强化等级越高光泽与星芒越明显；空槽无特效，幻化预览保留当前武器槽强化等级，副本预览同步接入。</li>
-        <li>夜鸦双刃近战重调与专属命中特效：刺客「夜鸦双刃」近战双刃突刺距离调整为 1 米（含目标碰撞半径），超出自动切弓射箭；重做双刃交叉刀光（ravenCut / ravenReturn），hit 星芒按武器区分配色与拉伸（断岳双手剑橙红、夜鸦双刃紫芒、逐日重弩青绿）。</li>
-        <li>衣橱试穿草稿与「还原已保存」：关闭幻化预览再打开保留未保存的试穿草稿，新增「还原已保存」按钮；更新精修衣橱图集 wardrobe-refined.webp?v=6。</li>
-        <li>模型精修与实验室武器预览：升级折面护甲、面罩、弓弩拆分与武器绑定；/lab 动作演示与 /lab/models.html 新增武器、盾牌与强化等级（+0～+5）预览切换（本地记忆）。</li>
+        <li>骑士剑盾三段连击与劈砍刀光：重做星盾骑士持剑站姿与盾牌外展（适配背誓者之盾深刺轮廓），普攻按「横斩 → 竖劈（新增 overheadSlash 刀光）→ 横斩/顺劈」三段循环切换（联机同步）。</li>
+        <li>游侠拉弓与箭袋取箭动作重做：调整箭袋倾角与位置，新增三段绕帽取箭与复用箭矢搭弦动画（支持急速攻速压缩动作与蓄力齐射预览），拉弓时头部跟随权重提升。</li>
+        <li>法师霜盾视觉重构：将法师护盾由光球替换为单次绘制的六枚立体冰晶与霜纹环（makeFrostWard），随朝向反向稳定、开启带缩放弹出、受击碎裂飞溅冰晶且闪现无敌帧内保持可见。</li>
+        <li>鸡腿杖挂坠物理与实验室循环预览：将「鸡腿杖·加辣」垂绳挂坠改为三节世界空间摆锤物理（bindCord），支持瞬间传送/进度条拖动防爆震；/lab/models.html 适配三段剑击与慢速取箭循环预览及俯视角度上限，脚本缓存版本更新至 ?v=guard4。</li>
+        <li>上一版 v2.7.0：武器强化发光着色器（temper-v1）与星芒特效（+1～+5）、夜鸦双刃 1 米近战重调与专属命中特效、衣橱试穿草稿与「还原已保存」及 /lab 武器强化预览。</li>
         <li>上一版 v2.6.0：进阶专属武器（断岳双手剑/逐日重弩/夜鸦双刃）、三周目黑骑士独立趣味武器（风剑·三档强风/鸡腿杖·加辣/橙弓·鲜榨）及背誓者之盾掉落调整。</li>
         <li>上一版 v2.5.0：全模型与场景精修定版、骑士固化星盾版并移除经典回退、新增 5 首 CC0 BGM 与音乐/音效独立音量调节、更换 CC0 维京号角、六大进阶图标、背誓者之盾、队友大招与 GPU 合批。</li>
         <li>上一版 v2.3.1：3D 低多边形鼠标指针、修复《眠月遗迹》倒悬月井首次葬花卡顿、修复手柄菜单「继续·第 N 波」导航、精灵版泠纱与 P4 实验室数据。</li>
@@ -1115,7 +1116,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <div class="about-pane" id="aboutPaneInfo" role="tabpanel" aria-labelledby="aboutTabInfo">
       <p id="aboutDesc">低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。</p>
       <p id="aboutServerNote" style="color:var(--gold)" hidden></p>
-      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.7.0/embercrown-solo-v2.7.0.zip" target="_blank" rel="noopener noreferrer">v2.7.0 单机离线版 (ZIP)</a></p>
+      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.8.0/embercrown-solo-v2.8.0.zip" target="_blank" rel="noopener noreferrer">v2.8.0 单机离线版 (ZIP)</a></p>
       <p>GitHub：<a href="https://github.com/Roger-hunt/embercrown" target="_blank" rel="noopener noreferrer">https://github.com/Roger-hunt/embercrown</a></p>
       <p id="aboutThanks">致谢：<a href="https://linux.do/" target="_blank" rel="noopener noreferrer">linux.do</a> 社区</p>
       </div>
@@ -1502,8 +1503,8 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 </div>
 
 <script src="vendor/three.min.js"></script>
-<script src="models/model-motion.js?v=raven1"></script>
-<script src="models/knight-sample.js?v=2"></script><script src="models/model-upgrade.js?v=forge1"></script><script src="models/equipment.js?v=forge1"></script>
+<script src="models/model-motion.js?v=guard4"></script>
+<script src="models/knight-sample.js?v=2"></script><script src="models/model-upgrade.js?v=guard4"></script><script src="models/equipment.js?v=forge1"></script>
 <script src="models/run-gear.js?v=raven1"></script>
 <script src="models/arena-boss.js?v=trees1"></script>
 <script src="models/arena-crowd.js?v=1"></script>
@@ -3080,6 +3081,18 @@ function sweepBlade(p,angle,radius,shape,life,delay=0,reverse=false){
   };
   step(0);addFx(strip,life+delay,step);
 }
+function overheadSlash(x,y,z,angle,range,color){
+  const h=new T.Group(); h.position.set(x,y,z); h.rotation.y=angle;
+  const m=new T.Mesh(geo('ring',.78,1,16,-1.85,1.15),fxMat(color,0));
+  m.rotation.set(-Math.PI/2,0,1.41,'ZXY');
+  m.position.x=-.31; h.add(m);
+  addFx(h,.19,k=>{
+    const u=Math.max(0,(k-.27)/.73);
+    m.rotation.y=-.38*(1-u);
+    m.scale.setScalar(range*(.57+.32*u));
+    m.material.opacity=Math.min(1,7*u)*.86*(1-u*u);
+  });
+}
 function knightSlash(p,angle,range,half,base,cleave=false,empowered=false){
   if(p.gear?.worn.weapon?.style==='greatblade'){
     sweepBlade(p,angle,range,cleave?mountainCleave:mountainCut,cleave?.235:.19);
@@ -3087,6 +3100,7 @@ function knightSlash(p,angle,range,half,base,cleave=false,empowered=false){
     return;
   }
   const style=knightStyle('knight',p.talents);
+  if(!cleave&&p.swordCut===1)return overheadSlash(p.x,.9+p.y,p.z,angle,range,style?.edge??base);
   if(!style)return slashFx(p.x,p.z,angle,range,half,base,.9+p.y);
   const sun=style===knightStyles[0],group=new T.Group();
   group.position.set(p.x,.9+p.y,p.z);group.rotation.y=angle;
@@ -3668,7 +3682,7 @@ const game = {
 };
 /* 页面自认为的版本。与 wrangler.jsonc 的 vars.APP_VERSION、package.json 的 version 三处保持一致。
    加载后若服务器上的版本比它新，左下角版本按钮变成「待更新」——只改文案，不弹窗、不打断。 */
-const APP_VER = 'v2.7.0';
+const APP_VER = 'v2.8.0';
 let verStale = false, verNew = '', verProbedAt = 0;
 /* 非侵入式版本检查：只拉一个字符串，版本不同才把左下角文案换成「待更新」。
    不弹窗、不打断、不写遥测；失败静默（离线版 file:// 与没有 /version 的官服会自动忽略）。
@@ -3709,7 +3723,7 @@ function inpMode() {
 /* ================= 单人难度遥测（每局一包，POST /telemetry/solo） =================
    目的：给 BALANCE-SOLO.md 的难度曲线提供真实数据（每波耗时/受伤/残血、小怪击杀构成、
    首领 TTK、死亡波次、祝福组合）。单机离线版（file://）只写本地 localStorage 不上报。   */
-const TP_BUILD = 'v2.7.0', TP_KEY = 'ec_solo_log_v1';
+const TP_BUILD = 'v2.8.0', TP_KEY = 'ec_solo_log_v1';
 // 上报一律走「页面自己的源」：CF 版由 Workers 收下写进 D1，官服版由 server.js 写进本地 sqlite。
 // 2026-11-23 官服到期后只剩 CF 这条链路，所以这里不能写死绝对地址。
 function tpUrl() { return '/telemetry/solo'; }
@@ -4853,10 +4867,84 @@ function bindMenuButton(id, action) {
 for(const id of ['upgradeBag','pauseBag','bagClose']) bindMenuButton(id,toggleBag);
 $('bagChar').onclick=()=>toggleChar();
 
+// 霜盾：六枚冰晶与断开的霜纹合成一次绘制，角色和脚下预警保持可见。
+const FROST_COUNT=6, FROST_RADIUS=1.14;
+let frostGeometry;
+function makeFrostWard(){
+  if(!frostGeometry){
+    const verts=[],colors=[];
+    function tri(a,b,c,color,alpha=1){
+      verts.push(...a,...b,...c);
+      const tint=new T.Color(color);
+      for(let j=0;j<3;j++)colors.push(tint.r,tint.g,tint.b,alpha);
+    }
+    const polar=(a,r,h)=>[Math.sin(a)*r,h,Math.cos(a)*r];
+    for(let i=0;i<FROST_COUNT;i++){
+      const a=i*TAU/FROST_COUNT, k=i%2?.68:1;
+      // A cut crystal with a darker split tip and a bright, inset four-point star.
+      const point=(x,y,z=0)=>polar(a+x*k/FROST_RADIUS,FROST_RADIUS+k*(z+.16*y),y*k);
+      const top=point(0,.52),l=point(-.21,.08),r=point(.21,.08),tip=point(0,-.46);
+      const crown=point(0,.32,.076),left=point(-.146,.06,.08),right=point(.146,.06,.08),base=point(0,-.26,.08);
+      tri(top,l,crown,0xecffff);tri(l,left,crown,0x96f9ff);
+      tri(top,crown,r,0x7be8ff);tri(crown,right,r,0x51bcff);
+      tri(l,tip,left,0x5bd9ff);tri(tip,base,left,0x317fe2);
+      tri(r,right,tip,0xb4faff);tri(right,base,tip,0x609bff);
+      tri(left,crown,base,0x2470c5,.8);tri(right,base,crown,0x47ccff,.78);
+      for(const s of [-1,1]){
+        const wing=point(.125*s,.065,.1),mid=point(.035*s,.065,.11);
+        tri(wing,point(0,.11,.11),point(0,.02,.11),0xffffff);
+        tri(mid,point(0,.295,.1),point(0,-.17,.1),0xe4ffff);
+      }
+      // Paired frost trails taper into small floating chips between the crystals.
+      for(const s of [-1,1]){
+        tri(point(.18*s,.083),point(.18*s,.033),point(.52*s,.045),0xc6ffff,.88);
+        tri(point(.16*s,-.05),point(.15*s,-.09),point(.38*s,-.045),0x62cdff,.8);
+      }
+      const b=a+Math.PI/FROST_COUNT;
+      const gem=(u,y)=>polar(b+u,FROST_RADIUS,y);
+      tri(gem(0,.13),gem(-.042,.04),gem(0,-.046),0xf0ffff);
+      tri(gem(0,.13),gem(.042,.04),gem(0,-.046),0x67daff);
+    }
+    frostGeometry=new T.BufferGeometry();
+    frostGeometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+    frostGeometry.setAttribute('color',new T.Float32BufferAttribute(colors,4));
+  }
+  const m=new T.Mesh(frostGeometry,new T.MeshBasicMaterial({
+    vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide
+  }));
+  m.visible=false;m.renderOrder=4;m.userData.noFlash=true;
+  return m;
+}
+function syncFrostWard(p){
+  const m=p.shield;
+  m.visible=p.iceWard>0&&!p.dead;
+  if(!m.visible)return;
+  const age=2-p.iceWard, still=reduceMotion?.matches;
+  const open=still?1:1-Math.pow(1-clamp(age/.18,0,1),3);
+  // Counter-rotate the character's facing so quick turns never whip the ward.
+  m.rotation.y=(still?0:game.time*.82)-p.root.rotation.y;
+  m.position.y=.98+(still?0:.055*Math.sin(game.time*4));
+  m.scale.set(.68+.32*open,.28+.72*open,.68+.32*open);
+  m.material.opacity=Math.min(1,p.iceWard*4)*(.5+.5*open);
+}
+function crackFrostWard(p){
+  const m=p.shield;
+  if(!m.visible)return;
+  m.visible=false;
+  if(reduceMotion?.matches)return;
+  // Split each crystal at its current position, without sampling combat RNG.
+  for(let i=0;i<FROST_COUNT;i++){
+    const a=m.rotation.y+p.root.rotation.y+i*TAU/FROST_COUNT;
+    const x=Math.sin(a),z=Math.cos(a),r=FROST_RADIUS*m.scale.x;
+    for(const s of [-1,1])spark(p.x+x*r,p.y+m.position.y,p.z+z*r,
+      2*x+s*z,1.6+s,2*z-s*x,s>0?0xc6ffff:0x58bdff,.114,.29,13);
+  }
+}
+
 function makePlayer(cls) {
   const def = CLASSES[cls], rig = makeRig(def.id, !game.ruins);
   scene.add(rig.root);
-  const shield = makeWallDome(); rig.root.add(shield);
+  const shield = cls==='mage'?makeFrostWard():makeWallDome(); rig.root.add(shield);
   if(cls==='knight'){
     const crest=new T.Mesh(knightStyles[0].crest,fxMat(0xffffff,.8));
     crest.userData.noFlash=true;crest.renderOrder=5;crest.visible=false;
@@ -4884,7 +4972,7 @@ function hurtPlayer(dmg, sx, sz, kb = 7) {
   const p = player; if (!p || p.dead || p.inv > 0) return;
   const ward=p.iceWard>0,guard=p.bladeGuard>0;
   if(guard)p.bladeGuard=0;
-  if(ward)p.iceWard=0;
+  if(ward){p.iceWard=0;crackFrostWard(p);}
   if(p.def.id==='knight'&&p.talents[0]&&p.wallT>0)gainRage(p,6);
   const v = Math.max(1, Math.round(dmg * p.armor * (p.wallT > 0 ? 0.2 : ward?.4:guard?.65:1)));
   tpHurt(v);
@@ -4899,6 +4987,7 @@ function hurtPlayer(dmg, sx, sz, kb = 7) {
 }
 function killPlayer() {
   clearSpecial(game.boss);
+  if(player.def.id==='mage')player.shield.visible=false;
   const p = player; castStop(p); ctl.aiming = false; p.dead = true; p.deadT = 0; sfx.dead(); game.shake = 0.8;
   burst(p.x, 1, p.z, 0xffc23d, 20, 7, 0.2, 0.9);
   if (!game.ruins) {
@@ -4994,12 +5083,18 @@ function healingPulse(p,fraction){
 function onHasteSeal(p){
   return !game.ruins && hasArenaMod('spiritHaste') && game.props.some(k => !k.dead && k.kind === 'spirit' && Math.hypot(p.x - k.x, p.z - k.z) < k.r);
 }
+// Choose once per strike, independent of frame rate and hit count.
+function nextSwordStroke(p) {
+  p.swordCut=p.nextSwordCut||0;
+  p.nextSwordCut=(p.swordCut+1)%3;
+}
 function heroAttack(p, fa, lock=null) {
   const inSpirit=onHasteSeal(p);
   const d = p.def; p.cds.atk = d.atkCd / (p.atkMul * (inSpirit ? 1.25 : 1)); p.atkT = p.atkDur; p.castRelease = false; p.aimA = fa; p.aimT = 0.45;
   const act = { used: false };
-  p.ravenBow=false;
+  p.ravenBow=false; p.bowInterval=0;
   if (d.id === 'knight') {
+    nextSwordStroke(p);
     const range = 3.3, half = 0.95;
     knightSlash(p,fa,range,Math.min(1.05,.52+.12*p.mastery),0xfff2b0); sfx.swing();
     const list = [];
@@ -5044,6 +5139,7 @@ function heroAttack(p, fa, lock=null) {
       }
     }
     p.ravenBow=p.gear?.worn.weapon?.style==='twinfang';
+    p.bowInterval=p.cds.atk;
     // Keep the main arrow on the reticle, including at one stack.
     const shoot=(offset,scale)=>spawnProj({ team: 0, theme:rangedStyle(p), kind: 'arrow', lock:offset===0?lock:null, x: p.x + Math.sin(fa) * 0.6, z: p.z + Math.cos(fa) * 0.6, a: fa + offset, speed: 30, dmg: 16*scale, pierce: p.talents[0]>=2?3:1, life: 1.1, r: 0.4, act });
     shoot(0,1);
@@ -5073,9 +5169,11 @@ function useSkill(p, slot, fa) {
   if (empowered) p.chargeCleaveBuff = false;
   const s = p.def.skills[slot]; p.cds[key] = p.cdMax[key] = s.cd * p.cdr;
   p.ravenBow=p.gear?.worn.weapon?.style==='twinfang';
+  p.bowInterval=0;
   const id = p.def.id,theme=rangedStyle(p); p.atkT = p.atkDur; p.castRelease = false; p.aimA = fa; p.aimT = 0.45;
   const act = { used: false };
   if (id === 'knight' && slot === 0) {
+    p.swordCut=2;
     const range = 3.6 * (1 + 0.08 * p.mastery), half = 1.25;
     knightSlash(p,fa,range,half,empowered?0xffae3d:0xffd27a,true,empowered); sfx.cleave();
     const targets=[];
@@ -5588,9 +5686,10 @@ function updatePlayer(dt) {
       crest.rotation.y=game.time*1.5;
     }
   }
-  if(p.iceWard>0)syncWallDome(p.shield,!p.dead,game.time,1,Math.min(1,p.iceWard*4));
+  if(p.def.id==='mage')syncFrostWard(p);
   else syncWallDome(p.shield, p.wallT > 0 && !p.dead, game.time, ((p.wallDuration||3) - p.wallT) / 0.16, p.wallT < 0.3 ? p.wallT / 0.3 : 1);
-  p.root.visible = !(p.inv > 0 && p.dashT <= 0 && p.wallT <= 0 && Math.floor(game.time * 22) % 2 === 0);
+  // The ward is attached to the wearer. Keep it steady through Blink immunity.
+  p.root.visible = p.iceWard>0 || !(p.inv > 0 && p.dashT <= 0 && p.wallT <= 0 && Math.floor(game.time * 22) % 2 === 0);
 }
 
 /* ================= enemies ================= */
@@ -9503,10 +9602,11 @@ function applyI18n() {
   if ($('verStale')) $('verStale').hidden = !verStale;
   if ($('btnVerReload')) $('btnVerReload').hidden = !verStale;
   setH('#verList',
-    '<li>武器强化发光视觉特效：新增 +1～+5 武器强化自定义着色器（temper-v1）与辉光星芒（weaponEffects），强化等级越高光泽与星芒越明显；空槽无特效，幻化预览保留当前武器槽强化等级，副本预览同步接入。</li>' +
-    '<li>夜鸦双刃近战重调与专属命中特效：刺客「夜鸦双刃」近战双刃突刺距离调整为 1 米（含目标碰撞半径），超出自动切弓射箭；重做双刃交叉刀光（ravenCut / ravenReturn），hit 星芒按武器区分配色与拉伸（断岳双手剑橙红、夜鸦双刃紫芒、逐日重弩青绿）。</li>' +
-    '<li>衣橱试穿草稿与「还原已保存」：关闭幻化预览再打开保留未保存的试穿草稿，新增「还原已保存」按钮；更新精修衣橱图集 wardrobe-refined.webp?v=6。</li>' +
-    '<li>模型精修与实验室武器预览：升级折面护甲、面罩、弓弩拆分与武器绑定；/lab 动作演示与 /lab/models.html 新增武器、盾牌与强化等级（+0～+5）预览切换（本地记忆）。</li>' +
+    '<li>骑士剑盾三段连击与劈砍刀光：重做星盾骑士持剑站姿与盾牌外展（适配背誓者之盾深刺轮廓），普攻按「横斩 → 竖劈（新增 overheadSlash 刀光）→ 横斩/顺劈」三段循环切换（联机同步）。</li>' +
+    '<li>游侠拉弓与箭袋取箭动作重做：调整箭袋倾角与位置，新增三段绕帽取箭与复用箭矢搭弦动画（支持急速攻速压缩动作与蓄力齐射预览），拉弓时头部跟随权重提升。</li>' +
+    '<li>法师霜盾视觉重构：将法师护盾由光球替换为单次绘制的六枚立体冰晶与霜纹环（makeFrostWard），随朝向反向稳定、开启带缩放弹出、受击碎裂飞溅冰晶且闪现无敌帧内保持可见。</li>' +
+    '<li>鸡腿杖挂坠物理与实验室循环预览：将「鸡腿杖·加辣」垂绳挂坠改为三节世界空间摆锤物理（bindCord），支持瞬间传送/进度条拖动防爆震；/lab/models.html 适配三段剑击与慢速取箭循环预览及俯视角度上限，脚本缓存版本更新至 ?v=guard4。</li>' +
+    '<li>上一版 v2.7.0：武器强化发光着色器（temper-v1）与星芒特效（+1～+5）、夜鸦双刃 1 米近战重调与专属命中特效、衣橱试穿草稿与「还原已保存」及 /lab 武器强化预览。</li>' +
     '<li>上一版 v2.6.0：进阶专属武器（断岳双手剑/逐日重弩/夜鸦双刃）、三周目黑骑士独立趣味武器（风剑·三档强风/鸡腿杖·加辣/橙弓·鲜榨）及背誓者之盾掉落调整。</li>' +
     '<li>上一版 v2.5.0：全模型与场景精修定版、骑士固化星盾版并移除经典回退、新增 5 首 CC0 BGM 与音乐/音效独立音量调节、更换 CC0 维京号角、六大进阶图标、背誓者之盾、队友大招与 GPU 合批。</li>' +
     '<li>上一版 v2.3.1：3D 低多边形鼠标指针、修复《眠月遗迹》倒悬月井首次葬花卡顿、修复手柄菜单「继续·第 N 波」导航、精灵版泠纱与 P4 实验室数据。</li>' +
@@ -9523,10 +9623,11 @@ function applyI18n() {
     '<li>衣橱幻化与四档轮回难度：支持外观幻化与「初晓披风」收藏切换；开放普通/英雄/史诗/传说四档难度解锁与轮回进阶。</li>' +
     '<li>触屏摇杆与稳定性修复：修复升级或开关背包后左侧虚拟摇杆偶发消失的问题，并新增副本与成长系统回归测试。</li>' +
     '<li>上一版 v2.0.0：单人装备与 GS 评分系统、第 15 波起精英与首领软狂暴、游侠大招「爆裂箭雨」重做及独立设置菜单。</li>',
-    '<li>Weapon tempering glow VFX: added custom shader (temper-v1) and starburst sheen (weaponEffects) for +1 to +5 tempered weapons; empty slots stay plain, Wardrobe previews preserve the weapon slot’s temper level, and Moonfall lobby preview matches.</li>' +
-    '<li>Raven Twins range & weapon-specific hit VFX: Assassin twin strikes now trigger within 1 m (edge-to-edge with target radius) and switch to bow shots beyond; reworked twin-blade slash arcs (ravenCut / ravenReturn) and gave Mountainbreaker (orange-red), Raven Twins (violet), and Sunseeker Crossbow (mint) distinct impact flares.</li>' +
-    '<li>Wardrobe drafts & Revert: closing Wardrobe keeps unsaved preview drafts with a new Revert button; updated wardrobe-refined.webp?v=6.</li>' +
-    '<li>Model polish & Lab weapon fitting: refined faceted armor, visor, bow/crossbow split, and blade binding; /lab and /lab/models.html now preview weapons, shields, and temper levels (+0 to +5) with local persistence.</li>' +
+    '<li>Knight 3-hit sword-and-shield combo & overhead slash: reworked Starshield Knight stance and outward shield lead (cleared for Oathbreaker’s Shield spikes), cycling basic attacks through forehand, overhead chop (new overheadSlash arc), and level slash/cleave (synced in multiplayer).</li>' +
+    '<li>Ranger bow draw & quiver reload: tilted and repositioned the quiver, adding a 3-stage fetch-around-the-hood animation that carries the reused arrow to the string (with haste pose compression and volley preview) and increased head-tracking while aiming.</li>' +
+    '<li>Mage Frost Ward rework: replaced the sphere bubble with a single-draw-call ring of six faceted ice crystals and frost trails (makeFrostWard) that counter-rotates cleanly, springs open, shatters into sparks on absorb, and stays steady through Blink immunity frames.</li>' +
+    '<li>Drumstaff cord physics & Lab cycle preview: converted Spicy Drumstaff’s dangling cord into a 3-link world-space pendulum chain (bindCord) safe against teleports and scrubber seeks; /lab/models.html now plays the full 3-stroke sword cycle, slow quiver reload, and top-down pitch limit (?v=guard4).</li>' +
+    '<li>Previous v2.7.0: weapon tempering shader (temper-v1) and starburst sheen (+1 to +5), Raven Twins 1 m melee retune and weapon-specific hit flares, Wardrobe drafts with Revert, and /lab weapon/temper fitting.</li>' +
     '<li>Previous v2.6.0: Specialization weapons (Mountainbreaker / Sunseeker Crossbow / Raven Twins), Cycle III Black Knight fun weapons (Gale Force Fanblade / Spicy Drumstaff / Fresh-Squeezed Bow), and Oathbreaker’s Shield drop update.</li>' +
     '<li>Previous v2.5.0: Finalized model & scene refinement, Starshield-only Knight without classic fallbacks, 5 CC0 BGMs with independent Music/SFX volume sliders & toggles, CC0 Viking horn, 6 branch icon atlases, Oathbreaker’s Shield, NPC ultimates, and GPU batching.</li>' +
     '<li>Previous v2.3.1: 3D low-poly cursor set, Inverted Moonwell stutter fix, gamepad Continue · Wave N navigation fix, elf Lingsha, and P4 lab data.</li>' +
@@ -9548,8 +9649,8 @@ function applyI18n() {
   setQ('#aboutDesc', '低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。', 'A low-poly dark fantasy arena featuring endless solo waves and 8-player online FFA.');
   const aboutSn = $('aboutServerNote'); if (aboutSn) { aboutSn.textContent = ''; aboutSn.hidden = true; }
   setH('#aboutDownload',
-    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.7.0/embercrown-solo-v2.7.0.zip" target="_blank" rel="noopener noreferrer">v2.7.0 单机离线版 (ZIP)</a>',
-    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.7.0/embercrown-solo-v2.7.0.zip" target="_blank" rel="noopener noreferrer">v2.7.0 Offline Solo (ZIP)</a>'
+    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.8.0/embercrown-solo-v2.8.0.zip" target="_blank" rel="noopener noreferrer">v2.8.0 单机离线版 (ZIP)</a>',
+    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.8.0/embercrown-solo-v2.8.0.zip" target="_blank" rel="noopener noreferrer">v2.8.0 Offline Solo (ZIP)</a>'
   );
   setQ('#btnVerClose', '确定', 'Close');
   setQ('#btnAboutClose', '确定', 'Close');
@@ -10609,15 +10710,22 @@ function mpEvent(v) {
     case 'atk':
       if (v.k !== 'roll' && v.k !== 'charge' && v.k !== 'jump' && v.k !== 'blink') {
         e.atkT = v.k === 'ult' && e.castChan ? 0 : e.atkDur;
+        e.bowInterval=0;
         e.castRelease = v.k === 'ult' && e.def.id === 'ranger';
         if (v.k === 'ult') e.cast = null;
       }
       switch (v.k) {
-        case 'slash': slashFx(p.x, p.z, v.a, 2.9, 1.05, me ? 0xfff2b0 : 0xffb9a8); sfx.swing(); break;
-        case 'cleave': slashFx(p.x, p.z, v.a, 3.8, 1.28, me ? 0xffd27a : 0xff9a8a); shockFx(p.x, p.z, 3.2, me ? 0xbfd4ff : 0xffb9a8, 0.25); sfx.cleave(); break;
+        case 'slash': {
+          nextSwordStroke(e);
+          const color=me?0xfff2b0:0xffb9a8;
+          if(e.swordCut===1)overheadSlash(p.x,.9,p.z,v.a,2.9,color);
+          else slashFx(p.x,p.z,v.a,2.9,1.05,color);
+          sfx.swing(); break;
+        }
+        case 'cleave': e.swordCut=2; slashFx(p.x, p.z, v.a, 3.8, 1.28, me ? 0xffd27a : 0xff9a8a); shockFx(p.x, p.z, 3.2, me ? 0xbfd4ff : 0xffb9a8, 0.25); sfx.cleave(); break;
         case 'wall': shockFx(p.x, p.z, 3.6, 0xffd859, 0.45); burst(p.x, 1, p.z, 0xffd859, 16, 5, 0.2, 0.55); sfx.wall(); break;
         case 'spin': spinFx(p, 3.4, me ? 0xffc34a : 0xff7257); e.spinT = SPIN_INTERVAL; sfx.spinSweep(); break;
-        case 'shoot': sfx.shoot(); break;
+        case 'shoot': e.bowInterval=e.atkDur; sfx.shoot(); break;
         case 'cast': sfx.fire(); break;
         case 'call': sfx.cast(); break;
         case 'ult':

@@ -525,7 +525,9 @@ window.MoonStage = function (host,companion,makeModel) {
     P(tree,'cone',[2.9,5,12],0x63b7d8,0,5.6,-R-8,pi);
     batch(tree);tree.add(foliage);
   }
+  let nextMap=0;
   function build(r,end=false){
+    nextMap=0;
     clear();
     current=r.layout?r:null;
     if(!hidden){
@@ -557,8 +559,8 @@ window.MoonStage = function (host,companion,makeModel) {
       const gate=Gp(root,Math.sin(a)*(R+1),0,Math.cos(a)*(R+1));arch(gate,0,0,a);batch(gate);perimeter.push(gate);
     }
     if(room==='gate'&&!end)makePortal(R,r.difficulty||0);
-    if(['gate','west','east','court','stairs'].includes(room)) for(const s of [-1,1]){
-      const x=s*(R*.52),z=room==='court'?3:1.5,col=Gp(root,x,0,z);
+    for(const {x,z} of window.MoonStory.world.columns(room,R)){
+      const col=Gp(root,x,0,z);
       pillars.push({x,z,r:.88});
       P(col,'cyl',[.63,.88,3.6,8],ivory,0,1.8,0);
       for(const y of [.25,3.35])P(col,'cyl',[.92,.95,.35,8],gold,0,y,0);
@@ -675,7 +677,7 @@ window.MoonStage = function (host,companion,makeModel) {
       mark('sph',[1,12,8],shield,n.x,n.z,1.1,.12).scale.set(1,1.32,1);
       ring(n,.97,shield,pi*1.6,.18).rotation.z=now*2;
     }
-    if(n===host.player)return;
+    if(n===host.player||host.game.onlineMoon)return;
     if(n.blockUntil>now)ring(n,.96,gold,pi*.8,.26).rotation.z=n.face-pi*.9;
     const s=n.cast||n.spell;
     if(!s||s.until<=now||n.id==='knight')return;
@@ -863,7 +865,7 @@ window.MoonStage = function (host,companion,makeModel) {
     batchPending=uploads.length>0;
   }
   function draw(r){
-    const p=host.player,now=r.time;
+    const p=r.player||host.player,now=r.time,boss=r.boss||host.game.boss;
     if(!batchPending&&(uploads.length||uploadQueue.length||flashQueue.length))uploadBatch(r.combat?6:8);
     for(const pool of pools.values())pool.used=0;
     drifting.visible=host.quality!=='low';
@@ -884,11 +886,13 @@ window.MoonStage = function (host,companion,makeModel) {
       questMarker.position.y=3.15+.105*Math.sin(now*3);
       questMarker.quaternion.copy(camera.quaternion);
     }
-    if(water)water.position.y=-5*((host.game.boss?.phase||1)-1);
+    if(water)water.position.y=-5*((boss?.phase||1)-1);
     if(clapper)clapper.rotation.z=Math.max(0,2.4-r.stats.songs*.8);
-    mapBase(r);
+    const refresh=!host.game.onlineMoon||now>=nextMap;
+    if(refresh){mapBase(r);nextMap=now+.05;}
     const k=mapRadius/r.radius;
     function dot(q,color,size,outline=false){
+      if(!refresh)return;
       map.beginPath();map.arc(q.x*k,q.z*k,size,0,tau);map.lineWidth=outline?3:2;
       map.strokeStyle=outline?color:'#10192f';map.stroke();
       if(!outline){map.fillStyle=color;map.fill();}
@@ -896,6 +900,7 @@ window.MoonStage = function (host,companion,makeModel) {
     if(r.entry)line({x:-6,z:r.line},{x:6,z:r.line},gold,.18);
     for(const door of r.doors){
       if(door.to==='keeper'){
+        if(!refresh)continue;
         map.save();map.translate(door.x*k,door.z*k);map.rotate(pi-ctl.camYaw);
         map.font='900 30px sans-serif';map.lineWidth=5;map.strokeStyle='#2a1b22';map.fillStyle='#ffda32';
         const markText=questMarker.children[0].visible?'!':'?';
@@ -909,6 +914,10 @@ window.MoonStage = function (host,companion,makeModel) {
       mark('oct',[1],gold,door.x,door.z,1.5+Math.sin(now*3)*.2).scale.set(.26,.58,.26);
     }
     for(const [i,s] of r.stones.entries()){ring(s,1.95,i<r.puzzle?mint:gold);dot(s,i===r.puzzle?'#ffde75':'#9a92b8',8);}
+    for(const orb of r.orbs||[]){
+      mark('oct',[.27],violet,orb.x,orb.z,1.15).rotation.y=now*4;
+      mark('sph',[.42,7,5],violet,orb.x,orb.z,1.15,.28);
+    }
     for(const pool of r.pools){
       waterSurface(pool,now);dot(pool,'#241231',pool.r*k);dot(pool,'#ff95da',pool.r*k,true);
     }
@@ -921,15 +930,15 @@ window.MoonStage = function (host,companion,makeModel) {
         const glow=mark('circle',[1,48],mint,m.x,m.z,.06,.27);
         glow.rotation.x=-pi/2;glow.scale.setScalar(3);
         ring(m,3*r.song.left/r.song.dur,mint,tau,.1);dot(m,'#63ffda',3*k,true);
-        if(host.game.boss)line(host.game.boss,m,mint,.046,.13,.55);
+        if(boss)line(boss,m,mint,.046,.13,.55);
       }
     }
-    for(const e of host.game.enemies){
+    for(const e of r.enemies||host.game.enemies){
       dot(e,e.kind==='pin'?'#eba4ff':'#ff796c',e.kind==='pin'?9:e.boss?8:5);
       if(e.kind==='pin'&&r.drain){
         const d=r.drain,c=d.left<=3?red:violet;
         ring(e,1.4,c);ring(e,1.4*d.left/d.dur,c,tau,.1);
-        if(host.game.boss)line(host.game.boss,e,violet,.085,1.32,.77);
+        if(boss)line(boss,e,violet,.085,1.32,.77);
       }
       if(e.solo){
         dot(e,'#ff315d',10,true);
@@ -974,10 +983,12 @@ window.MoonStage = function (host,companion,makeModel) {
       dot(n,n.dead?'#968aa7':n.id==='knight'?'#ffd859':'#8af6ff',5);ring(n,.71,n.dead?gold:color);
       if(!n.dead)partyEffects(n,now);
     }
-    map.translate(p.x*k,p.z*k);map.rotate(-p.face);
-    map.beginPath();map.moveTo(0,11);map.lineTo(-8,-8);map.lineTo(0,-5);map.lineTo(8,-8);map.closePath();
-    map.strokeStyle='#09172d';map.lineWidth=4;map.stroke();map.fillStyle='#fff';map.fill();
-    map.restore();
+    if(refresh){
+      map.translate(p.x*k,p.z*k);map.rotate(-p.face);
+      map.beginPath();map.moveTo(0,11);map.lineTo(-8,-8);map.lineTo(0,-5);map.lineTo(8,-8);map.closePath();
+      map.strokeStyle='#09172d';map.lineWidth=4;map.stroke();map.fillStyle='#fff';map.fill();
+      map.restore();
+    }
     for(const pool of pools.values())for(let i=pool.used;i<pool.items.length;i++)pool.items[i].visible=false;
   }
   const hand=new T.Vector3(),toward=new T.Vector3(),up=new T.Vector3(0,1,0);

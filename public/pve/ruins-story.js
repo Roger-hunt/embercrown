@@ -1,7 +1,8 @@
 'use strict';
 // Each entry is a Chinese/English pair. Resolve it when shown so language changes
 // work without reloading, and old saves always replay the current script.
-window.MoonStory={
+(() => {
+const story={
   // MP3s are cached as immutable. Bump the version when replacing a recording.
   voice:id=>'assets/voice/en/'+id+'.mp3?v=2',
   // Playback windows in seconds, including time for the reverb to decay.
@@ -77,3 +78,96 @@ window.MoonStory={
     }
   }
 };
+
+// Both the solo client and authoritative party simulation use these coordinates and hit shapes.
+  const {journal}=story;
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), angle=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
+  const offset=(q,a,d)=>({x:q.x+Math.sin(a)*d,z:q.z+Math.cos(a)*d});
+  const tiers=[
+    {title:['普通','Normal'],hp:1,damage:1},
+    {title:['英雄','Heroic'],hp:1.35,damage:1.25},
+    {title:['史诗','Epic'],hp:1.75,damage:1.55},
+    {title:['传说','Legendary'],hp:2.25,damage:1.85}
+  ];
+  const rooms={gate:['落叶城门','Fallen Gate'],court:['白枝庭院','Whitebough Court'],hall:['沉星回廊','Starfall Hall'],
+    west:['西庭','West Court'],east:['东庭','East Court'],grove:['无名碑林','Nameless Grove'],tower:['无声钟楼','Silent Belfry'],
+    stairs:['树心阶梯','Heartwood Steps'],well:['倒悬月井','Inverted Moonwell']};
+  const next={gate:'court',court:'hall',east:'hall',west:'hall',tower:'stairs',stairs:'well'};
+  // Fixed world positions. Rotate the scenery into each encounter's local
+  // coordinates so combat, spawn points and the gold entry line stay aligned.
+  const platforms={
+    gate:{x:-58,z:58,y:0},court:{x:-29,z:29,y:1,from:'gate',radius:13},
+    hall:{x:0,z:0,y:2,from:'court'},west:{x:-41,z:0,y:3,from:'hall'},
+    east:{x:41,z:0,y:3,from:'hall'},grove:{x:0,z:41,y:1,from:'hall'},
+    tower:{x:0,z:-41,y:4,from:'hall'},stairs:{x:0,z:-82,y:5,from:'tower'},
+    well:{x:0,z:-123,y:9,from:'stairs',radius:15}
+  };
+  function layout(room){
+    const center=platforms[room];
+    const yaw=room==='hall'?0:room==='gate'?angle(platforms.court,center):angle(center,platforms[center.from]);
+    const sites={};
+    for(const [id,o] of Object.entries(platforms)){
+      const a=angle(center,o)-yaw,d=dist(center,o);
+      sites[id]={id,a,d,x:d*Math.sin(a),z:d*Math.cos(a),y:o.y-center.y,radius:o.radius||14,from:o.from,
+        linked:o.from===room||center.from===id};
+    }
+    return {yaw,sites,links:Object.values(sites).filter(o=>o.linked)};
+  }
+  const roster={
+    guard:['骷髅卫兵','Bone guard','skeleton',430,3.25,10],archer:['骷髅弓手','Bone archer','skeleton',345,3,10],
+    shield:['骷髅盾卫','Bone bulwark','skeleton',580,2.75,16],binder:['亡灵缚魂师','Soul binder','cultist',710,3,8],
+    ghost:['哀鸣幽魂','Wailing shade','cultist',520,3.6,11],hunter:['亡灵逐月者','Moon hunter','skeleton',950,4,17],
+    stalker:['索命影','Deathstalker','skeleton',185,4.85,12],
+    pin:['紫晶魂钉','Crystal soul pin','skeleton',405,0,0],captain:[...journal.captain.title,'skeleton',8200,3.45,15],
+    singer:[...journal.singer.title,'cultist',10500,2.35,19],seraya:[...journal.seraya.title,'cultist',14400,2.65,17]
+  };
+  // A dodge and a hit use the same locked shape. Only the dodge adds clearance.
+  function threatened(e,n,pad=0,w=e.warn){
+    if(!w||w.kind==='heal')return false;
+    if(w.kind==='echo')return dist(n,w)<=2.6+pad;
+    const d=dist(e,n),a=angle(e,n);
+    if(w.kind==='slash')return d<=w.len+pad&&Math.cos(a-w.a)>=Math.cos(w.half+pad/Math.max(1,d));
+    return w.angles.some(b=>{
+      const along=d*Math.cos(a-b);
+      return along>=-pad&&along<=w.len+pad&&Math.abs(d*Math.sin(a-b))<=w.width+pad;
+    });
+  }
+  function exits(r){
+    const d=r.done,R=r.radius-2;const out=[];
+    const door=to=>out.push({to,...offset({x:0,z:0},r.layout.sites[to].a,R)});
+    if(r.room==='gate'&&d.gate){
+      if(r.quest==='offer'||r.quest==='restored'||d.well||r.quest==='clapper'&&d.tower)
+        out.push({to:'keeper',x:3.2,z:-R});
+      else if(r.quest==='priest')out.push({to:'stairs',x:0,z:-R});
+      else door('court');
+    }else if((r.room==='well'&&d.well)||(r.room==='tower'&&d.tower)){
+      out.push({to:'gate',x:0,z:-R+2});
+    }else if(r.room==='hall'){
+      if(!d.west)door('west');
+      if(!d.east)door('east');
+      if(!d.grove)door('grove');
+      if(d.west&&d.east){out.push({to:'lesson',x:0,z:-3});if(d.lesson)door('tower');}
+    }else if(r.room==='grove')door('hall');
+    else if(d[r.room]&&next[r.room])door(next[r.room]);
+    return out;
+  }
+  function encounters(room,spawn){
+    switch(room){
+      case 'gate':for(const x of [-3,0,3])spawn('guard',x,-2);break;
+      case 'court':spawn('captain',0,-4);for(const x of [-3,3])spawn('guard',x,-2);break;
+      case 'west':for(const x of [-2,2])spawn('shield',x,-1);spawn('binder',0,-7);break;
+      case 'east':for(const x of [-4,4]){spawn('archer',x,-5);spawn('ghost',x,-1);}break;
+      case 'tower':spawn('singer',0,-2);break;
+      case 'stairs':spawn('hunter',-4,-5);break;
+      case 'well':spawn('seraya',0,-2);break;
+    }
+  }
+
+  function columns(room,radius){
+    return ['gate','west','east','court','stairs'].includes(room)
+      ? [-1,1].map(s=>({x:s*radius*.52,z:room==='court'?3:1.5,r:.88})) : [];
+  }
+  story.world={tiers,rooms,layout,roster,exits,encounters,threatened,columns,dist,angle,offset};
+  if(typeof window!=='undefined')window.MoonStory=story;
+  else module.exports=story;
+})();

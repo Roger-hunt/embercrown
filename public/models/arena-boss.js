@@ -1,5 +1,5 @@
 // Arena and Moonfall. Casts use combat time and lock their geometry before the warning appears.
-window.ArenaBoss = (() => {
+(typeof window==='undefined'?module.exports:window).ArenaBoss = (() => {
   const spells = {
     ogre: [
       { id:'quake', duration:2, inner:4.8, radius:11.5, name:['裂地震波','Fault Ring'], hint:['贴近或远离','Move in or out'] },

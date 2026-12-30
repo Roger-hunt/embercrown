@@ -7,12 +7,7 @@ window.MoonRuins = function (h) {
   const companion=id=>id==='priest'?makeModel(id):h.makeRig(id,false);
   const panel=$('ruinsPanel'),card=panel.firstElementChild;
   const COLLECTION='ec_ruins_collection_v1';
-  const tiers=[
-    {title:['普通','Normal'],hp:1,damage:1},
-    {title:['英雄','Heroic'],hp:1.35,damage:1.25},
-    {title:['史诗','Epic'],hp:1.75,damage:1.55},
-    {title:['传说','Legendary'],hp:2.25,damage:1.85}
-  ];
+  const {tiers,rooms,layout,roster,threatened,exits,encounters}=window.MoonStory.world;
   const cycles=[['一周目','Cycle I'],['二周目','Cycle II'],['三周目','Cycle III'],['无尽竞技场','Endless']];
   const cycleName=i=>t(...cycles[i]);
   const tierName=i=>t(...tiers[i??0].title);
@@ -90,10 +85,6 @@ window.MoonRuins = function (h) {
     if(g.cycle===3||g.cycle==null)return '';
     return wave===10?t('再清 5 波获得','5 more waves for the ')+tierName(g.cycle)+t('副本钥匙',' dungeon key'):'';
   }
-  const rooms={gate:['落叶城门','Fallen Gate'],court:['白枝庭院','Whitebough Court'],hall:['沉星回廊','Starfall Hall'],
-    west:['西庭','West Court'],east:['东庭','East Court'],grove:['无名碑林','Nameless Grove'],tower:['无声钟楼','Silent Belfry'],
-    stairs:['树心阶梯','Heartwood Steps'],well:['倒悬月井','Inverted Moonwell']};
-  const next={gate:'court',court:'hall',east:'hall',west:'hall',tower:'stairs',stairs:'well'};
   const jobs={knight:['洛铎 · 守卫','Lodor · Guard'],ranger:['弥叶 · 游侠','Miya · Ranger'],
     mage:['星澜 · 法师','Stella · Mage'],priest:['泠纱 · 医者','Lingsha · Healer']};
   // Roll once for the preview. Class changes and wardrobe toggles must not reroll it.
@@ -102,26 +93,6 @@ window.MoonRuins = function (h) {
   const team=(cls,damageDealer)=>[cls==='knight'&&damageDealer==='mage'?'mage':cls==='knight'?'ranger':'knight','priest'];
   const name=id=>t(...rooms[id]),label=cls=>h.clsText(CLASSES[cls]).tag;
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), angle=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
-  // Fixed world positions. Rotate the scenery into each encounter's local
-  // coordinates so combat, spawn points and the gold entry line stay aligned.
-  const platforms={
-    gate:{x:-58,z:58,y:0},court:{x:-29,z:29,y:1,from:'gate',radius:13},
-    hall:{x:0,z:0,y:2,from:'court'},west:{x:-41,z:0,y:3,from:'hall'},
-    east:{x:41,z:0,y:3,from:'hall'},grove:{x:0,z:41,y:1,from:'hall'},
-    tower:{x:0,z:-41,y:4,from:'hall'},stairs:{x:0,z:-82,y:5,from:'tower'},
-    well:{x:0,z:-123,y:9,from:'stairs',radius:15}
-  };
-  function layout(room){
-    const center=platforms[room];
-    const yaw=room==='hall'?0:room==='gate'?angle(platforms.court,center):angle(center,platforms[center.from]);
-    const sites={};
-    for(const [id,o] of Object.entries(platforms)){
-      const a=angle(center,o)-yaw,d=dist(center,o);
-      sites[id]={id,a,d,x:d*Math.sin(a),z:d*Math.cos(a),y:o.y-center.y,radius:o.radius||14,from:o.from,
-        linked:o.from===room||center.from===id};
-    }
-    return {yaw,sites,links:Object.values(sites).filter(o=>o.linked)};
-  }
   const stage=window.MoonStage(h,companion,makeModel);
   const closest=(a,list)=>list.reduce((best,b)=>!best||dist(a,b)<dist(a,best)?b:best,null);
   const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -472,24 +443,7 @@ window.MoonRuins = function (h) {
     button('ruinsBack',t('稍后再说','Not now'),close,actions);
     h.refreshInputHints();
   }
-  function doors(){
-    const d=r.done,R=r.radius-2;r.doors=[];
-    const door=to=>r.doors.push({to,...offset({x:0,z:0},r.layout.sites[to].a,R)});
-    if(r.room==='gate'&&d.gate){
-      if(r.quest==='offer'||r.quest==='restored'||d.well||r.quest==='clapper'&&d.tower)
-        r.doors.push({to:'keeper',x:3.2,z:-R});
-      else if(r.quest==='priest')r.doors.push({to:'stairs',x:0,z:-R});
-      else door('court');
-    }else if((r.room==='well'&&d.well)||(r.room==='tower'&&d.tower)){
-      r.doors.push({to:'gate',x:0,z:-R+2});
-    }else if(r.room==='hall'){
-      if(!d.west)door('west');
-      if(!d.east)door('east');
-      if(!d.grove)door('grove');
-      if(d.west&&d.east){r.doors.push({to:'lesson',x:0,z:-3});if(d.lesson)door('tower');}
-    }else if(r.room==='grove')door('hall');
-    else if(d[r.room]&&next[r.room])door(next[r.room]);
-  }
+  function doors(){r.doors=exits(r);}
   function enter(room,firstEntry=false){
     h.stopDialogue();h.clearSpeech();
     h.resetFight();h.clearInputs();
@@ -615,14 +569,6 @@ window.MoonRuins = function (h) {
     r.blocked=false;enter(door.to);
   }
   // Display names, rig, health, speed, damage. Boss clocks never use the wave system.
-  const roster={
-    guard:['骷髅卫兵','Bone guard','skeleton',430,3.25,10],archer:['骷髅弓手','Bone archer','skeleton',345,3,10],
-    shield:['骷髅盾卫','Bone bulwark','skeleton',580,2.75,16],binder:['亡灵缚魂师','Soul binder','cultist',710,3,8],
-    ghost:['哀鸣幽魂','Wailing shade','cultist',520,3.6,11],hunter:['亡灵逐月者','Moon hunter','skeleton',950,4,17],
-    stalker:['索命影','Deathstalker','skeleton',185,4.85,12],
-    pin:['紫晶魂钉','Crystal soul pin','skeleton',405,0,0],captain:[...journal.captain.title,'skeleton',8200,3.45,15],
-    singer:[...journal.singer.title,'cultist',10500,2.35,19],seraya:[...journal.seraya.title,'cultist',14400,2.65,17]
-  };
   function prepareActor(stock,kind){
     const actor=h.prepareEnemy(roster[kind][2],{rig:makeModel(kind)});
     stock[kind].push(actor);
@@ -666,15 +612,7 @@ window.MoonRuins = function (h) {
     return e;
   }
   function encounter(){
-    switch(r.room){
-      case 'gate':for(const x of [-3,0,3])spawn('guard',x,-2);break;
-      case 'court':spawn('captain',0,-4);for(const x of [-3,3])spawn('guard',x,-2);break;
-      case 'west':for(const x of [-2,2])spawn('shield',x,-1);spawn('binder',0,-7);break;
-      case 'east':for(const x of [-4,4]){spawn('archer',x,-5);spawn('ghost',x,-1);}break;
-      case 'tower':spawn('singer',0,-2);break;
-      case 'stairs':spawn('hunter',-4,-5);break;
-      case 'well':spawn('seraya',0,-2);break;
-    }
+    encounters(r.room,spawn);
     if(bossLines[r.room])speak(r.room);
     if(['west','east','stairs'].includes(r.room)){
       spawn('stalker',r.room==='east'?-6:6,3);
@@ -808,17 +746,6 @@ window.MoonRuins = function (h) {
     const a=angle(e,q);e.face=a;
     e.warn={kind,left,dur:left,len,width,a,x:q.x,z:q.z,target:q,half:e.boss?Math.PI*5/18:.94,
       angles:kind==='spikes'?[a-.5,a,a+.5]:[a]};
-  }
-  // A dodge and a hit use the same locked shape. Only the dodge adds clearance.
-  function threatened(e,n,pad=0,w=e.warn){
-    if(!w||w.kind==='heal')return false;
-    if(w.kind==='echo')return dist(n,w)<=2.6+pad;
-    const d=dist(e,n),a=angle(e,n);
-    if(w.kind==='slash')return d<=w.len+pad&&Math.cos(a-w.a)>=Math.cos(w.half+pad/Math.max(1,d));
-    return w.angles.some(b=>{
-      const along=d*Math.cos(a-b);
-      return along>=-pad&&along<=w.len+pad&&Math.abs(d*Math.sin(a-b))<=w.width+pad;
-    });
   }
   // Pick a firing lane before telegraphing it. Keep aggro on ties, and vary the second wave.
   function aimWave(e,q){
@@ -1638,5 +1565,5 @@ window.MoonRuins = function (h) {
     if(p.dead&&(r.rescued||!living().length||(r.down-=dt)<=0))return fail();
     hud();stage.draw(r);
   }
-  return {get previewRig(){return stage.previewRig;},stream,backdrop:stage.backdrop,standalone,ready,migrate,path,cycleName,syncPath,openLobby,tierName,roomName:name,waveNotice,tick,leave,save,damage,killed,priority,upgrade,chosen,ending};
+  return {online:window.MoonOnline(h,stage,makeModel),get previewRig(){return stage.previewRig;},stream,backdrop:stage.backdrop,standalone,ready,migrate,path,cycleName,syncPath,openLobby,tierName,roomName:name,waveNotice,tick,leave,save,damage,killed,priority,upgrade,chosen,ending};
 };

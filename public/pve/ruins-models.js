@@ -387,14 +387,14 @@ window.MoonModels=function(host){
       };
       return g;
     }
-    const initialSongs=host.game.ruins?.stats.songs??0;
+    const initialSongs=(host.game.ruins||host.game.onlineMoon)?.stats.songs??0;
     g.adjustPose=(e,time)=>{
       const beat=Math.sin(time*2.8+e.seed);
       if(kind==='pin'){
         g.core.position.y=1.32+.061*beat;g.core.rotation.y=time*.87;
         g.orbit.rotation.z=.48+.16*beat;return;
       }
-      const wind=T.MathUtils.smoothstep(e.windK||0,0,1), song=e.boss&&host.game.ruins?.song;
+      const wind=T.MathUtils.smoothstep(e.windK||0,0,1), song=e.boss&&(host.game.ruins||host.game.onlineMoon)?.song;
       const raise=song?T.MathUtils.smoothstep(song.dur-song.left,0,.66):wind;
       const recoil=T.MathUtils.smoothstep(e.atkT,0,e.atkDur);
       // Orient before the bow constraint solves string contact in local space.
@@ -405,7 +405,7 @@ window.MoonModels=function(host){
         g.armL.rotation.x+=drop*.61;g.foreL.rotation.x+=drop*.42;
         wrist(g.armL,g.foreL,g.handL,-.06+.52*drop,.25+.65*drop,-.11-.44*drop);
       }else if(kind==='captain'){
-        const linked=host.game.ruins?.drain;
+        const linked=(host.game.ruins||host.game.onlineMoon)?.drain;
         g.pinGem.scale.set(.74,1.42,.62).multiplyScalar(linked?1.6+.25*beat:.7);
         g.pinGem.material=linked?lilac:mint;
         g.armL.rotation.set(-.49-.94*wind,0,.47);g.foreL.rotation.x=-.74;
@@ -428,13 +428,13 @@ window.MoonModels=function(host){
           g.halo.scale.setScalar(song?1.2+.09*beat:1);
         }
         if(g.eclipse){
-          const bloom=host.game.ruins?.flower;
+          const bloom=(host.game.ruins||host.game.onlineMoon)?.flower;
           g.eclipse.visible=e.phase>=2;
           g.eclipse.scale.setScalar(bloom?1.22+.13*beat:e.phase===3?1.12:1);
           g.eclipse.rotation.z=bloom?(1-bloom.left/bloom.dur)*pi*2:0;
         }
         if(g.clapper){
-          const saved=(host.game.ruins?.stats.songs??0)-initialSongs;
+          const saved=((host.game.ruins||host.game.onlineMoon)?.stats.songs??0)-initialSongs;
           g.clapper.rotation.z=pi*Math.max(0,1-saved/3)+beat*(song?.63:.11);
           // Each short chime lights one pair. Read the same note counter as the audio.
           for(let i=0;i<3;i++){

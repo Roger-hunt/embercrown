@@ -1,13 +1,13 @@
 {
   "name": "embercrown-arena",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "private": true,
   "description": "烬冠竞技场：低多边形西式奇幻竞技场，单人闯关 + 8 人联机对战",
   "license": "SEE LICENSE IN LICENSE",
   "author": "Roger-hunt",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check src/sim/combat.js",
+    "check": "node --check server.js && node --check src/sim/combat.js && node --check src/sim/arena.js && node --check src/sim/coop.js && node --check src/sim/moon.js",
     "test": "bash tests/run.sh",
     "build:solo": "bash scripts/build-solo.sh v$(node -p \"require('./package.json').version.replace(/^v/, '')\")"
   },

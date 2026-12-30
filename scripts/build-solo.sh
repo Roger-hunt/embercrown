@@ -25,7 +25,7 @@ PACKAGE_DIR=""
 trap 'rm -rf "$STAGE"; if [ -n "$PACKAGE_DIR" ]; then rm -rf "$PACKAGE_DIR"; fi' EXIT
 
 [ -d "$SRC" ] || { echo "源目录不存在: $SRC" >&2; exit 1; }
-for f in index.html interface.css vendor/three.min.js models/knight-sample.js models/model-upgrade.js models/model-motion.js models/equipment.js models/run-gear.js models/arena-boss.js models/arena-crowd.js models/talents.js models/gear-stash.js models/wardrobe.js pve/ruins.js pve/ruins-story.js pve/ruins-stage.js pve/ruins-models.js pve/ruins.css greta_yell.mp3 godlike.mp3; do
+for f in index.html interface.css vendor/three.min.js models/knight-sample.js models/model-upgrade.js models/model-motion.js models/equipment.js models/run-gear.js models/net-motion.js models/arena-boss.js models/arena-crowd.js models/talents.js models/gear-stash.js models/wardrobe.js pve/ruins.js pve/ruins-story.js pve/ruins-stage.js pve/ruins-models.js pve/moon-online.js pve/ruins.css greta_yell.mp3 godlike.mp3; do
   [ -f "$SRC/$f" ] || { echo "缺少文件: $SRC/$f" >&2; exit 1; }
 done
 
@@ -37,10 +37,10 @@ fi
 
 DEST="$STAGE/$NAME"
 mkdir -p "$DEST/vendor" "$DEST/models"
-cp "$SRC/models/knight-sample.js" "$SRC/models/model-upgrade.js" "$SRC/models/model-motion.js" "$SRC/models/equipment.js" "$SRC/models/run-gear.js" "$SRC/models/arena-boss.js" "$SRC/models/arena-crowd.js" "$SRC/models/talents.js" "$SRC/models/gear-stash.js" "$SRC/models/wardrobe.js" "$DEST/models/"
+cp "$SRC/models/knight-sample.js" "$SRC/models/model-upgrade.js" "$SRC/models/model-motion.js" "$SRC/models/equipment.js" "$SRC/models/run-gear.js" "$SRC/models/net-motion.js" "$SRC/models/arena-boss.js" "$SRC/models/arena-crowd.js" "$SRC/models/talents.js" "$SRC/models/gear-stash.js" "$SRC/models/wardrobe.js" "$DEST/models/"
 cp "$SRC/interface.css" "$DEST/"
 mkdir -p "$DEST/pve"
-cp "$SRC"/pve/ruins{,-story,-stage,-models}.js "$SRC/pve/ruins.css" "$DEST/pve/"
+cp "$SRC"/pve/ruins{,-story,-stage,-models}.js "$SRC/pve/moon-online.js" "$SRC/pve/ruins.css" "$DEST/pve/"
 # 单机包不带遥测：剥掉 tp 模块 / 调用点 / 关于弹窗里的「数据与隐私」tab
 python3 "$REPO/scripts/strip-telemetry.py" "$SRC/index.html" "$DEST/index.html"
 # 若源页面带口令门（demoToken = ''），单机离线包自动改为免口令初始值（'offline'）
@@ -136,7 +136,7 @@ fi
 python3 - "$ARCHIVE" "$NAME" <<'PY'
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as archive:
-    for name in ('index.html', 'interface.css', 'pve/index.html', 'pve/ruins.js', 'pve/ruins-story.js', 'pve/ruins-stage.js', 'pve/ruins-models.js', 'pve/ruins.css', 'vendor/three.min.js', 'models/model-motion.js', 'models/model-upgrade.js', 'models/knight-sample.js', 'models/equipment.js', 'models/run-gear.js', 'models/arena-boss.js', 'models/arena-crowd.js', 'models/talents.js', 'models/gear-stash.js', 'models/wardrobe.js', 'CREDITS.md', 'LICENSE'):
+    for name in ('index.html', 'interface.css', 'pve/index.html', 'pve/ruins.js', 'pve/ruins-story.js', 'pve/ruins-stage.js', 'pve/ruins-models.js', 'pve/ruins.css', 'vendor/three.min.js', 'models/model-motion.js', 'models/model-upgrade.js', 'models/knight-sample.js', 'models/equipment.js', 'models/run-gear.js', 'models/net-motion.js', 'models/arena-boss.js', 'models/arena-crowd.js', 'models/talents.js', 'models/gear-stash.js', 'models/wardrobe.js', 'CREDITS.md', 'LICENSE'):
         archive.getinfo(sys.argv[2] + '/' + name)
     # Verify that the packaged dialogue hasn't been omitted by an asset filter.
     import re

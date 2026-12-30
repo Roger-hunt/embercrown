@@ -1,6 +1,6 @@
 [中文](README.md) | **English**
 
-# Embercrown Arena (v2.8.0)
+# Embercrown Arena (v2.9.0)
 
 ![Embercrown Arena Banner](docs/media/embercrown-banner-en.png)
 
@@ -129,6 +129,11 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 | [tests/README.md](tests/README.md) | Regression tests (`bash tests/run.sh`): what each group guards, how to point at the tools, how to add a test |
 
 ## Recent Updates
+
+### v2.9.0
+
+- **P5 Arena Dungeon (9-wave co-op) & P5.1 online Moonfall Ruins**: Added **Arena Dungeon** (1–3 players, 9 waves, Cycle III boss combos, NPC backfill, disconnect takeover & reconnect) and **Moonfall Ruins** co-op prototype (1–3 players + healer Lingsha, 4 difficulties, 3 shared retries, dual endings) to the Online Lobby. Shares `ruins-story.js` hit shapes, cosmetics and match-only stats (no keys or permanent rewards; requires a WebSocket server — CF P2P remains 8P FFA).
+- **P5.2 netcode smoothness, spacing & seamless portals**: Added `net-motion.js` monotonic playback clock with 75–150 ms adaptive jitter buffer, leading-edge input sends, exact Charge/Roll/Blink stop snapping, and `?perf=1` stats; enabled co-op GPU mob batching across all 3 quality tiers, removed forced layouts on hit numbers/HUD, capped minimap redraws at 20 Hz, added 1.6 m ally spacing, and kept held movement through standard portals. See [release notes](dist/RELEASE-v2.9.0.md).
 
 ### v2.8.0
 

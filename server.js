@@ -346,7 +346,7 @@ function sampleLoad() {
   tickSumMs = 0; tickMaxMs = 0; tickCount = 0;
   const msgRate = r2(totalWsMsgs / dtSec); totalWsMsgs = 0;
   let hum = 0, botN = 0;
-  for (const r of rooms.values()) { const h = humans(r); hum += h; botN += r.players.length - h; }
+  for (const r of rooms.values()) { const h = humans(r); hum += h; botN += r.players.filter(q=>q.bot&&!q.mob).length; }
   let conns = 0; try { conns = wss.clients.size; } catch (e) {}
   const row = { ts: new Date().toISOString(), rssMb, heapMb, cpuPct, load1m, avgMs, maxMs, conns, rooms: rooms.size, hum, botN, msgRate };
   try { db.insertLoad([row.ts, row.rssMb, row.heapMb, row.cpuPct, row.load1m, row.avgMs, row.maxMs, row.conns, row.rooms, row.hum, row.botN, row.msgRate]); } catch (e) {}
@@ -597,7 +597,7 @@ const onRequest = (req, res) => {
       res.writeHead(401, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       return res.end(JSON.stringify([]));
     }
-    const list = [...rooms.values()].map(r => ({ code: r.code, lock: r.pwd ? 1 : 0, fun: r.fun ? 1 : 0, n: humans(r), bots: r.players.length - humans(r), diff: r.diff || 'normal', max: MAX_PLAYERS, ph: r.phase === 'end' ? 1 : 0,
+    const list = [...rooms.values()].filter(r=>!r.coop).map(r => ({ code: r.code, lock: r.pwd ? 1 : 0, fun: r.fun ? 1 : 0, n: humans(r), bots: r.players.length - humans(r), diff: r.diff || 'normal', max: MAX_PLAYERS, ph: r.phase === 'end' ? 1 : 0,
       rt: Math.max(0, Math.ceil(r.phase === 'end' ? r.phaseT : r.roundT)), top: r.players.reduce((m, q) => Math.max(m, q.kills), 0) })).sort((a, b) => b.n - a.n || (a.code < b.code ? -1 : 1));
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify(list));
   }
@@ -667,6 +667,10 @@ const FUN_ABILITY_CFG = {
 function randomCode() { const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s; do { s = ''; for (let i = 0; i < 4; i++) s += abc[Math.random() * abc.length | 0]; } while (rooms.has(s)); return s; }
 function humans(room) { let n = 0; for (const p of room.players) if (!p.bot) n++; return n; }
 
+function botBrain(){return { t: 0, gcd: 0, err: 0, tx: 0, tz: 0, strafe: 1, fire: false, q: false, e: false, u: false, roll: false, jump: false, target: null };}
+const {createCoop,opposing,spaceParty}=require('./src/sim/coop');
+const {avoidSpecial}=require('./src/sim/arena');
+const coop=createCoop({shoot,addZone,DT,CLS,makePlayer,brain:botBrain,respawn,updatePlayer,confine,separate,damage,updateZones,updateProj});
 function makePlayer(room, name, cls, ws) {
   const p = { id: room.nextId++, name, cls, ws, bot: !ws, lastAct: Date.now(), afkWarn: 0, x: 0, z: 0, y: 0, vy: 0, air: false, jx: 0, jz: 0, face: 0, hp: CLS[cls].hp, res: 0, calm: 0, kx: 0, kz: 0,
     cd: { atk: 0, q: 0, e: 0, u: 0, dodge: 0 }, dashT: 0, dashX: 0, dashZ: 1, dashSp: 0, charging: false, rolling: false, chargeHit: null, chargeTarget: null, chargeTgId: 0, chargeDist: 0,
@@ -674,13 +678,15 @@ function makePlayer(room, name, cls, ws) {
     inv: 0, prot: 0, stun: 0, stunDR: 0, freeze: 0, slow: 0, dead: false, respawnT: 0, moving: false,
     fun: freshFun(),
     mx: 0, mz: 0, a: 0, ax: 0, az: 0, pend: 0, seq: 0, kills: 0, deaths: 0, dmg: 0, totalKills: 0, totalDeaths: 0, totalDmg: 0, streak: 0, maxStreak: 0, mk: 0, mkT: 0,
-    ai: ws ? null : { t: 0, gcd: 0, err: 0, tx: 0, tz: 0, strafe: 1, fire: false, q: false, e: false, u: false, roll: false, jump: false, target: null } };
+    ai: ws ? null : botBrain() };
   room.players.push(p); respawn(room, p); room.rosterDirty = true;
   return p;
 }
 function removePlayer(room, p) {
   const i = room.players.indexOf(p); if (i < 0) return;
-  room.players.splice(i, 1); room.rosterDirty = true;
+  if(room.coop)coop.leave(room,p);
+  else room.players.splice(i, 1);
+  room.rosterDirty = true;
   if (!humans(room)) rooms.delete(room.code);
 }
 // 整间关停：先摘出 rooms 表，再逐个通知真人并断开。关掉的房间不再进 tick，bot 也随之消失。
@@ -714,11 +720,11 @@ function manageBots(room) {
 }
 
 function confine(e) {
-  for (const p of PILLARS) {
-    const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz), min = p.r + PR;
+  for (const p of e.columns||PILLARS) {
+    const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz), min = p.r + (e.radius??PR);
     if (d < min) { if (d > 0.001) { e.x = p.x + dx * min / d; e.z = p.z + dz * min / d; } else e.x = p.x + min; }
   }
-  const d = Math.hypot(e.x, e.z), max = R - PR;
+  const d = Math.hypot(e.x, e.z), max = (e.bound||R) - (e.radius??PR);
   if (d > max) { e.x *= max / d; e.z *= max / d; }
 }
 function respawn(room, p) {
@@ -772,23 +778,31 @@ function finishCast(room, p) {
   } else addZone(room, p, u.k, p.castX, p.castZ, u.zone);
 }
 function damage(room, t, amt, by, o) {
+  if(room.coop&&(!by||!opposing(by,t)||room.coop.stage!=='fight'))return false;
   if (t.dead || t.inv > 0 || t.prot > 0 || (t.fun && t.fun.star > 0) || room.phase !== 'play') return false;
-  const mul = by && by.bot ? (BOT_DIFF[room.diff] || BOT_DIFF.normal).dmg : 1;
+  const mul = by && by.bot && !by.mob ? (BOT_DIFF[room.diff] || BOT_DIFF.normal).dmg : 1;
   const funDmg = by && by.fun ? (by.fun.giant > 0 ? 1.45 : by.fun.mini > 0 ? 0.75 : 1) : 1;
   let v = amt * mul * funDmg * (0.92 + Math.random() * 0.16);
-  const crit = Math.random() < 0.08; if (crit) v *= 1.6;
-  v = Math.max(1, Math.round(v * CLS[t.cls].armor * (t.wallT > 0 ? 0.45 : 1)));
+  const crit = !o?.exact && Math.random() < 0.08; if (crit) v *= 1.6;
+  v = Math.max(1, Math.round(v * (t.mob?1:CLS[t.cls].armor) * (t.wallT > 0 ? 0.45 : 1)));
+  if(room.moon){
+    v=o?.exact?amt:coop.moon.modify(room,t,by,v);
+    if(v<=0)return false;
+  }
+  if(room.coop)v=Math.min(v,t.hp);
   t.hp -= v;
+  // Solo bosses give half a second of hit protection. A point-blank fan must not hit five times.
+  if(room.coop&&!room.moon&&by?.stationary)t.inv=.5;
   if (by && by !== t) { by.dmg = (by.dmg || 0) + v; by.totalDmg = (by.totalDmg || 0) + v; }
   if (by && by !== t && by.cls === 'knight' && !(o && o.sk)) { gain(by, RES.rage.hit); by.calm = RES.rage.calm; }
   if (t.cls === 'knight') { gain(t, v * RES.rage.hurt); t.calm = RES.rage.calm; }
-  if (o && o.kb) {
+  if (o && o.kb && t.mob!=='ogre'&&!t.stationary) {
     const kMul = by && by.fun && by.fun.giant > 0 ? 1.5 : 1;
     const dx = t.x - o.fx, dz = t.z - o.fz, d = Math.hypot(dx, dz) || 1, kb = o.kb * kMul * (t.cls === 'knight' ? 0.6 : 1);
     t.kx += dx / d * kb; t.kz += dz / d * kb;
   }
   if (o && o.slow && !(t.spinUltT > 0)) t.slow = Math.max(t.slow, o.slow);
-  if (o && (o.stun || o.freeze) && !(t.spinUltT > 0)) {
+  if (o && (o.stun || o.freeze) && t.mob!=='ogre'&&!t.stationary && !(t.spinUltT > 0)) {
     if (o.stun) { const s = t.stunDR > 0 ? o.stun * 0.5 : o.stun; t.stun = Math.max(t.stun, s); t.stunDR = 3.5; }
     else t.freeze = Math.max(t.freeze, o.freeze);
     t.dashT = 0; t.charging = t.rolling = false; t.chargeTarget = null; cancelCast(room, t);      // 被控制会打断读条
@@ -800,6 +814,14 @@ function damage(room, t, amt, by, o) {
 function kill(room, t, by, o) {
   const prevSt = t.streak || 0;
   t.hp = 0; t.dead = true; t.respawnT = RESPAWN; t.deaths++; t.totalDeaths = (t.totalDeaths || 0) + 1; t.streak = 0; t.mk = 0; t.mkT = 0; t.dashT = 0; t.charging = t.rolling = false; t.cast = 0; t.spinUltT = 0; t.wallT = 0;
+  if(room.coop){
+    if(by&&!by.mob)by.kills++;
+    room.ev.push({e:'kill',id:t.id,by:by?.id||0});
+    room.rosterDirty=true;
+    if(room.moon)coop.moon.killed(room,t);
+    if(!room.moon&&t.stationary)room.coop.warning=room.coop.cast=null;
+    return;
+  }
   const credit = by && by !== t && room.players.includes(by);
   let st = 0, mk = 0, fb = 0, sd = 0;
   if (credit) {
@@ -841,7 +863,7 @@ function addZone(room, p, k, x, z, o) {
   room.zones.push(Object.assign({ k, o: p, x, z, t: 0, done: 0, next: 0, ticks: 1, iv: 0, slow: 0, kb: 0 }, o));
   room.ev.push({ e: 'z', k, o: p.id, x: r2(x), z: r2(z), r: o.r, d: o.delay, n: o.ticks || 1, iv: o.iv || 0, ...(o.chan ? { ch: 1 } : {}), ...(o.follow ? { f: o.follow.id } : {}) });
 }
-function foes(room, p) { return room.players.filter(o => o !== p && !o.dead); }
+function foes(room, p) { return room.players.filter(o => o !== p && !o.dead && (!room.coop||opposing(p,o))); }
 
 function attack(room, p) {
   const a = p.face; p.cd.atk = CLS[p.cls].atkCd; p.prot = 0;
@@ -850,7 +872,7 @@ function attack(room, p) {
     let best = null, bd = Infinity;
     for (const o of foes(room, p)) {
       const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz);
-      if (d < 3.3 + PR && (d < 1.35 || Math.abs(angDiff(Math.atan2(dx, dz), a)) < 0.95) && d < bd) { bd = d; best = o; }
+      if (d < 3.3 + (o.radius??PR) && (d < 1.35 || Math.abs(angDiff(Math.atan2(dx, dz), a)) < 0.95) && d < bd) { bd = d; best = o; }
     }
     if (best) damage(room, best, 23, p, { kb: 2.2, fx: p.x, fz: p.z });
     else if (hitCrittersInArc(room, p.x, p.z, a, 3.3, 0.95, p)) { gain(p, RES.rage.hit); p.calm = RES.rage.calm; }
@@ -868,7 +890,7 @@ function skill(room, p, slot) {
     room.ev.push({ e: 'atk', id: p.id, k: 'cleave', a: r2(a) });
     for (const o of foes(room, p)) {
       const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz);
-      if (d < 3.6 + PR && (d < 1.35 || Math.abs(angDiff(Math.atan2(dx, dz), a)) < 1.25)) damage(room, o, 34, p, { kb: 3.5, fx: p.x, fz: p.z, sk: 1 });
+      if (d < 3.6 + (o.radius??PR) && (d < 1.35 || Math.abs(angDiff(Math.atan2(dx, dz), a)) < 1.25)) damage(room, o, 34, p, { kb: 3.5, fx: p.x, fz: p.z, sk: 1 });
     }
     hitCrittersInArc(room, p.x, p.z, a, 3.6, 1.25, p);
   } else if (slot === 2) {                             // 冲锋（骑士的 5 号位移技能）
@@ -896,7 +918,7 @@ function skill(room, p, slot) {
     addZone(room, p, 'rain', t.x, t.z, { r: 4.5, delay: 0.35, ticks: 6, iv: 0.3, dmg: 13 });
   } else if (!slot) {
     room.ev.push({ e: 'atk', id: p.id, k: 'nova', a: r2(a) });
-    for (const o of foes(room, p)) if (Math.hypot(o.x - p.x, o.z - p.z) < 5.8 + PR) damage(room, o, 26, p, { freeze: 1.45, sk: 1 });
+    for (const o of foes(room, p)) if (Math.hypot(o.x - p.x, o.z - p.z) < 5.8 + (o.radius??PR)) damage(room, o, 26, p, { freeze: 1.45, sk: 1 });
     hitCrittersInRadius(room, p.x, p.z, 5.8, p);
   } else {
     const t = aimPoint(p, 17);
@@ -906,7 +928,7 @@ function skill(room, p, slot) {
 }
 
 function updatePlayer(room, p) {
-  if (p.bot) botThink(room, p);
+  if (p.bot&&!room.moon) botThink(room, p);
   const b = p.pend; p.pend = 0;
   if (p.dead) { p.respawnT -= DT; if (p.respawnT <= 0) respawn(room, p); return; }
   const fn = p.fun || (p.fun = freshFun());
@@ -932,7 +954,7 @@ function updatePlayer(room, p) {
       p.spinTickT += 0.3;
       room.ev.push({ e: 'atk', id: p.id, k: 'spin', a: r2(p.face) });
       let hits = 0;
-      for (const o of foes(room, p)) if (Math.hypot(o.x - p.x, o.z - p.z) < 3.4 + PR) { if (damage(room, o, 9, p, { kb: 0.8, fx: p.x, fz: p.z, sk: 1 })) hits++; }
+      for (const o of foes(room, p)) if (Math.hypot(o.x - p.x, o.z - p.z) < 3.4 + (o.radius??PR)) { if (damage(room, o, 9, p, { kb: 0.8, fx: p.x, fz: p.z, sk: 1 })) hits++; }
       hitCrittersInRadius(room, p.x, p.z, 3.4, p);
       if (hits && !p.dead && p.spinHealed < 16) {
         const max = CLS.knight.hp, got = Math.min(16 - p.spinHealed, hits * 2, max - p.hp);
@@ -973,7 +995,7 @@ function updatePlayer(room, p) {
     if (p.charging) {
       p.chargeDist += step;
       p.face = Math.atan2(p.dashX, p.dashZ);
-      for (const o of foes(room, p)) if (!p.chargeHit.has(o) && Math.hypot(o.x - p.x, o.z - p.z) < PR * 2 + 0.95) {
+      for (const o of foes(room, p)) if (!p.chargeHit.has(o) && Math.hypot(o.x - p.x, o.z - p.z) < PR + (o.radius??PR) + 0.95) {
         p.chargeHit.add(o); damage(room, o, 28, p, { kb: 10, fx: p.x - p.dashX, fz: p.z - p.dashZ, stun: 0.85, sk: 1 });
         if (o === p.chargeTarget) p.dashT = 0;                              // 撞到锁定目标即停，但本帧其余敌人照样结算
       }
@@ -1033,9 +1055,11 @@ function separate(room) {
   const ps = room.players;
   for (let i = 0; i < ps.length; i++) for (let j = 0; j < i; j++) {
     const a = ps[i], b = ps[j]; if (a.dead || b.dead || a.dashT > 0 || b.dashT > 0) continue;
-    const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz), min = PR * 2 - 0.1;
+    if (room.coop && !a.mob && !b.mob) continue;
+    const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz), min = (a.radius??PR)+(b.radius??PR)-.1;
     if (d < min && d > 0.001) { const k = (min - d) / d * 0.5; a.x += dx * k; a.z += dz * k; b.x -= dx * k; b.z -= dz * k; confine(a); confine(b); }
   }
+  if (room.coop) spaceParty(room,confine);
 }
 function updateProj(room) {
   const ps = room.proj;
@@ -1043,12 +1067,12 @@ function updateProj(room) {
     const pr = ps[i]; let gone = false, hit = 0;
     for (let s = 0; s < 2 && !gone; s++) {
       pr.x += pr.vx * DT / 2; pr.z += pr.vz * DT / 2;
-      if (Math.hypot(pr.x, pr.z) > R + 0.4) gone = true;
-      for (const c of PILLARS) if (Math.hypot(pr.x - c.x, pr.z - c.z) < c.r + 0.1) gone = true;
+      if (Math.hypot(pr.x, pr.z) > (pr.o.bound||R) + 0.4) gone = true;
+      for (const c of pr.o.columns||PILLARS) if (Math.hypot(pr.x - c.x, pr.z - c.z) < c.r + 0.1) gone = true;
       if (gone) break;
       for (const t of room.players) {
-        if (t === pr.o || t.dead || t.inv > 0 || pr.hit.has(t)) continue;
-        if (Math.hypot(t.x - pr.x, t.z - pr.z) > 0.4 + PR) continue;
+        if ((room.coop&&!opposing(pr.o,t)) || t === pr.o || t.dead || t.inv > 0 || pr.hit.has(t)) continue;
+        if (Math.hypot(t.x - pr.x, t.z - pr.z) > 0.4 + (t.radius??PR)) continue;
         pr.hit.add(t);
         if (pr.grp) { const n = pr.grp.get(t.id) || 0; if (n >= 2) continue; pr.grp.set(t.id, n + 1); }
         if (pr.kind === 'blastarrow') pr.follow = t;
@@ -1070,8 +1094,8 @@ function updateProj(room) {
       if (pr.kind === 'blastarrow') addZone(room, pr.o, 'blastarrow', pr.x, pr.z, { r: pr.blastR, delay: pr.fuse, dmg: pr.blast, follow: pr.follow, blastHits: pr.blastHits });
       if (pr.splash) {
         for (const t of room.players) {
-          if (t === pr.o || t.dead || pr.hit.has(t)) continue;
-          if (Math.hypot(t.x - pr.x, t.z - pr.z) < pr.splash + PR) damage(room, t, pr.dmg * 0.6, pr.o, { kb: 4, fx: pr.x, fz: pr.z });
+          if ((room.coop&&!opposing(pr.o,t)) || t === pr.o || t.dead || pr.hit.has(t)) continue;
+          if (Math.hypot(t.x - pr.x, t.z - pr.z) < pr.splash + (t.radius??PR)) damage(room, t, pr.dmg * 0.6, pr.o, { kb: 4, fx: pr.x, fz: pr.z });
         }
         hitCrittersInRadius(room, pr.x, pr.z, pr.splash, pr.o);
       }
@@ -1081,10 +1105,10 @@ function updateProj(room) {
   }
 }
 function blast(room, z) {
-  const count = z.k === 'blastarrow' ? room.players.filter(t => t !== z.o && !t.dead && Math.hypot(t.x-z.x,t.z-z.z) < z.r+PR).length : 0;
+  const count = z.k === 'blastarrow' ? room.players.filter(t => t !== z.o && (!room.coop||opposing(z.o,t)) && !t.dead && Math.hypot(t.x-z.x,t.z-z.z) < z.r+(t.radius??PR)).length : 0;
   for (const t of room.players) {
-    if (t === z.o || t.dead) continue;
-    if (Math.hypot(t.x - z.x, t.z - z.z) < z.r + PR) {
+    if ((room.coop&&!opposing(z.o,t)) || t === z.o || t.dead) continue;
+    if (Math.hypot(t.x - z.x, t.z - z.z) < z.r + (t.radius??PR)) {
       let dmg = z.dmg;
       if (z.k === 'blastarrow') {
         const n = z.blastHits.get(t) || 0; if (n >= 2) continue;
@@ -1386,6 +1410,7 @@ function botThink(room, p) {
   const ai = p.ai, df = BOT_DIFF[room.diff] || BOT_DIFF.normal;
   p.pend = 0; p.mx = p.mz = 0;
   if (p.dead || p.cast > 0) return;                    // 读条时站定不动
+  if (avoidSpecial(room.coop?.warning,p))return;
   if (ai.gcd > 0) ai.gcd -= DT;
   ai.t -= DT;
   if (ai.t <= 0) {
@@ -1395,7 +1420,7 @@ function botThink(room, p) {
     ai.u = Math.random() < df.u; ai.jump = Math.random() < 0.05;
     let best = null, bd = 1e9;
     for (const o of room.players) {
-      if (o === p || o.dead) continue;
+      if (o === p || o.dead || (room.coop&&!opposing(p,o))) continue;
       const d = Math.hypot(o.x - p.x, o.z - p.z) - (o === ai.target ? 1.5 : 0) + Math.random() * 2.5;
       if (d < bd) { bd = d; best = o; }
     }
@@ -1472,6 +1497,7 @@ function tickRoom(room) {
   const prev2s = Math.floor(room.time / 2);
   room.time += DT;
   if (Math.floor(room.time / 2) !== prev2s) room.rosterDirty = true;
+  if(room.coop){coop.tick(room);broadcast(room);return;}
   room.botT -= DT; if (room.botT <= 0) { room.botT = 1; manageBots(room); }
   // 回合闸：真人长时间没有有效输入时不再自动开下一局，避免 7 个 bot 自己把房间一直续下去
   if (room.phase === 'end') {
@@ -1493,11 +1519,14 @@ function send(ws, str) { if (ws.readyState === 1 && ws.bufferedAmount < 1 << 20)
 function broadcast(room) {
   if (room.rosterDirty) {
     room.rosterDirty = false;
-    const msg = JSON.stringify({ t: 'roster', list: room.players.map(p => ({ id: p.id, n: p.name, c: CLS_IDS.indexOf(p.cls), k: p.kills, d: p.deaths, dmg: Math.round(p.dmg || 0), st: p.maxStreak || 0, b: p.bot ? 1 : 0, look:p.look })) });
+    // Once the party finishes, leaving the results must not relabel players as substitutes.
+    const msg = room.finalRoster || JSON.stringify({ t: 'roster', list: room.players.map(p => ({ id: p.id, n: p.name, c: CLS_IDS.indexOf(p.cls), k: p.kills, d: p.deaths, dmg: Math.round(p.dmg || 0), st: p.maxStreak || 0, b: p.bot ? 1 : 0, look:p.look, healer:p.healer, mob:p.mob, max:p.maxHp, sub:p.bot&&p.ticket?1:undefined })) });
+    if(room.coop?.stage==='end')room.finalRoster=msg;
     for (const p of room.players) if (p.ws) send(p.ws, msg);
   }
   const end = room.phase === 'end';
   const shared = JSON.stringify({
+    coop:room.coop?coop.state(room):undefined,
     ts: Math.round(room.time * 1000) / 1000, ph: end ? 1 : 0, rt: Math.max(0, Math.ceil(end ? room.phaseT : room.roundT)),
     p: room.players.map(p => {
       const fn = p.fun || {};
@@ -1548,7 +1577,11 @@ function admitJoin(ws, ip, ua, m) {
   const bots = Number.isFinite(Number(m.bots)) ? clamp(Math.floor(Number(m.bots)), 0, MAX_PLAYERS - 1) : Math.max(0, BOT_FILL - 1);
   const diff = typeof m.diff === 'string' && BOT_DIFF[m.diff] ? m.diff : 'normal';
   const roomPwd = cleanRoomPwd(m.roomPwd);
-  const fun = !!m.fun;
+  if(m.coop===true&&(m.coopV!==1||(m.dungeon===true?m.moonV:m.arenaV)!==1)){
+    send(ws,JSON.stringify({t:'coopDenied',why:'version'}));ws.close(1000);return;
+  }
+  const cooperative=m.coop===true;
+  const fun = !cooperative&&!!m.fun;
   const input = ['touch', 'pad', 'kbm'].includes(m.input) ? m.input : '';
   let room, created = false;
   if (m.create) {                                    // DEMO 禁止自定义房间号：创建房间一律由服务器随机生成 4 位房间号
@@ -1561,7 +1594,8 @@ function admitJoin(ws, ip, ua, m) {
       return;
     }
     if (rooms.size >= MAX_ROOMS) { send(ws, '{"t":"full"}'); ws.close(1013); return; }
-    room = makeRoom(randomCode(), bots, diff, roomPwd, fun); created = true;
+    room = makeRoom(randomCode(), cooperative?0:bots, cooperative?'normal':diff, roomPwd, fun); created = true;
+    if(cooperative)coop.init(room,m.dungeon===true);
   } else if (code) {                                 // 仅允许加入已存在的房间，不允许通过自定义房间号新建房间
     room = rooms.get(code);
     if (!room) { send(ws, '{"t":"noroom","code":"noroom","msg":"该房间不存在或已结束，请检查房间号"}'); ws.close(1000); return; }
@@ -1570,14 +1604,14 @@ function admitJoin(ws, ip, ua, m) {
       ws.close(1000); return;
     }
   } else {
-    for (const r of rooms.values()) if (!r.pwd && !!r.fun === fun && r.diff === diff && humans(r) < MAX_PLAYERS && (!room || humans(r) > humans(room))) room = r;
-    if (!room) for (const r of rooms.values()) if (!r.pwd && !!r.fun === fun && humans(r) < MAX_PLAYERS && (!room || humans(r) > humans(room))) room = r;
+    for (const r of rooms.values()) if (!r.coop && !r.pwd && !!r.fun === fun && r.diff === diff && humans(r) < MAX_PLAYERS && (!room || humans(r) > humans(room))) room = r;
+    if (!room) for (const r of rooms.values()) if (!r.coop && !r.pwd && !!r.fun === fun && humans(r) < MAX_PLAYERS && (!room || humans(r) > humans(room))) room = r;
     if (!room) {
       if (rooms.size >= MAX_ROOMS) { send(ws, '{"t":"full"}'); ws.close(1013); return; }
       room = makeRoom(randomCode(), bots, diff, '', fun); created = true;
     }
   }
-  if (room.players.length >= MAX_PLAYERS) {
+  if (!room.coop&&room.players.length >= MAX_PLAYERS) {
     const bot = room.players.find(p => p.bot);
     if (!bot) { send(ws, '{"t":"full"}'); ws.close(1013); return; }
     removePlayer(room, bot);
@@ -1586,15 +1620,22 @@ function admitJoin(ws, ip, ua, m) {
   const used = new Set(room.players.map(q => q.name));
   const freeNames = PLAYER_NAMES.filter(n => !used.has(n));
   const autoName = freeNames.length ? freeNames[Math.random() * freeNames.length | 0] : ('勇士' + room.nextId);
-  const p = makePlayer(room, autoName, cls, ws);
+  if(room.coop&&(room.coop.dungeon?m.moonV:m.arenaV)!==1){
+    send(ws,JSON.stringify({t:'coopDenied',why:'version'}));ws.close(1000);return;
+  }
+  const p = room.coop ? (m.coopV===1&&coop.seat(room,ws,cls,autoName,m.ticket)) : makePlayer(room, autoName, cls, ws);
+  if(!p){
+    send(ws,JSON.stringify({t:'coopDenied',why:m.coopV!==1?'version':room.coop.stage==='waiting'?'full':'started'}));
+    ws.close(1000);return;
+  }
   // Only relay five cosmetic indices. Combat attributes always come from the room.
-  if(typeof m.look==='string' && /^[0-9a-c]{5}$/.test(m.look))p.look=m.look;
+  if((!room.coop||room.coop.stage==='waiting')&&typeof m.look==='string' && /^[0-9a-c]{5}$/.test(m.look))p.look=m.look;
   ws.player = p; ws.room = room; ws.joinAt = Date.now(); p.input = input; p.ip = ip;
   logAccess({ ip, ua, event: 'ws_join', room: room.code, name: p.name, cls: p.cls, detail: { created, bots: room.botCount, diff: room.diff, fun: room.fun ? 1 : 0, humans: humans(room), input: p.input || '' } });
   logDebug('INFO', 'room', (created ? '创建并加入房间 ' : '加入房间 ') + room.code, { ip, room: room.code, name: p.name, cls: p.cls, bots: room.botCount, diff: room.diff, fun: !!room.fun });
-  send(ws, JSON.stringify({ t: 'welcome', id: p.id, name: p.name, cls: p.cls, room: room.code, diff: room.diff, fun: room.fun ? 1 : 0, x: r2(p.x), z: r2(p.z),
+  send(ws, JSON.stringify({ t: 'welcome', ticket:p.ticket, coop:room.coop?coop.state(room):undefined, id: p.id, name: p.name, cls: p.cls, room: room.code, diff: room.diff, fun: room.fun ? 1 : 0, x: r2(p.x), z: r2(p.z),
     cfg: { cls: CLS, res: RES, resMax: RES_MAX, ult: ULT, move: MOVE, rollCd: ROLL.cd, rollDur: ROLL.dur, rollSp: ROLL.sp, chargeDur: CHARGE.dur, chargeSp: CHARGE.sp,
-      jumpV: JUMP.v, jumpG: JUMP.g, slowK: SLOW_K, target: KILL_TARGET, max: MAX_PLAYERS } }));
+      jumpV: JUMP.v, jumpG: JUMP.g, slowK: SLOW_K, target: KILL_TARGET, max: room.coop?3:MAX_PLAYERS } }));
 }
 setInterval(() => {
   for (let i = loginQueue.length - 1; i >= 0; i--) if (loginQueue[i].ws.readyState !== 1) loginQueue.splice(i, 1);
@@ -1629,7 +1670,7 @@ wss.on('connection', (ws, req) => {
     }
     const n = (ipConns.get(ip) || 1) - 1;
     if (n <= 0) ipConns.delete(ip); else ipConns.set(ip, n);
-    if (ws.room && ws.player) {
+    if (ws.room && ws.player && ws.player.ws === ws) {
       const p = ws.player, durSec = ws.joinAt ? Math.round((Date.now() - ws.joinAt) / 1000) : 0;
       logAccess({ ip, ua, event: 'ws_leave', room: ws.room.code, name: p.name, cls: p.cls, detail: { durSec, kills: p.totalKills, deaths: p.totalDeaths, dmg: Math.round(p.totalDmg), roundKills: p.kills, roundDeaths: p.deaths, input: p.input || '' } });
       logDebug('DEBUG', 'room', '玩家离开房间', { ip, room: ws.room.code, name: p.name, durSec, kills: p.kills, deaths: p.deaths });
@@ -1643,6 +1684,15 @@ wss.on('connection', (ws, req) => {
     let m; try { m = JSON.parse(data); } catch (e) { return; }
     if (!m || typeof m !== 'object') return;
     if (!ws.player && m.t !== 'join') { ws.close(1008); return; }
+    if(m.t==='moonAction'&&ws.room?.coop?.dungeon){
+      const c=ws.room.coop;
+      if(c.host===ws.player.id&&ws.player.ws===ws){
+        if(c.stage==='waiting'&&Number.isInteger(m.tier)&&m.tier>=0&&m.tier<4)c.tier=m.tier;
+        else coop.moon.action(ws.room,ws.player,m.visit,m.stage);
+      }
+      return;
+    }
+    if(m.t==='coopStart'&&ws.room?.coop){coop.begin(ws.room,ws.player);return;}
     if (m.t === 'in') {
       const p = ws.player; if (!p) return;
       const s = m.s | 0; if (s <= p.seq) return; p.seq = s;

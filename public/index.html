@@ -1072,7 +1072,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <button type="button" class="login-enter" id="btnEnterGame" disabled>进入游戏</button>
     </div>
     <div class="login-foot">
-      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.9.0（最近更新）</button>
+      <button type="button" class="login-ver-btn" id="btnVer">版本 v2.10.0（最近更新）</button>
       <div class="login-links">
         <button type="button" class="mini-btn" id="btnAbout">关于</button>
       </div>
@@ -1081,13 +1081,13 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 
   <div id="verModal" class="screen center login-modal" hidden>
     <div class="plate card login-card">
-      <h2 id="verTitle">版本 v2.9.0 · 最近更新</h2>
+      <h2 id="verTitle">版本 v2.10.0 · 最近更新</h2>
       <p id="verStale" class="ver-stale" hidden><span id="verStaleText"></span></p>
       <ul id="verList">
-        <li>P5 竞技场副本（9 波 · 1–3 人合作）：联机大厅新增「竞技场副本」，每两波小怪后挑战一位三周目首领（食人魔/巫妖/黑骑士及完整连招预警），空位由 NPC 补齐，无友伤，掉线由 NPC 接管并支持原标签页凭据重连；600 秒时限、受击 0.5 秒保护，战绩仅本场有效。</li>
-        <li>P5.1 眠月遗迹多人合作原型：新增「眠月遗迹」联机入口（1–3 人 + 固定医者泠纱），支持四档难度、队长接交任务与过门带队、全队共享三次重试、双结局回看与断线接管（moonV:1 协议）；共享 ruins-story.js 判定形状，不扣单机钥匙、不写永久存档。</li>
-        <li>P5.2 联机流畅度与渲染优化：新增 net-motion.js 统一播放时钟与动态抖动缓冲（75–150 ms）、输入边沿优先发包、冲锋撞停/翻滚/闪现精准校正及 ?perf=1 实时网络帧率监控；合作模式三档画质启用小怪 GPU 合批，减少飘字/HUD 强制布局并限制小地图重绘。</li>
-        <li>队友站位与无锁传送：合作模式活着且未冲刺的队友保持 1.6 米目标间距（NPC 优先让真人、沿墙切线避让）；普通传送门直接进入可操作状态并保留持续方向输入（首入场与团灭重试仍保留 2 秒集结）。</li>
+        <li>P5.3 合作诊断与详细战报：?perf=1 新增「导出诊断」（embercrown-perf.json，保留近 30 秒及帧间隔/收包间隔/ACK 尖峰切片，仅留页内）；合作连续移动转向超 60° 优先发包；结算按席位统计 DPS、有效治疗、救援、打断与机制躲避次数。</li>
+        <li>P5.4 合作配装与个人护符：私房合作模式读取该职业共享仓库实际穿戴、槽位强化（0–5）与天赋深度（总预算 9），由服务端校验并折半封顶（高难度上限递增），按层数生效 6 大进阶 24 条联机版天赋；第 3/6/9 波及庭院/塔楼/月井完成后独立抽取个人本场护符（PvP 与单机存档完全隔离）。</li>
+        <li>P5.5 组队平衡与本机纪录：新增 coop-records.js 保存本机最快通关时间（按模式/难度/人数/职业/碑林/接管分榜，键前缀 ec_coop_best_v1.），结算支持「再开一房」与遗迹胜利后「下一难度建房」；调整开局补位 NPC 伤害倍率（双人 0.82 / 单人遗迹 0.88 / 单人竞技场 0.92）与泠纱治疗间隔（1.7 / 1.7 / 1.95 / 2.2 秒）。</li>
+        <li>上一版 v2.9.0：P5 竞技场副本（9 波合作 · 三周目首领）、P5.1 眠月遗迹多人合作原型（moonV:1）、P5.2 统一播放时钟与动态抖动缓冲、小怪 GPU 合批、队友 1.6 米站位与无锁传送门。</li>
         <li>上一版 v2.8.0：星盾骑士三段剑盾连击与竖劈刀光、游侠箭袋取箭动作重做、法师六冰晶霜盾重构、鸡腿杖三节摆锤挂坠物理及 /lab 循环预览（?v=guard4）。</li>
         <li>上一版 v2.7.0：武器强化发光着色器（temper-v1）与星芒特效（+1～+5）、夜鸦双刃 1 米近战重调与专属命中特效、衣橱试穿草稿与「还原已保存」及 /lab 武器强化预览。</li>
         <li>上一版 v2.6.0：进阶专属武器（断岳双手剑/逐日重弩/夜鸦双刃）、三周目黑骑士独立趣味武器（风剑·三档强风/鸡腿杖·加辣/橙弓·鲜榨）及背誓者之盾掉落调整。</li>
@@ -1122,7 +1122,7 @@ body.touch:not(.pad) #btnKeybinds{display:none}
       <div class="about-pane" id="aboutPaneInfo" role="tabpanel" aria-labelledby="aboutTabInfo">
       <p id="aboutDesc">低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。</p>
       <p id="aboutServerNote" style="color:var(--gold)" hidden></p>
-      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.9.0/embercrown-solo-v2.9.0.zip" target="_blank" rel="noopener noreferrer">v2.9.0 单机离线版 (ZIP)</a></p>
+      <p id="aboutDownload">单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.10.0/embercrown-solo-v2.10.0.zip" target="_blank" rel="noopener noreferrer">v2.10.0 单机离线版 (ZIP)</a></p>
       <p>GitHub：<a href="https://github.com/Roger-hunt/embercrown" target="_blank" rel="noopener noreferrer">https://github.com/Roger-hunt/embercrown</a></p>
       <p id="aboutThanks">致谢：<a href="https://linux.do/" target="_blank" rel="noopener noreferrer">linux.do</a> 社区</p>
       </div>
@@ -3711,7 +3711,7 @@ const game = {
 };
 /* 页面自认为的版本。与 wrangler.jsonc 的 vars.APP_VERSION、package.json 的 version 三处保持一致。
    加载后若服务器上的版本比它新，左下角版本按钮变成「待更新」——只改文案，不弹窗、不打断。 */
-const APP_VER = 'v2.9.0';
+const APP_VER = 'v2.10.0';
 let verStale = false, verNew = '', verProbedAt = 0;
 /* 非侵入式版本检查：只拉一个字符串，版本不同才把左下角文案换成「待更新」。
    不弹窗、不打断、不写遥测；失败静默（离线版 file:// 与没有 /version 的官服会自动忽略）。
@@ -3752,7 +3752,7 @@ function inpMode() {
 /* ================= 单人难度遥测（每局一包，POST /telemetry/solo） =================
    目的：给 BALANCE-SOLO.md 的难度曲线提供真实数据（每波耗时/受伤/残血、小怪击杀构成、
    首领 TTK、死亡波次、祝福组合）。单机离线版（file://）只写本地 localStorage 不上报。   */
-const TP_BUILD = 'v2.9.0', TP_KEY = 'ec_solo_log_v1';
+const TP_BUILD = 'v2.10.0', TP_KEY = 'ec_solo_log_v1';
 // 上报一律走「页面自己的源」：CF 版由 Workers 收下写进 D1，官服版由 server.js 写进本地 sqlite。
 // 2026-11-23 官服到期后只剩 CF 这条链路，所以这里不能写死绝对地址。
 function tpUrl() { return '/telemetry/solo'; }
@@ -9657,10 +9657,10 @@ function applyI18n() {
   if ($('verStale')) $('verStale').hidden = !verStale;
   if ($('btnVerReload')) $('btnVerReload').hidden = !verStale;
   setH('#verList',
-    '<li>P5 竞技场副本（9 波 · 1–3 人合作）：联机大厅新增「竞技场副本」，每两波小怪后挑战一位三周目首领（食人魔/巫妖/黑骑士及完整连招预警），空位由 NPC 补齐，无友伤，掉线由 NPC 接管并支持原标签页凭据重连；600 秒时限、受击 0.5 秒保护，战绩仅本场有效。</li>' +
-    '<li>P5.1 眠月遗迹多人合作原型：新增「眠月遗迹」联机入口（1–3 人 + 固定医者泠纱），支持四档难度、队长接交任务与过门带队、全队共享三次重试、双结局回看与断线接管（moonV:1 协议）；共享 ruins-story.js 判定形状，不扣单机钥匙、不写永久存档。</li>' +
-    '<li>P5.2 联机流畅度与渲染优化：新增 net-motion.js 统一播放时钟与动态抖动缓冲（75–150 ms）、输入边沿优先发包、冲锋撞停/翻滚/闪现精准校正及 ?perf=1 实时网络帧率监控；合作模式三档画质启用小怪 GPU 合批，减少飘字/HUD 强制布局并限制小地图重绘。</li>' +
-    '<li>队友站位与无锁传送：合作模式活着且未冲刺的队友保持 1.6 米目标间距（NPC 优先让真人、沿墙切线避让）；普通传送门直接进入可操作状态并保留持续方向输入（首入场与团灭重试仍保留 2 秒集结）。</li>' +
+    '<li>P5.3 合作诊断与详细战报：?perf=1 新增「导出诊断」（embercrown-perf.json，保留近 30 秒及帧间隔/收包间隔/ACK 尖峰切片，仅留页内）；合作连续移动转向超 60° 优先发包；结算按席位统计 DPS、有效治疗、救援、打断与机制躲避次数。</li>' +
+    '<li>P5.4 合作配装与个人护符：私房合作模式读取该职业共享仓库实际穿戴、槽位强化（0–5）与天赋深度（总预算 9），由服务端校验并折半封顶（高难度上限递增），按层数生效 6 大进阶 24 条联机版天赋；第 3/6/9 波及庭院/塔楼/月井完成后独立抽取个人本场护符（PvP 与单机存档完全隔离）。</li>' +
+    '<li>P5.5 组队平衡与本机纪录：新增 coop-records.js 保存本机最快通关时间（按模式/难度/人数/职业/碑林/接管分榜，键前缀 ec_coop_best_v1.），结算支持「再开一房」与遗迹胜利后「下一难度建房」；调整开局补位 NPC 伤害倍率（双人 0.82 / 单人遗迹 0.88 / 单人竞技场 0.92）与泠纱治疗间隔（1.7 / 1.7 / 1.95 / 2.2 秒）。</li>' +
+    '<li>上一版 v2.9.0：P5 竞技场副本（9 波合作 · 三周目首领）、P5.1 眠月遗迹多人合作原型（moonV:1）、P5.2 统一播放时钟与动态抖动缓冲、小怪 GPU 合批、队友 1.6 米站位与无锁传送门。</li>' +
     '<li>上一版 v2.8.0：星盾骑士三段剑盾连击与竖劈刀光、游侠箭袋取箭动作重做、法师六冰晶霜盾重构、鸡腿杖三节摆锤挂坠物理及 /lab 循环预览（?v=guard4）。</li>' +
     '<li>上一版 v2.7.0：武器强化发光着色器（temper-v1）与星芒特效（+1～+5）、夜鸦双刃 1 米近战重调与专属命中特效、衣橱试穿草稿与「还原已保存」及 /lab 武器强化预览。</li>' +
     '<li>上一版 v2.6.0：进阶专属武器（断岳双手剑/逐日重弩/夜鸦双刃）、三周目黑骑士独立趣味武器（风剑·三档强风/鸡腿杖·加辣/橙弓·鲜榨）及背誓者之盾掉落调整。</li>' +
@@ -9679,10 +9679,10 @@ function applyI18n() {
     '<li>衣橱幻化与四档轮回难度：支持外观幻化与「初晓披风」收藏切换；开放普通/英雄/史诗/传说四档难度解锁与轮回进阶。</li>' +
     '<li>触屏摇杆与稳定性修复：修复升级或开关背包后左侧虚拟摇杆偶发消失的问题，并新增副本与成长系统回归测试。</li>' +
     '<li>上一版 v2.0.0：单人装备与 GS 评分系统、第 15 波起精英与首领软狂暴、游侠大招「爆裂箭雨」重做及独立设置菜单。</li>',
-    '<li>P5 Arena Dungeon (9 waves · 1–3P co-op): added Arena Dungeon in the Online Lobby — every third wave is a Cycle III boss (Ogre / Lich / Dark Knight with full combo telegraphs), NPC backfill, no friendly fire, disconnect takeover & tab-ticket reconnect, 600 s limit, 0.5 s boss-hit protection, match-only stats.</li>' +
-    '<li>P5.1 Moonfall Ruins co-op prototype: added online Moonfall Ruins (1–3 players + healer Lingsha) with 4 difficulties, leader quest/portal control, 3 shared retries, dual dawn endings, and disconnect takeover (moonV:1); shares ruins-story.js hit shapes with no solo keys spent or permanent saves touched.</li>' +
-    '<li>P5.2 Netcode & render smoothness: added net-motion.js monotonic playback clock with adaptive jitter buffer (75–150 ms), leading-edge input sends, accurate Charge/Roll/Blink stop snapping, and ?perf=1 stats; enabled GPU mob batching across all 3 quality tiers in co-op, removed forced layout on hit numbers/HUD, and capped minimap redraws.</li>' +
-    '<li>Party spacing & seamless portals: co-op allies keep 1.6 m separation (NPCs yield to players and slide along walls); standard portals stay immediately controllable while preserving held movement (first entry and wipe retries keep the 2 s regroup).</li>' +
+    '<li>P5.3 Co-op diagnostics & recap: ?perf=1 now adds Export trace (embercrown-perf.json with 30 s history and frame/gap/ACK spike captures, client-only); co-op sends turns over 60° immediately; end recap tracks per-seat DPS, effective healing, rescues, interrupts, and mechanic dodges.</li>' +
+    '<li>P5.4 Co-op party builds & private charms: private co-op rooms read equipped shared-stash gear, slot temper levels (0–5), and talent ranks (budget 9), validated server-side with halved capped bonuses (higher caps on Heroic–Legendary) and 24 online specialization perks; Waves 3/6/9 and Court/Belfry/Well grant personal run-only charms (PvP and solo saves unaffected).</li>' +
+    '<li>P5.5 Party balance & local records: added coop-records.js local best clear times (split by mode/tier/party size/class/grove/sub under ec_coop_best_v1.), plus post-match New room and next-tier room buttons; tuned starting NPC backfill damage (0.82 duo / 0.88 solo ruins / 0.92 solo arena) and Lingsha heal interval (1.7 / 1.7 / 1.95 / 2.2 s).</li>' +
+    '<li>Previous v2.9.0: P5 Arena Dungeon (9-wave co-op · Cycle III bosses), P5.1 online Moonfall Ruins (moonV:1), P5.2 monotonic playback clock & jitter buffer, GPU mob batching, 1.6 m ally spacing, and seamless portals.</li>' +
     '<li>Previous v2.8.0: Starshield Knight 3-hit combo & overhead slash, Ranger quiver reload, Mage 6-crystal Frost Ward, Spicy Drumstaff 3-link cord physics, and /lab cycle preview (?v=guard4).</li>' +
     '<li>Previous v2.7.0: weapon tempering shader (temper-v1) and starburst sheen (+1 to +5), Raven Twins 1 m melee retune and weapon-specific hit flares, Wardrobe drafts with Revert, and /lab weapon/temper fitting.</li>' +
     '<li>Previous v2.6.0: Specialization weapons (Mountainbreaker / Sunseeker Crossbow / Raven Twins), Cycle III Black Knight fun weapons (Gale Force Fanblade / Spicy Drumstaff / Fresh-Squeezed Bow), and Oathbreaker’s Shield drop update.</li>' +
@@ -9706,8 +9706,8 @@ function applyI18n() {
   setQ('#aboutDesc', '低多边形西式奇幻竞技场，支持单人无尽波次闯关与 8 人联机自由混战。', 'A low-poly dark fantasy arena featuring endless solo waves and 8-player online FFA.');
   const aboutSn = $('aboutServerNote'); if (aboutSn) { aboutSn.textContent = ''; aboutSn.hidden = true; }
   setH('#aboutDownload',
-    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.9.0/embercrown-solo-v2.9.0.zip" target="_blank" rel="noopener noreferrer">v2.9.0 单机离线版 (ZIP)</a>',
-    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.9.0/embercrown-solo-v2.9.0.zip" target="_blank" rel="noopener noreferrer">v2.9.0 Offline Solo (ZIP)</a>'
+    '单机版下载：<a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.10.0/embercrown-solo-v2.10.0.zip" target="_blank" rel="noopener noreferrer">v2.10.0 单机离线版 (ZIP)</a>',
+    'Solo Download: <a href="https://github.com/Roger-hunt/embercrown/releases/download/v2.10.0/embercrown-solo-v2.10.0.zip" target="_blank" rel="noopener noreferrer">v2.10.0 Offline Solo (ZIP)</a>'
   );
   setQ('#btnVerClose', '确定', 'Close');
   setQ('#btnAboutClose', '确定', 'Close');

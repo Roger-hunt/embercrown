@@ -1,6 +1,6 @@
 [中文](README.md) | **English**
 
-# Embercrown Arena (v2.9.0)
+# Embercrown Arena (v2.10.0)
 
 ![Embercrown Arena Banner](docs/media/embercrown-banner-en.png)
 
@@ -129,6 +129,10 @@ Open the Field journal in the party lobby to inspect the three bosses, read thei
 | [tests/README.md](tests/README.md) | Regression tests (`bash tests/run.sh`): what each group guards, how to point at the tools, how to add a test |
 
 ## Recent Updates
+
+### v2.10.0
+
+- **P5.3–P5.5 co-op diagnostics, party builds, private charms, balance & records**: Added client-only `?perf=1` trace export (`embercrown-perf.json`), immediate sends on turns >60°, and detailed per-seat recap (DPS, effective heal, rescues, interrupts, mechanic dodges); private co-op validates equipped gear (halved & tier-capped) plus 24 online specialization perks server-side and drops run-only per-seat charms at Waves 3/6/9 and Court/Belfry/Well (PvP and solo saves isolated); added local best clear records (`ec_coop_best_v1.*`), **New room** / next-tier rematch buttons, and NPC backfill / Lingsha heal interval tuning. See [release notes](dist/RELEASE-v2.10.0.md).
 
 ### v2.9.0
 

@@ -15,7 +15,14 @@ function controls(){
         const msg=JSON.parse(ev.data);
         if(msg.t==='welcome')this.hero=msg;
         if(msg.t==='roster')this.mobs=msg.list.filter(p=>p.mob).map(p=>p.id);
-        if(msg.t==='s')this.world=msg.w;
+        if(msg.t==='s'){
+          this.world=msg.w;
+          const w=msg.w.coop?.warning;
+          if(w){
+            const stats=(this.received??={})[w.id]??={packets:0,first:Math.round(performance.now())};
+            stats.last=Math.round(performance.now());stats.packets++;
+          }
+        }
       });
     }
     send(data){
@@ -91,16 +98,38 @@ main(async()=>{
    for(const p of [a,b])await p.evaluate(()=>{
      localStorage.ec_solo_save_v1=JSON.stringify({cls:'knight',wave:13});
      localStorage.ec_ruins_v1=JSON.stringify({cls:'mage',checkpoint:2});
-     localStorage.ec_gear_stash_v1=JSON.stringify({v:1,classes:{},profiles:{},claims:{test:true},imported:{}});
+     localStorage.ec_gear_stash_v1=JSON.stringify({v:1,
+       classes:{knight:{worn:{armor:{slot:'armor',style:'base',rank:9,quality:4,special:'vital'}}}},
+       profiles:{knight:{talents:[4,0],earlyAdvancement:true}},claims:{test:true},imported:{}});
    });
    const initial=await saved();
    assert.match(await a.innerText('#btnCoop'),/竞技场副本/);await a.click('#btnCoop');await a.waitForSelector('#coopGo');
+   await a.waitForFunction(()=>__arena.net.kit?.stats.maxHp===12);
+   assert.deepEqual(await a.evaluate(()=>__arena.net.kit.ranks),[4,0]);
+   assert.match(await a.innerText('#coopBuild'),/圣骑士|Paladin/);
    const code=(await a.innerText('#coopKicker')).slice(-4);
    await b.tap('#btnOpenJoin');await b.fill('#inJoinRoom',code);await b.tap('#btnJoinGo');
    await b.waitForSelector('#coopRows strong');
    assert(await b.isHidden('#coopGo'));
    await a.waitForFunction(()=>document.querySelectorAll('#coopRows strong').length===2);
    await shot(a,'party');await shot(b,'guest');
+   // Observe from the first frame. Waiting until after guest rejoin can miss
+   // a whole cast under load. Require the actual HUD and matching snapshot.
+   await a.evaluate(()=>{
+     window.marks={};window.maxGap=0;let last=performance.now();
+     const visible=id=>document.getElementById(id).getClientRects().length>0;
+     function sample(){
+       const now=performance.now();
+       window.maxGap=Math.max(window.maxGap,Math.round(now-last));last=now;
+       const c=socket.world?.coop,w=c?.warning;
+       if(w&&visible('bossBar')&&visible('bossCast')&&(!w.gaze||visible('bossDirection'))){
+         const name=document.getElementById('bossSpell').innerText;
+         if(name===w.name[0])marks[w.id]={wave:c.wave,name};
+       }
+       if(c?.stage!=='end')requestAnimationFrame(sample);
+     }
+     sample();
+   });
    await a.click('#coopGo');
    for(const page of [a,b]){
      await page.waitForSelector('#coopHUD');
@@ -130,19 +159,32 @@ main(async()=>{
    assert.equal(await b.evaluate(()=>socket.hero.id),id);
    console.log('PASS browser disconnect, visible takeover, resume in same slot');
    for(const [id,wave,name] of [['quake',3,'裂地震波'],['slam',3,'碎岩重锤'],['gaze',6,'蚀目凝视'],['echo',6,'移形追闪'],['cut',9,'断门斩'],['cross',9,'十字返刃']]){
-     await a.waitForFunction(id=>socket.world.coop.warning?.id===id||socket.world.coop.stage==='end',id,{timeout:155000});
-     assert.equal(await a.evaluate(()=>socket.world.coop.wave),wave);
-     await a.waitForFunction(label=>document.querySelector('#bossSpell').innerText===label&& !document.querySelector('#bossCast').hidden,name,{timeout:1700});
-     assert(await a.isVisible('#bossBar'));
-     if(id==='gaze'){
+     await a.waitForFunction(id=>!!marks[id]||socket.world.coop.stage==='end',id,{timeout:155000});
+     const seen=await a.evaluate(()=>({marks,received:socket.received,maxGap,stage:socket.world.coop.stage,wave:socket.world.coop.wave,result:socket.world.coop.result}));
+     assert.deepEqual(seen.marks[id],{wave,name},JSON.stringify(seen));
+     if(id==='gaze'&&await a.evaluate(()=>socket.world.coop.warning?.id==='gaze')){
        await a.keyboard.down('s');await sleep(350);await a.keyboard.up('s');
-       assert(await a.isVisible('#bossDirection'));
      }
      await shot(id==='echo'||id==='slam'?b:a,id);
-     console.log('PASS',wave,name);
+     console.log('PASS',wave,name,seen.received[id].packets,'packets so far, max frame gap',seen.maxGap);
    }
    for(const p of [a,b]){
      await p.waitForSelector('#coopPanel',{timeout:60000});
+     assert.equal(await p.locator('#coopRecap tr').count(),4);
+     assert.equal(await p.evaluate(()=>__arena.net.kit.drops.length),3);
+     assert.match(await p.innerText('#coopBuild'),/本场护符/);
+     assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('#banner')).opacity),'0');
+     assert.match(await p.innerText('#coopBest'),/2 人.*含接管.*本机新纪录/);
+     assert(await p.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('ec_coop_best_v1.')&&Number(localStorage[k])===__arena.net.coop.durationMs)));
+     assert(await p.evaluate(()=>{
+       const card=document.querySelector('#coopPanel .card');
+       const button=document.getElementById('coopAgain').getBoundingClientRect();
+       return card.scrollWidth<=card.clientWidth+1&&card.scrollHeight<=card.clientHeight+1&&
+         button.height>=30&&button.bottom<=innerHeight&&button.top>=0;
+     }));
+     assert.match(await p.innerText('#coopRecap'),/DPS.*治疗.*承伤/s);
+     assert(await p.evaluate(()=>__arena.net.coop.combatMs>0&&__arena.net.coop.durationMs>__arena.net.coop.combatMs));
+     if(process.env.EC_REPORTS)await p.screenshot({timeout:90000,path:process.env.EC_REPORTS+'/coop-'+(p===a?'desktop':'touch')+'.png'});
      assert.equal(await p.innerText('#coopTitle'),'小队胜利');
      assert(await p.isHidden('#mpEnd'));
      assert(await p.isHidden('#bossBar'));
@@ -150,11 +192,15 @@ main(async()=>{
    }
    assert.equal(await a.innerText('#coopDesc'),await b.innerText('#coopDesc'));
    await shot(a,'win');await shot(b,'mobile-win');
+   await b.tap('#coopAgain');
+   await b.waitForFunction(()=>__arena.net.coop?.stage==='waiting'&&__arena.net.kit?.drops.length===0);
+   assert.equal(await b.evaluate(()=>__arena.net.cls),'ranger');
+   console.log('PASS local record, touch rematch, class retained, charms cleared');
    await a.click('#coopLeave');await a.waitForSelector('#btnQuick');
    assert.deepEqual(await saved(),initial);
    await a.click('#btnQuick');await a.click('#btnDiffGo');
    await a.waitForSelector('#mpPlate');
-   assert(await a.evaluate(()=>!socket.hero.coop));
+   assert(await a.evaluate(()=>!socket.hero.coop&&!__arena.net.kit&&__arena.net.me.maxHp===215));
    for(const id of ['coopPanel','coopBoss','coopHUD','ruinsParty'])assert(await a.isHidden('#'+id));
    console.log('PASS same-tab PvP quick match clears party UI');
    for(const c of clients)assert.deepEqual(c.errors,[]);

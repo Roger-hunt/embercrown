@@ -28,6 +28,7 @@ for(const result of ['wipe','timeout']){
   assert.equal(r.coop.result,result);
   assert.equal(r.phase,'end');
   const summary=coop.state(r);
+  assert(summary.durationMs>summary.combatMs&&summary.combatMs>0);
   coop.begin(r,r.players[0]);
   for(let i=0;i<120;i++)coop.tick(r);
   assert.deepEqual(coop.state(r),summary);
@@ -96,4 +97,16 @@ console.log('PASS wave 3/6/9 threshold, safe player, NPC avoidance, chained cast
     }
   }
   console.log('PASS arena and Moonfall party spacing at center and rim, even on exact overlap');
+}
+
+{
+  const room=fight(),[lead,fill]=room.players;
+  assert.equal(room.coop.humans,1);
+  assert.equal(fill.fillDamage,.92);assert.equal(lead.fillDamage,undefined);
+  coop.leave(room,lead);
+  assert.equal(lead.fillDamage,undefined);
+  assert.equal(room.coop.humans,1);
+  room.roundT=.01;coop.tick(room);
+  assert.equal(room.coop.usedSub,true);
+  console.log('PASS original count and fill multiplier frozen on takeover');
 }

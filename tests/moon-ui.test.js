@@ -68,15 +68,22 @@ main(async()=>{
    for(const p of [a,b])await p.evaluate(()=>{
      localStorage.ec_solo_save_v1=JSON.stringify({cls:'knight',wave:13});
      localStorage.ec_ruins_v1=JSON.stringify({cls:'mage',checkpoint:2});
-     localStorage.ec_gear_stash_v1=JSON.stringify({v:1,classes:{},profiles:{},claims:{test:true},imported:{}});
+     localStorage.ec_gear_stash_v1=JSON.stringify({v:1,
+       classes:{knight:{worn:{armor:{slot:'armor',style:'base',rank:9,quality:4,special:'vital'}}}},
+       profiles:{knight:{talents:[4,0],earlyAdvancement:true}},claims:{test:true},imported:{}});
    });
    const old=await saved();
    await a.click('#btnMoon');await a.waitForSelector('#moonTier');
+   await a.waitForFunction(()=>__arena.net.kit?.stats.maxHp===12);
+   assert.deepEqual(await a.evaluate(()=>__arena.net.kit.ranks),[4,0]);
+   assert.match(await a.innerText('#coopBuild'),/圣骑士|Paladin/);
    const code=(await a.innerText('#coopKicker')).slice(-4);
    await b.tap('#btnOpenJoin');await b.fill('#inJoinRoom',code);await b.tap('#btnJoinGo');
    await b.waitForSelector('#moonTier');
    assert(await b.isDisabled('#moonTier'));
    await a.click('#moonTier');await b.waitForFunction(()=>socket.world?.coop.tier===1);
+   await a.waitForFunction(()=>__arena.net.kit.stats.maxHp===16);
+   assert.equal(await b.evaluate(()=>__arena.net.kit.count),0);
    for(let i=0;i<3;i++){await a.click('#moonTier');await a.waitForFunction(v=>socket.world.coop.tier===v,(i+2)%4);}
    await shot(a,'ready');await shot(b,'ready-mobile');
    await a.click('#coopGo');
@@ -140,11 +147,30 @@ main(async()=>{
    }
    for(const p of [a,b]){
      await p.waitForSelector('#coopLeave');
+     assert.equal(await p.locator('#coopRecap tr').count(),5);
+     assert.equal(await p.evaluate(()=>__arena.net.kit.drops.length),3);
+     assert.match(await p.innerText('#coopBuild'),/本场护符/);
+     assert.match(await p.innerText('#coopBest'),/2 人.*含接管.*本机新纪录/);
+     assert(await p.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('ec_coop_best_v1.')&&Number(localStorage[k])===__arena.net.coop.durationMs)));
+     assert(await p.evaluate(()=>{
+       const card=document.querySelector('#coopPanel .card');
+       const button=document.getElementById('coopAgain').getBoundingClientRect();
+       return card.scrollWidth<=card.clientWidth+1&&card.scrollHeight<=card.clientHeight+1&&
+         button.height>=30&&button.bottom<=innerHeight&&button.top>=0;
+     }));
+     assert.match(await p.innerText('#coopRecap'),/DPS.*治疗.*承伤/s);
+     assert(await p.evaluate(()=>__arena.net.coop.combatMs>0&&__arena.net.coop.durationMs>__arena.net.coop.combatMs));
+     if(process.env.EC_REPORTS)await p.screenshot({timeout:90000,path:process.env.EC_REPORTS+'/moon-'+(p===a?'desktop':'touch')+'.png'});
      assert.equal(await p.innerText('#coopTitle'),'报晓钟声');
      assert.match(await p.innerText('#coopNote'),/伊温.*不发放永久奖励/);
    }
    assert(resume&&seen.has('ending'));assert.deepEqual(await saved(),old);
-   await shot(a,'win');await a.click('#coopLeave');await a.waitForSelector('#btnQuick');
+   await shot(a,'win');
+   await b.tap('#coopHigher');
+   await b.waitForFunction(()=>__arena.net.coop?.stage==='waiting'&&__arena.net.coop.tier===1);
+   assert.equal(await b.evaluate(()=>__arena.net.kit.drops.length),0);
+   console.log('PASS local record, fresh Heroic room, no carried charms');
+   await a.click('#coopLeave');await a.waitForSelector('#btnQuick');
    await a.click('#btnLobbyBack');await a.click('#btnStart');await a.click('#boon-0');await a.waitForSelector('#wavePlate');
    assert(await a.isHidden('#ruinsHUD'));
    await shot(a,'solo');

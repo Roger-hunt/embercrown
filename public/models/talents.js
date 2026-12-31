@@ -1,5 +1,5 @@
 // One column per specialization in talents.webp. A build stores just two depths.
-window.Talents = (()=>{
+(typeof window==='undefined'?module.exports:window).Talents = (()=>{
   const trees={
     knight:[
       [

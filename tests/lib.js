@@ -57,8 +57,11 @@ async function startServer(port, extraEnv = {}) {
 }
 async function launch(opts = {}) {
   const { chromium } = findModule('playwright-core', 'EC_PLAYWRIGHT');
+  // Optional CPU page composition when capturing the HUD on busy headless
+  // hosts. Keep WebGL on SwiftShader; these samples are for layout only.
+  const compositor=process.env.EC_CPU_COMPOSITE==='1'?['--disable-gpu-compositing','--disable-accelerated-2d-canvas']:[];
   return chromium.launch({ executablePath: findChrome(), headless: true,
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio'].concat(opts.args || []) });
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio'].concat(opts.args || [],compositor) });
 }
 // render: false（默认）= 跳过真正的 WebGL 绘制，逻辑照常逐帧运行（软件渲染每秒只有 2 帧，逻辑测试用不着画面）
 // render: true        = 真实渲染，并暴露 window.__renderer / __scene / __cam

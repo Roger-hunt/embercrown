@@ -1,6 +1,6 @@
 'use strict';
 // Persist identity, origin and catalog keys. Rebuild every bonus from the catalog.
-window.RunGear = (() => {
+(typeof window==='undefined'?module.exports:window).RunGear = (() => {
   const catalog = {
     weapon:   {icon:'slash', title:['武器','Weapon'], stats:['atkMul','dmgMul']},
     shield:   {icon:'bash', title:['盾牌','Shield'], stats:['armor','maxHp']},

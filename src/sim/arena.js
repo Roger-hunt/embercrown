@@ -55,8 +55,9 @@ function createArena({DT,CLS,makePlayer,confine,damage,shoot,addZone}){
   function resolve(r,m,target,team,w){
     if((w.left-=DT)>0)return;
     for(const p of team){
-      if(p.dead||!ArenaBoss.danger(w,p))continue;
-      const hit=w.gaze?CLS[p.cls].hp*(w.follow?.2:.3):units[m.mob].hit*1.15;
+      if(p.dead)continue;
+      if(!ArenaBoss.danger(w,p)){p.handled=(p.handled||0)+1;continue;}
+      const hit=w.gaze?(p.maxHp||CLS[p.cls].hp)*(w.follow?.2:.3):units[m.mob].hit*1.15;
       damage(r,p,hit,m,{sk:1,kb:w.gaze?0:4,fx:m.x,fz:m.z});
     }
     attack(r,m);

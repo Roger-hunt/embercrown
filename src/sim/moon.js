@@ -1,8 +1,9 @@
 'use strict';
 // All movement, doors, quest receipts, boss clocks and results are room-local.
-// Only IDs and scalar snapshots cross the wire. Never load an offline character.
+// Only IDs and scalar snapshots cross the wire. Only server-normalized room presets affect combat.
 const {world:W}=require('../../public/pve/ruins-story');
 const {angle,dist,offset,threatened,tiers}=W;
+const kit=require('./coop-build');
 const bosses=['captain','singer','seraya'];
 const team=r=>r.players.filter(p=>!p.mob);
 const foes=r=>r.players.filter(p=>p.mob&&!p.dead);
@@ -42,14 +43,14 @@ function createMoon({DT,CLS,makePlayer,respawn,updatePlayer,confine,separate,dam
       respawn(r,p);
       Object.assign(p,{x:(i-1.5)*1.65,z:room==='gate'&&w.done.gate?-5:hub?4:radius-2.6,
         a:Math.PI,face:Math.PI,mx:0,mz:0,pend:0,prot:0,wallT:0,spinUltT:0,
-        maxHp:CLS[p.cls].hp,bound:radius,columns});
+        maxHp:p.maxHp||CLS[p.cls].hp,bound:radius,columns});
     });
     if(room==='gate'&&!w.done.gate||room==='hall'||room==='stairs')say(r,room);
   }
   function spawn(r,kind,x,z,pin){
     const [name,,,hp,speed,hit]=W.roster[kind],tier=tiers[r.coop.tier];
     const m=makePlayer(r,name,'knight',null),boss=bosses.includes(kind);
-    // Online classes have fixed, unenhanced PvP stats. Use a separate group budget.
+    // Use a separate group budget for private co-op.
     const maxHp=Math.round(hp*tier.hp*(boss?.42:.52));
     Object.assign(m,{mob:kind,boss,stationary:boss||kind==='pin',pin:pin?.id,x,z,age:0,
       maxHp,hp:maxHp,speed,hit:Math.round(hit*tier.damage),face:0,prot:0,ai:null,phase:1,
@@ -98,6 +99,7 @@ function createMoon({DT,CLS,makePlayer,respawn,updatePlayer,confine,separate,dam
   }
   function clear(r){
     const w=r.moon;
+    if(['court','tower','well'].includes(w.room))kit.reward(r,w.room);
     clean(r);w.done[w.room]=true;w.combat=false;r.coop.cleared++;
     r.players=team(r);r.rosterDirty=true;
     for(const p of r.players){
@@ -165,7 +167,7 @@ function createMoon({DT,CLS,makePlayer,respawn,updatePlayer,confine,separate,dam
     if(s&&(s.left-=DT)<=0){
       let sheltered=false;
       for(const p of players){
-        if(s.safe.some(i=>dist(p,w.moons[i])<=3)){if(!p.bot)sheltered=true;}
+        if(s.safe.some(i=>dist(p,w.moons[i])<=3)){if(!p.bot)sheltered=true;if(!s.lesson)p.handled=(p.handled||0)+1;}
         else hit(p,s.lesson?.1*health(p):.65+.05*w.difficulty);
       }
       w.song=null;w.grace=2;
@@ -180,6 +182,7 @@ function createMoon({DT,CLS,makePlayer,respawn,updatePlayer,confine,separate,dam
       if(!p)w.flower=null;
       else if((f.left-=DT)<=0){
         if(dist(origin,p)<f.rim)players.forEach(n=>hit(n,.45));
+        else p.handled=(p.handled||0)+1;
         w.pools.push({...point(p),kind:'flower',r:2.8,left:6,tick:1});w.flower=null;
       }
     }
@@ -327,7 +330,7 @@ function createMoon({DT,CLS,makePlayer,respawn,updatePlayer,confine,separate,dam
       p.x+=p.mx*6*DT;p.z+=p.mz*6*DT;confine(p);
       if((w.heals-=DT)<=0&&health(weak)<.96){
         const amount=Math.min(weak.maxHp-weak.hp,Math.ceil(weak.maxHp*.22));
-        weak.hp+=amount;w.heals=1.7;
+        weak.hp+=amount;p.healing=(p.healing||0)+amount;w.heals=[1.7,1.7,1.95,2.2][w.difficulty];
         r.ev.push({e:'heal',id:weak.id,v:amount,priest:p.id});
       }
       const down=all.find(n=>n.dead&&!n.bot)||all.find(n=>n.dead);
@@ -335,7 +338,7 @@ function createMoon({DT,CLS,makePlayer,respawn,updatePlayer,confine,separate,dam
       if(down&&live.length>1&&!w.rescue){
         const {x,z}=down;respawn(r,down);
         Object.assign(down,{x,z,hp:Math.ceil(down.maxHp*.45),prot:1});
-        w.rescue=24;
+        w.rescue=24;p.saves=(p.saves||0)+1;
       }
       return;
     }

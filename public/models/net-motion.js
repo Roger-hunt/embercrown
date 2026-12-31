@@ -1,17 +1,37 @@
 'use strict';
 // Presentation only. Combat and telegraphs always consume the newest server snapshot.
-function createNetMotion(){
+// Compare to the last SENT heading, including when a high-rate frame
+// arrived too early to send. Analog drift should not trigger extra packets.
+function turnNow(ax,az,bx,bz){
+  const len=Math.hypot(ax,az)*Math.hypot(bx,bz);
+  return len>.0225 && ax*bx+az*bz<len*.5;
+}
+function createNetMotion(context){
   let offset,latest,arrival,renderAt,frameAt,extra=0;
   let start,frames=0,maxFrame=0,maxGap=0,packets=0;
   let x=0,z=0,baseX=0,baseZ=0;
-  const sent=new Map();
+  const sent=new Map(),recent=[],incidents=[];
+  let ackMax=0,ackCount=0,actions=0;
+  function report(){return {recent:recent.slice(),incidents:incidents.slice()};}
+  function record(now){
+    const row={atMs:Math.round(now*1000),...stats,ackCount,actions,...context()};
+    recent.push(row);
+    while(recent.length>30||recent[0].atMs<row.atMs-30000)recent.shift();
+    if(row.frameMs>=80||row.gapMs>=140||row.ackMs>=200){
+      incidents.push({atMs:row.atMs,before:recent.slice(-6),after:[]});
+      if(incidents.length>5)incidents.shift();
+    }
+    for(const i of incidents)if(row.atMs>i.atMs&&i.after.length<3)i.after.push(row);
+    ackMax=ackCount=actions=0;
+  }
   const stats={fps:0,frameMs:0,gapMs:0,hz:0,bufferMs:0};
   function resetWalk(){
     sent.clear();x=z=baseX=baseZ=0;
   }
   // Remember only ordinary walking since the acknowledged input. Never replay
   // abilities, knockback or corrections as if they were user input.
-  function send(seq,now){
+  function send(seq,now,buttons=0){
+    if(context)actions|=buttons;
     sent.set(seq,{now,x,z});
     if(sent.size>64)sent.delete(sent.keys().next().value);
   }
@@ -19,7 +39,13 @@ function createNetMotion(){
   function observe(ts,now,ack){
     const input=sent.get(ack);
     if(input){
-      sent.delete(ack);
+      if(context){
+        // A snapshot acknowledges all earlier inputs. Include coalesced edges.
+        for(const [seq,item] of sent){
+          if(seq>ack)break;
+          ackMax=Math.max(ackMax,(now-item.now)*1000);ackCount++;sent.delete(seq);
+        }
+      }else sent.delete(ack);
       baseX=input.x;baseZ=input.z;
     }
     const gap=now-arrival,off=ts-now;
@@ -46,6 +72,7 @@ function createNetMotion(){
       stats.hz=Math.round(packets/(now-start));
       stats.gapMs=Math.round(Math.max(maxGap,arrival===undefined?0:now-arrival)*1000);
       stats.bufferMs=Math.round((.075+extra)*1000);
+      if(context){stats.ackMs=ackCount?Math.round(ackMax):null;record(now);}
       frames=packets=maxGap=maxFrame=0;start=now;
     }
     if(latest===undefined)return 0;
@@ -68,6 +95,6 @@ function createNetMotion(){
       lp.x+=ex*f;lp.z+=ez*f;
     }
   }
-  return {send,walk,observe,sample,resetWalk,reconcile,stats};
+  return {send,walk,observe,sample,resetWalk,reconcile,stats,report};
 }
-if(typeof module!=='undefined')module.exports={createNetMotion};
+if(typeof module!=='undefined')module.exports={createNetMotion,turnNow};

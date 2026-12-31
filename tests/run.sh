@@ -7,7 +7,7 @@ cd "$(dirname "$0")" || exit 2
 
 cmd_of() {
   case "$1" in
-    scope)  echo "node scope-check.js ../public/index.html ../public/pve/ruins.js ../public/pve/moon-online.js ../public/pve/ruins-story.js ../public/pve/ruins-stage.js ../public/pve/ruins-models.js ../public/models/arena-boss.js ../public/models/arena-crowd.js ../public/models/talents.js ../public/models/run-gear.js ../public/models/gear-stash.js ../public/models/wardrobe.js ../public/models/equipment.js ../public/models/model-upgrade.js ../public/models/knight-sample.js" ;;
+    scope)  echo "node scope-check.js ../public/models/coop-records.js ../public/index.html ../public/pve/ruins.js ../public/pve/moon-online.js ../public/pve/ruins-story.js ../public/pve/ruins-stage.js ../public/pve/ruins-models.js ../public/models/arena-boss.js ../public/models/arena-crowd.js ../public/models/talents.js ../public/models/run-gear.js ../public/models/gear-stash.js ../public/models/wardrobe.js ../public/models/equipment.js ../public/models/model-upgrade.js ../public/models/knight-sample.js" ;;
     net-motion) echo "node net-motion.test.js" ;;
     net-combat) echo "node net-combat.test.js" ;;
     net-render) echo "node net-render.test.js" ;;
@@ -20,6 +20,9 @@ cmd_of() {
     moon-ui) echo "node moon-ui.test.js" ;;
     coop) echo "node coop.test.js" ;;
     coop-ui) echo "node coop-ui.test.js" ;;
+    coop-private) echo "node coop-private.test.js" ;;
+    coop-records) echo "node coop-records.test.js" ;;
+    coop-build) echo "node coop-build.test.js" ;;
     coop-rules) echo "node coop-rules.test.js" ;;
     server) echo "bash server.test.sh" ;;
     ult)    echo "node ult.test.js" ;;
@@ -68,6 +71,9 @@ what_of() {
     moon-ui) echo "多人遗迹：双浏览器开局、重连、结局和回单机" ;;
     coop) echo "三人组队、接管与九波实战" ;;
     coop-ui) echo "双浏览器联机和结算" ;;
+    coop-private) echo "配装与席位隔离" ;;
+    coop-records) echo "本机合作挑战纪录" ;;
+    coop-build) echo "装备封顶、联机天赋与个人护符" ;;
     coop-rules) echo "团灭、超时和波间复活" ;;
     ult)    echo "大招：键盘 4 与手柄 RB，单人与联机，不卡死" ;;
     boss) echo "首领专项：成长恢复、计时、狂暴与倍率" ;;
@@ -103,11 +109,11 @@ what_of() {
 for p in 3968 3986 3987; do (exec 3<>/dev/tcp/127.0.0.1/$p) 2>/dev/null && { echo "端口 $p 被占用，先停掉占用它的进程再跑测试"; exit 2; }; done
 
 fail=0; skip=0; pass=0; summary=""
-if [ $# -gt 0 ]; then ORDER="$@"; else ORDER="scope server ult client feedback elite ranged props hud cycles talents gear boss reports pve party net-motion net-play net-combat net-spacing coop-rules coop coop-ui moon-rules"; fi
+if [ $# -gt 0 ]; then ORDER="$@"; else ORDER="scope server ult client feedback elite ranged props hud cycles talents gear boss reports pve party net-motion net-play net-combat net-spacing coop-build coop-private coop-records coop-rules coop coop-ui moon-rules"; fi
 
 for k in $ORDER; do
   c="$(cmd_of "$k")"
-  [ -z "$c" ] && { echo "未知测试组: $k（可选 scope server ult client feedback elite ranged props hud cycles talents gear boss reports pve party net-motion net-play net-combat net-spacing net-portal net-portal-touch net-render coop-rules coop coop-ui moon-rules moon moon-ui progress p1 p2 slots well blessings wardrobe joystick clearance render knight art scenes）"; exit 2; }
+  [ -z "$c" ] && { echo "未知测试组: $k（可选 scope server ult client feedback elite ranged props hud cycles talents gear boss reports pve party net-motion net-play net-combat net-spacing net-portal net-portal-touch net-render coop-build coop-private coop-records coop-rules coop coop-ui moon-rules moon moon-ui progress p1 p2 slots well blessings wardrobe joystick clearance render knight art scenes）"; exit 2; }
   echo; echo "=== $k — $(what_of "$k") ==="
   $c; rc=$?
   if [ $rc -eq 0 ]; then pass=$((pass+1)); summary="$summary  通过  $k

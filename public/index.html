@@ -913,11 +913,12 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 }
 </style>
 <link rel="stylesheet" href="pve/ruins.css?v=arenamenu1">
-<link rel="stylesheet" href="interface.css?v=moon1">
+<link rel="stylesheet" href="interface.css?v=55">
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="vig"></div>
+<button id="netExport" hidden></button>
 <div id="ui">
   <div id="tags"></div>
   <div id="nums"></div>
@@ -1472,8 +1473,9 @@ body.touch:not(.pad) #btnKeybinds{display:none}
   <div id="coopPanel" class="screen center" role="dialog" aria-labelledby="coopTitle" hidden>
     <div class="plate card lobby">
       <div id="coopKicker"></div><h2 id="coopTitle"></h2>
-      <p id="coopDesc"></p><button type="button" class="go alt" id="moonTier" hidden></button><section id="coopRows"></section><p id="coopNote"></p>
-      <div class="row"><button class="go alt" id="coopLeave"></button><button class="go ember" id="coopGo"></button></div>
+      <p id="coopDesc"></p><button type="button" class="go alt" id="moonTier" hidden></button><section id="coopRows"></section><div id="coopRecap" hidden></div><div id="coopBuild" hidden></div><div id="coopBest" hidden></div><p id="coopNote"></p>
+      <div class="row"><button class="go alt" id="coopLeave"></button><button class="go ember" id="coopGo"></button>
+        <button class="go alt" id="coopAgain" hidden></button><button class="go ember" id="coopHigher" hidden></button></div>
     </div>
   </div>
   <div id="mpEnd" class="screen center" hidden>
@@ -1521,7 +1523,8 @@ body.touch:not(.pad) #btnKeybinds{display:none}
 <script src="models/model-motion.js?v=guard4"></script>
 <script src="models/knight-sample.js?v=2"></script><script src="models/model-upgrade.js?v=guard4"></script><script src="models/equipment.js?v=forge1"></script>
 <script src="models/run-gear.js?v=raven1"></script>
-<script src="models/net-motion.js?v=1"></script>
+<script src="models/net-motion.js?v=53"></script>
+<script src="models/coop-records.js?v=55"></script>
 <script src="models/arena-boss.js?v=arena3"></script>
 <script src="models/arena-crowd.js?v=1"></script>
 <script src="models/talents.js?v=raven1"></script>
@@ -10400,6 +10403,76 @@ function coopTicket(code,value){
   }catch{}
   return '';
 }
+function coopPreset(cls){
+  try{
+    const ranks=Talents.read(cls).ranks,gear=GearStash.fresh(cls);
+    RunGear.reconcile(gear,ranks);
+    const g=Object.values(gear.worn).filter(i=>!i.curio).map(i=>[
+      i.slot,i.style,i.rank,i.quality||0,i.prefix||i.special||'',RunGear.level(gear,i.slot),i.source
+    ]);
+    return {r:ranks,g};
+  }catch{return undefined;}
+}
+function charmText(d){
+  return RunGear.bonus(d.key,d.amount,t);
+}
+function showCoopBuild(){
+  const k=net.kit,c=net.coop;
+  show('coopBuild',!!k&&(c?.stage==='waiting'||c?.stage==='end'));
+  if($('coopBuild').hidden)return;
+  const text=[progressTitle(net.cls,k.ranks)+' '+k.ranks.join('/')+' · '+k.count+t(' 件装备',' equipped')];
+  if(k.drops.length)text.push(t('本场护符 · ','Run charms · ')+k.drops.map(charmText).join(' / '));
+  else if(k.count)text.push(gearStats(k.stats));
+  setTxt('coopBuild',text.join('\n'));
+}
+function showCoopBest(c){
+  const lines=[],end=c.stage==='end',n=end?c.humans:net.roster.length;
+  if(n&&(end||c.stage==='waiting'))try{
+    const mode=c.dungeon?ruins.tierName(c.tier):t('竞技场','Arena');
+    const label=mode+' · '+n+t(' 人','P');
+    const time=ms=>(ms/1000).toFixed(2)+'s';
+    if(end){
+      if(net.record?.best){
+        lines.push([label,c.usedSub?t('含接管','Sub'):null,
+          c.dungeon?(c.world.done.grove?t('含碑林','Grove'):t('直通','Direct')):null,
+          (net.record.improved?t('本机新纪录 ','New local best '):t('本机最佳 ','Local best '))+time(net.record.best)].filter(Boolean).join(' · '));
+      }else if(net.record?.unavailable)lines.push(t('本机无法保存纪录','Local records unavailable'));
+    }else{
+      for(const grove of c.dungeon?[false,true]:[false]){
+        const marks=[];
+        for(const usedSub of [false,true]){
+          const best=CoopRecords.read(localStorage,net.cls,{...c,humans:n,usedSub,world:{done:{grove}}});
+          if(best)marks.push((usedSub?t('含接管 ','Sub '):'')+time(best));
+        }
+        const route=c.dungeon?(grove?t('碑林 ','Grove '):t('直通 ','Direct ')):'';
+        if(marks.length)lines.push(route+marks.join(' / '));
+      }
+      if(lines.length)lines.unshift(t('本机最佳 · ','Local best · ')+label);
+    }
+  }catch{} // Storage privacy settings must never block a room.
+  show('coopBest',!!lines.length);setTxt('coopBest',lines.join(' · '));
+}
+function renderCoopRecap(c){
+  const box=$('coopRecap'),table=document.createElement('table');
+  const line=(cells,header=false)=>{
+    const row=table.insertRow();
+    for(const text of cells){
+      const cell=document.createElement(header?'th':'td');
+      cell.textContent=text;row.appendChild(cell);
+    }
+  };
+  line([t('席位','Seat'),t('伤害','DMG'),'DPS',t('治疗','Heal'),t('承伤','Taken'),
+    t('打断','Int'),t('救援','Save'),t('倒地','Down'),t('机制','Mech')],true);
+  for(const r of net.healer?[...net.roster,net.healer]:net.roster){
+    const s=r.recap||{};
+    line([(r.healer?t('泠纱','Lingsha'):dispName(r.n))+(r.id===net.id?' ★':r.sub?t(' · 接管',' · Sub'):r.b?' · NPC':''),
+      r.dmg,c.combatMs?(r.dmg*1000/c.combatMs).toFixed(1):'–',s.healing,s.taken,s.interrupts,s.saves,r.d,s.handled]);
+  }
+  const detail=document.createElement('small');
+  detail.textContent=t('用时 ','Time ')+(c.durationMs/1000).toFixed(1)+'s · '+t('战斗 ','Combat ')+(c.combatMs/1000).toFixed(1)+'s · '+
+    (c.dungeon?t('机制含躲挽歌、放葬花','Mech = song shelters + flower placements'):t('机制为躲开首领连招次数','Mech = boss combo dodges'));
+  box.replaceChildren(table,detail);
+}
 function coopPanel(){
   const c=net.coop;
   const waiting=c?.stage==='waiting',end=c?.stage==='end';
@@ -10408,6 +10481,7 @@ function coopPanel(){
   if(!waiting&&!end&&!quest&&!retry)return;
   const host=net.id===c.host;
   const dungeon=c.dungeon,m=c.world;
+  showCoopBuild();showCoopBest(c);
   show('moonTier',!!dungeon&&waiting);
   $('moonTier').disabled=!host;
   if(dungeon)setTxt('moonTier',t('难度 · ','Difficulty · ')+ruins.tierName(c.tier)+(host?'  ›':''));
@@ -10427,7 +10501,9 @@ function coopPanel(){
       t('守旗人：去东西庭院和钟楼，找回三枚钟舌残片。','Keeper: Recover the three clapper shards from both courts and the belfry.'));
   }
   const rows=$('coopRows');rows.replaceChildren();
-  show('coopRows',!quest&&!retry);
+  show('coopRecap',end&&c.combatMs!=null);
+  show('coopRows',!quest&&!retry&&$('coopRecap').hidden);
+  if(!$('coopRecap').hidden)renderCoopRecap(c);
   for(let i=0;i<3;i++){
     const r=net.roster[i],row=document.createElement('div');
     if(!r){row.className='vacancy';row.textContent=t('＋  等待队友','＋  Waiting for teammate');}
@@ -10441,14 +10517,18 @@ function coopPanel(){
     }
     rows.appendChild(row);
   }
-  setTxt('coopNote',waiting?t('每两波小怪挑战一位三周目首领，共 9 波。仅继承外观，战绩仅本场有效。','9 waves. Every third wave is a Cycle III boss. Cosmetics only. Match stats only.'):
+  setTxt('coopNote',waiting?t('9 波，装备属性封顶，天赋按联机规则生效。独立护符仅限本场。','9 waves. Capped gear and co-op talents. Personal charms expire after this run.'):
     t('本场不消耗钥匙，不发放永久奖励。','No keys spent or permanent rewards granted.'));
   if(dungeon&&end&&c.result==='win'){
     const ending=m.done.grove?t('泠纱唤出伊温的名字，他向小队行礼，降下城旗。','Lingsha calls Iwen by name. He salutes your party and lowers the banner.'):
       t('晨钟响起，守旗人降下城旗，白枝卫队终于换岗。','The Dawn Bell rings. The keeper lowers the banner and the Whitebough Guard stands down.');
-    setTxt('coopNote',ending+t(' 本场仅记录战绩，不发放永久奖励。',' Match stats only. No permanent rewards.'));
+    setTxt('coopNote',ending+t(' 仅保存本机通关纪录，不发放永久奖励。',' Local record only. No permanent rewards.'));
   }
-  if(dungeon&&!end)setTxt('coopNote',waiting?t('空位由战斗队友补齐，泠纱负责治疗。仅继承外观，不消耗钥匙，不发永久奖励。','NPCs fill gaps. Lingsha heals. Cosmetics only. No keys or permanent rewards.'):host?t('全队共享本次进度','Shared for this run'):t('等待队长确认','Waiting for your leader'));
+  if(dungeon&&!end)setTxt('coopNote',waiting?t('泠纱负责治疗。装备属性封顶，天赋按联机规则生效。护符仅限本场，不扣钥匙。','Lingsha heals. Capped gear and co-op talents. Run-only charms. No keys spent.'):host?t('全队共享本次进度','Shared for this run'):t('等待队长确认','Waiting for your leader'));
+  show('coopAgain',end);
+  show('coopHigher',end&&dungeon&&c.result==='win'&&c.tier<3);
+  setTxt('coopAgain',t('再开一房','New room'));
+  if(!$('coopHigher').hidden)setTxt('coopHigher',ruins.tierName(c.tier+1)+t('建房',' room'));
   show('coopGo',!end&&host);
   setTxt('coopGo',waiting?(dungeon?t('进入遗迹','Enter ruins'):t('进入竞技场','Enter arena')):retry?t('重新集结','Regroup'):m?.done.well?t('完成任务','Complete quest'):m?.done.tower?t('修复月钟并接取任务','Mend bell and accept'):t('接受任务','Accept quest'));
   setTxt('coopLeave',!end?t('离开小队','Leave party'):t('返回大厅','Back to lobby'));
@@ -10462,6 +10542,16 @@ $('coopGo').onclick=()=>{
   else if(net.ws?.readyState===1)net.ws.send('{"t":"coopStart"}');
 };
 $('coopLeave').onclick=()=>{toMenu();openLobby();};
+function replayRoom(higher){
+  const c=net.coop;
+  if(c?.stage!=='end')return;
+  const tier=(c.tier||0)+(higher?1:0);
+  selCls=net.cls;
+  toMenu();openLobby();
+  mpConnect('',0,'normal',true,'',false,true,!!c.dungeon,tier);
+}
+$('coopAgain').onclick=()=>replayRoom(false);
+$('coopHigher').onclick=()=>replayRoom(true);
 function coopTeam(){
   const team=$('ruinsParty');
   const members=net.roster.concat(net.healer||[]).filter(r=>r.id!==net.id);
@@ -10502,6 +10592,10 @@ function coopSync(c){
     if(c.stage==='fight')mpClearShots();
   }
   if(old?.stage!==c.stage||old?.host!==c.host||old?.tier!==c.tier){
+    if(c.stage==='end'){
+      try{net.record=CoopRecords.settle(localStorage,net.cls,c);}
+      catch{net.record={unavailable:true};}
+    }
     coopPanel();
     if(['quest','retry','film'].includes(c.stage)){toggleRoster(false);pausePage(null);net.menu=false;clearInputs();}
     if(c.stage==='end'){
@@ -10578,7 +10672,7 @@ function arenaBossHUD(){
   else show('bossCast',false);
   updateAlerts({stage2:c.stage2,special:w,state:cast?.k,t:cast?.left,t0:cast?.duration},true);
 }
-function mpConnect(roomArg, botsArg, diffArg, createArg, pwdArg, funArg, coop=false,dungeon=false) {
+function mpConnect(roomArg, botsArg, diffArg, createArg, pwdArg, funArg, coop=false,dungeon=false,initialTier=0) {
   audioInit();
   if (!demoToken) { lockGate(t('请先输入访问口令', 'Please enter the access passcode first')); return; }
   if (net.ws) return;
@@ -10595,7 +10689,7 @@ function mpConnect(roomArg, botsArg, diffArg, createArg, pwdArg, funArg, coop=fa
   try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); }
   catch (e) { mpStatus(t('无法连接服务器，请稍后重试。','Unable to connect. Please try again.'), true); return; }
   net.ws = ws; net.joined = false; net.full = false;
-  ws.onopen = () => ws.send(JSON.stringify({ t: 'join', coopV:1, coop, arenaV:1, moonV:1,dungeon, ticket:room?coopTicket(room):undefined, cls: selCls, look:HeroGear.encode(GearStash.wardrobe(selCls).worn), token: demoToken, room, bots, diff, create, roomPwd, fun, input: inpMode(), ver: APP_VER }));
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'join', coopV:1, coop, arenaV:1, moonV:1,dungeon, initialTier:dungeon?initialTier:undefined, preset:coop||room?coopPreset(selCls):undefined, ticket:room?coopTicket(room):undefined, cls: selCls, look:HeroGear.encode(GearStash.wardrobe(selCls).worn), token: demoToken, room, bots, diff, create, roomPwd, fun, input: inpMode(), ver: APP_VER }));
   ws.onmessage = ev => {
     if (net.ws !== ws) return;
     let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
@@ -10628,6 +10722,12 @@ function mpConnect(roomArg, botsArg, diffArg, createArg, pwdArg, funArg, coop=fa
     else if (m.t === 'noroom') { net.full = true; mpStatus(t('该房间不存在或已结束，请检查房间号。', 'Room not found or already closed. Check the room code.'), true); ws.close(); }
     else if (m.t === 'full') { net.full = true; mpStatus(t('房间已满，请稍后再试。','Room full. Please try again later.'), true); ws.close(); }
     else if (!net.joined) return;
+    else if(m.t==='coopKit'&&net.coop){
+      // The final arena charm is listed on the result card in the same tick.
+      if(net.kit&&m.drops.length>net.kit.drops.length&&m.drops.at(-1).source!=='wave9')
+        banner(t('获得本场护符','Run charm'),charmText(m.drops.at(-1)));
+      net.kit=m;showCoopBuild();
+    }
     else if (m.t === 'roster') mpRoster(m.list);
     else if (m.t === 's') mpSnapshot(m);
   };
@@ -10653,7 +10753,7 @@ function mpClear() {
   net.healer=net.manual=net.warm=null;
   if(net.coop&&!net.coop.dungeon)hideArenaBoss();
   if(net.coop){$('ruinsParty').replaceChildren();show('ruinsParty',false);}
-  net.coop=null;net.rosterMob=[];net.partyFrames=[];net.partyKey=null;
+  net.record=null;net.kit=null;net.coop=null;net.rosterMob=[];net.partyFrames=[];net.partyKey=null;
   for(const id of ['coopPanel','coopHUD','coopBoss'])show(id,false);
   $('respT').parentElement.hidden=false;
   for (const e of net.ents.values()) { scene.remove(e.root); e.tag.remove(); }
@@ -10702,7 +10802,14 @@ function renderRosterPanel() {
 function mpStart(m) {
   clearWorld();
   if (preview) { scene.remove(preview.rig.root); preview = null; }
-  Object.assign(net, { joined: true, id: m.id, cls: m.cls, room: m.room, cfg: m.cfg, fun: !!m.fun, motion: createNetMotion(), seq: 0, sendT: 0, pendB: 0, phase: 0, hitT: 0, killer: '', cd: [0, 0, 0, 0, 0], res: 0, ct: 0, castChan: false, spinDur: 0, spinEndAt: 0, ultPt: null, item: '', itemT: 0, itemCd: 0, itemAim: null, lastShownItem: null });
+  if(showNetStats){
+    if(net.motion)previousTrace=net.motion.report();
+    show('netExport',true);setTxt('netExport',t('导出诊断','Export trace'));
+  }
+  Object.assign(net, { joined: true, id: m.id, cls: m.cls, room: m.room, cfg: m.cfg, fun: !!m.fun, motion: createNetMotion(showNetStats?()=>({
+    cls:net.cls,mode:net.coop?.dungeon?'moon':net.coop?'arena':'pvp',stage:net.coop?.stage,
+    wave:net.coop?.wave,site:net.coop?.world?.room,hidden:document.hidden
+  }):null), seq: 0, sendT: 0, pendB: 0, phase: 0, hitT: 0, killer: '', cd: [0, 0, 0, 0, 0], res: 0, ct: 0, castChan: false, spinDur: 0, spinEndAt: 0, ultPt: null, item: '', itemT: 0, itemCd: 0, itemAim: null, lastShownItem: null });
   net.lp = { x: m.x, z: m.z, r: 0.5, face: Math.atan2(-m.x, -m.z), dashT: 0, dashX: 0, dashZ: 1, dashSp: 0, hold: 0, y: 0, vy: 0, air: false, jx: 0, jz: 0, landT: 0, aimT: 0 };
   const def = CLASSES[m.cls];
   for (const k in hudC) delete hudC[k];
@@ -10713,7 +10820,7 @@ function mpStart(m) {
   buildSkillBar(def); renderBuffs(); syncUltItemSlot();
   show('menu', false); show('over', false); show('pause', false); show('upgrade', false); show('hud', true);
   closeLobby(); show('wavePlate', false); show('pingPlate', true); show('mpPlate', true); show('mpTools', true);
-  net.lastButtons=0; net.lastMoving=false; net.perf=net.motion.stats; net.pingNext=0; net.ping = 0; $('pingTxt').textContent = '--';
+  net.sentX=net.sentZ=net.lastButtons=0; net.lastMoving=false; net.perf=net.motion.stats; net.pingNext=0; net.ping = 0; $('pingTxt').textContent = '--';
   mpStatus('');
   camTarget.set(m.x, 1.5, m.z); ctlReset(Math.atan2(-m.x, -m.z)); game.excite = 0.6; game.state = 'mp'; syncStickVis(); setBgmMode('arena', 0);
   if(m.coop){
@@ -10754,7 +10861,7 @@ function mpEnt(id, ci) {
   if(!npc&&!kind)rig.wear(mpLook(def.id,mine,look));
   const e = {
     look,kind,boss,phase:1,
-    id, def, rig, mob:npc?.mob, ally:!!net.coop&&!npc, root: rig.root, meshes: collectMeshes(rig.root), buf: [], x: 0, z: 0, face: 0, hp: st.hp, maxHp: st.hp, speed: st.speed,
+    id, def, rig, mob:npc?.mob, ally:!!net.coop&&!npc, root: rig.root, meshes: collectMeshes(rig.root), buf: [], x: 0, z: 0, face: 0, hp: st.hp, maxHp: net.roster.find(row=>row.id===id)?.max||st.hp, speed: st.speed,
     flags: 0, dead: false, deadT: 9, walk: 0, moving: false, windK: 0, atkT: 0, atkDur: def.atkDur, style: def.style, seed: id,
     y: 0, vy: 0, air: false, casting: false, landT: 0, r: npc?def.r:.5, h: npc?def.h:1.9, spinT: 0, rollT: 0, flash: 0, mine, fresh: true, spawnFx: false, tagHp: -1, tagVis: true, tagDebuff: '',
   };
@@ -10794,6 +10901,7 @@ function mpRoster(list) {
   net.roster.forEach((r, i) => {
     net.names.set(r.id, r.n);
     const e = net.ents.get(r.id); if (e && e.tag.children[1].textContent!==dispName(r.n)) e.tag.children[1].textContent = dispName(r.n);
+    if(e&&r.max)e.maxHp=r.max;
     if(e&&!e.mine&&e.look!==r.look){
       e.look=r.look;setFlash(e,false);
       e.rig.wear(mpLook(e.def.id,false,r.look));e.meshes=collectMeshes(e.root);
@@ -11092,6 +11200,13 @@ function mpEvent(v) {
   sfxK = 1;
 }
 const showNetStats=new URLSearchParams(location.search).get('perf')==='1';
+let previousTrace;
+$('netExport').onclick=()=>{
+  const data={previous:previousTrace,current:net.motion?.report()};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download='embercrown-perf.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
 function mpRenderTime(){
   const now=performance.now()/1000;
   const rt=net.motion.sample(now);
@@ -11102,7 +11217,7 @@ function mpRenderTime(){
     const status=p.fps+' FPS · '+p.frameMs+' ms '+t('最长帧','frame max')+' · '+p.hz+' Hz · '+p.gapMs+' ms '+t('收包间隔峰值','gap max');
     const el=$('pingPlate');
     if(el.title!==status)el.title=status;
-    if(showNetStats){show('netStats',true);setTxt('netStats',status);}
+    if(showNetStats){show('netStats',true);setTxt('netStats',status+' · ACK '+(p.ackMs??'–')+' ms');}
   }
   return rt;
 }
@@ -11225,13 +11340,15 @@ function mpUpdate(dt) {
   const fa = lp.aimT > 0 ? lp.aimA : ctl.yaw, up = (net.pendB & 32) && net.ultPt;      // 平时面朝移动方向，出手时转向目标
   // Send the leading edge now. Held buttons and aim still use the 30 Hz cadence.
   const buttons=net.pendB, walking=!up && ml>.15;
-  const urgent=net.coop && ((buttons & ~net.lastButtons) || walking!==net.lastMoving);
-  net.lastButtons=buttons;net.lastMoving=walking;
+  const urgent=net.coop && ((buttons & ~net.lastButtons) || walking!==net.lastMoving ||
+    (walking&&turnNow(net.sentX,net.sentZ,mx,mz)));
   net.sendT -= dt;
   if ((net.sendT<=0 || urgent && net.sendT<.026) && net.ws?.readyState===1) {
     net.sendT = net.sendT>0 ? 1/30 : Math.max(0, net.sendT + 1 / 30);
     const seq = ++net.seq;
-    net.motion.send(seq,performance.now()/1000);
+    net.sentX=walking?mx:0;net.sentZ=walking?mz:0;
+    net.lastButtons=buttons;net.lastMoving=walking;
+    net.motion.send(seq,performance.now()/1000,buttons);
     const axOut = up ? net.ultPt.x : (net.itemAim ? net.itemAim.x : aim.x);
     const azOut = up ? net.ultPt.z : (net.itemAim ? net.itemAim.z : aim.z);
     net.itemAim = null;
@@ -11257,7 +11374,7 @@ function mpUpdate(dt) {
   }
   else {
     const funSpd = (f & 16384 ? 1.45 : f & 131072 ? 0.58 : f & 8192 ? 1.25 : 1) * (f & 2048 ? 1.25 : 1);
-    const sp = cfg.cls[net.cls].speed * (f & 524288 ? .82 : 1) * (f & 64 ? cfg.slowK : 1) * funSpd;
+    const sp = cfg.cls[net.cls].speed * (1+(net.kit?.stats.speed||0)/100) * (f & 524288 ? .82 : 1) * (f & 64 ? cfg.slowK : 1) * funSpd;
     if (lp.air) { lp.x += lp.jx * dt; lp.z += lp.jz * dt; } else { lp.x += mx * sp * dt; lp.z += mz * sp * dt; net.motion.walk(mx*sp*dt,mz*sp*dt); moving = ml > 0.15; }
     lp.face += clamp(angDiff(fa, lp.face), -14 * dt, 14 * dt);
   }

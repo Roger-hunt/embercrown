@@ -2,6 +2,7 @@
 // Private, server-owned encounters. No client inventory, damage or result input.
 const { randomUUID } = require('node:crypto');
 const teamSize=3;
+const kit=require('./coop-build');
 const {createArena}=require('./arena');
 const opposing=(a,b)=>!!a.mob!==!!b.mob;
 const party=r=>r.players.filter(p=>!p.mob);
@@ -56,25 +57,36 @@ function createCoop(api){
       if(!p||c.stage==='end')return null;
       Object.assign(p,{ws,bot:false,ai:null,seq:0,mx:0,mz:0,pend:0,chargeTgId:0,lastAct:Date.now(),afkWarn:0});
     }
-    p.ticket=randomUUID();
+    p.ticket=randomUUID();p.kitDirty=true;
     r.rosterDirty=true;
     return p;
   }
   function leave(r,p){
     const c=r.coop;
     if(c.stage==='waiting')r.players=r.players.filter(q=>q!==p);
-    else Object.assign(p,{ws:null,bot:true,ai:brain(),mx:0,mz:0,pend:0,chargeTgId:0});
+    else {
+      if(c.stage!=='end')r.usedSub=true;
+      Object.assign(p,{ws:null,bot:true,ai:brain(),mx:0,mz:0,pend:0,chargeTgId:0});
+    }
     if(c.stage!=='end'&&c.host===p.id)c.host=r.players.find(q=>!q.bot)?.id||0;
     r.rosterDirty=true;
   }
   function begin(r,p){
     const c=r.coop;
     if(!c||c.host!==p.id||c.stage!=='waiting')return;
+    // Lock composition before AI takes seats. Disconnecting never increases
+    // a player seat's damage or changes the initial player count.
+    c.humans=r.players.length;
     for(const cls of ['knight','ranger','mage']){
       if(r.players.length===teamSize)break;
       if(r.players.some(q=>q.cls===cls))continue;
       makePlayer(r,{knight:'洛铎',ranger:'弥叶',mage:'星火'}[cls],cls,null);
     }
+    for(const q of party(r)){
+      if(!q.ticket)q.fillDamage=c.humans===1 ? (c.dungeon ? .88 : .92) : .82;
+      kit.configure(q,c.tier||0);q.kitDirty=true;
+    }
+    r.elapsedTicks=r.fightTicks=0;
     r.humanAct=Date.now();
     if(c.dungeon)return moon.begin(r);
     r.roundT=600;
@@ -85,6 +97,9 @@ function createCoop(api){
     });
   }
   function finish(r,result){
+    r.coop.usedSub=!!r.usedSub;
+    r.coop.durationMs=Math.round(r.elapsedTicks*DT*1000);
+    r.coop.combatMs=Math.round(r.fightTicks*DT*1000);
     r.coop.stage='end';r.coop.result=result;r.phase='end';r.rosterDirty=true;
     for(const p of r.players){p.moving=false;p.cast=0;p.spinUltT=0;p.dashT=0;}
     r.coop.warning=null;r.coop.cast=null;r.proj=[];r.zones=[];
@@ -95,6 +110,8 @@ function createCoop(api){
       for(const p of r.players)p.pend=0;
       return;
     }
+    r.elapsedTicks++;
+    if(c.stage==='fight'&&(!c.dungeon||r.moon.combat))r.fightTicks++;
     if(c.dungeon)return moon.tick(r,finish);
     if(c.stage==='rest'){
       for(const p of r.players){p.pend=0;p.moving=false;}
@@ -109,15 +126,16 @@ function createCoop(api){
     separate(r);
     if(team.every(p=>p.dead))return finish(r,'wipe');
     if(!r.players.some(p=>p.mob&&!p.dead)){
+      if(c.wave%3===0)kit.reward(r,'wave'+c.wave);
       c.cleared=c.wave;
       if(c.wave===arena.total)return finish(r,'win');
       c.stage='rest';c.left=4;c.warning=c.cast=null;
       r.proj=[];r.zones=[];
       for(const p of team){
-        const hp=p.dead?CLS[p.cls].hp*.5:p.hp+CLS[p.cls].hp*.25;
+        const max=p.maxHp||CLS[p.cls].hp,hp=p.dead?max*.5:p.hp+max*.25;
         const {x,z,face}=p;
         respawn(r,p);
-        Object.assign(p,{x,z,face,a:face,hp:Math.min(CLS[p.cls].hp,Math.ceil(hp)),prot:0,
+        Object.assign(p,{x,z,face,a:face,hp:Math.min(max,Math.ceil(hp)),prot:0,
           wallT:0,spinUltT:0,pend:0,moving:false});
       }
       spaceParty(r,confine);

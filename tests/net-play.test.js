@@ -29,6 +29,12 @@ main(async()=>{
       assert(moved>.45&&end.error<.45);
       assert.match(await page.innerText('#netStats'),/FPS.+Hz/);
       assert(await page.isVisible('#netStats'));
+      const download=page.waitForEvent('download',{timeout:5000});
+      await page.click('#netExport');
+      const file=await (await download).path();
+      const data=JSON.parse(require('node:fs').readFileSync(file));
+      assert(data.current.recent.some(row=>row.ackCount>0&&row.ackMs>=40));
+      assert(!/ticket|token|password|name/i.test(JSON.stringify(data)));
       assert.deepEqual(errors,[]);
       await ctx.close();
     }

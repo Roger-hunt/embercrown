@@ -2,6 +2,8 @@
 const {startServer,main,PASS,sleep}=require('./lib');
 const assert=require('node:assert/strict'),WS=require('ws'),drive=require('./moon-driver');
 main(async()=>{
+ const tier=Number(process.env.EC_MOON_TIER||0);
+ assert([0,1,2,3].includes(tier));
  const size=Number(process.env.EC_MOON_SIZE||2);
  assert([1,2,3].includes(size));
  const server=await startServer(13969+size),clients=[],seen=new Set(),mechanics=new Set();
@@ -14,6 +16,7 @@ main(async()=>{
    ws.on('message',s=>{
      const m=JSON.parse(s);
      if(m.t==='roster')c.list=m.list;
+     else if(m.t==='coopKit')c.kit=m;
      else if(m.t==='s')c.w=m.w;
      else c.hello??=m;
    });
@@ -31,12 +34,13 @@ main(async()=>{
    await until(()=>b.w);
    assert.equal(b.w.coop.tier,0);
    a.send({t:'moonAction',tier:2});await until(()=>b.w.coop.tier===2);
-   a.send({t:'moonAction',tier:0});a.send({t:'coopStart'});
+   a.send({t:'moonAction',tier});a.send({t:'coopStart'});
    await until(()=>a.w.coop.world);
    console.log('PASS version gate, leader authority, tier selection and NPC healer');
    assert(a.list.some(p=>p.healer));assert.equal(a.list.length,4);
    assert.equal(a.list.filter(p=>!p.b).length,size);
-   console.log('Connected players',size);
+   assert.equal(a.w.coop.humans,size);assert.equal(a.w.coop.tier,tier);
+   console.log('Connected players',size,'tier',tier);
    const start=Date.now();let last='',lastTime=start;
    for(;;){
      const c=a.w.coop,m=c.world;
@@ -60,8 +64,11 @@ main(async()=>{
    for(const peer of party){
      await until(()=>peer.w.coop.stage==='end');
      assert.equal(peer.w.coop.result,'win');
+     assert.equal(peer.w.coop.durationMs,a.w.coop.durationMs);
+     assert.deepEqual(peer.kit.drops.map(d=>d.source),['court','tower','well']);
      assert.deepEqual(a.w.coop.world.done,peer.w.coop.world.done);
    }
+   console.log('Combat ms',a.w.coop.combatMs,'Total ms',a.w.coop.durationMs);
    assert.equal(seen.size,size===3?8:9);
    assert.equal(!!a.w.coop.world.done.grove,size!==3);
    console.log('PASS all platforms, objectives and shared ending',Array.from(mechanics));

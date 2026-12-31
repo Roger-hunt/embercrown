@@ -70,12 +70,14 @@ console.log('PASS quest ownership follows leader transfer, reconnect keeps origi
   a.x=0;a.z=7;b.x=b.z=0;
   tick(r);
   assert.equal(a.hp,a.maxHp);assert.equal(b.hp,b.maxHp-Math.ceil(b.maxHp*.65));
+  assert.equal(a.handled,1);assert(!b.handled);
   w.flower={target:b.id,left:.01,dur:4,rim:11};b.hp=b.maxHp;tick(r);
   assert.equal(a.hp,a.maxHp-Math.ceil(a.maxHp*.45));assert.equal(w.pools.length,1);
   const before=b.hp;w.pools[0].tick=.01;tick(r);
   assert.equal(b.hp,before-Math.ceil(b.maxHp*.18));
   w.pools=[];b.z=12;w.flower={target:b.id,left:.01,dur:4,rim:11};
   const safe=a.hp;tick(r);assert.equal(a.hp,safe);
+  assert.equal(b.handled,1);
   w.pools=[];w.grace=0;w.drain={left:.01,dur:10,percent:25};tick(r);
   assert.equal(w.drain.percent,35);assert.equal(a.hp,safe-Math.ceil(a.maxHp*.25));
 }
@@ -86,6 +88,7 @@ console.log('PASS shelter, inner vs outer mark, black water damage and escalatin
   a.hp=1;tick(r);
   assert.equal(a.hp,1+Math.ceil(a.maxHp*.22));
   assert.equal(r.ev.at(-1).priest,healer.id);
+  assert.equal(healer.healing,a.hp-1);
   a.dead=npc.dead=true;tick(r);
   assert(!a.dead&&npc.dead);
   assert.equal(a.hp,Math.ceil(a.maxHp*.45));
@@ -93,6 +96,7 @@ console.log('PASS shelter, inner vs outer mark, black water damage and escalatin
   assert(npc.dead);
   tick(r,32);
   assert(!npc.dead);
+  assert.equal(healer.saves,2);
   assert.equal(b.hp,b.maxHp);
 }
 console.log('PASS healer prioritizes injured players and respects rescue cooldown');
@@ -109,3 +113,13 @@ for(const named of [false,true]){
   assert.equal(sim.state(r).stage,'end');
 }
 console.log('PASS both keeper farewells require the final hand-in and complete the film');
+
+for(const [tier,players] of [[0,1],[1,2],[2,3],[3,1]]){
+  const r=room(tier,players),[a]=r.players;
+  assert.equal(r.coop.humans,players);
+  assert.equal(a.fillDamage,undefined);
+  if(players<3)assert.equal(r.players[players].fillDamage,players===1 ? .88 : .82);
+  r.moon.entry=false;a.hp=1;tick(r);
+  assert.equal(r.moon.heals,[1.7,1.7,1.95,2.2][tier]);
+}
+console.log('PASS Moonfall fill multipliers and tiered healer cadence');

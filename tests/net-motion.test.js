@@ -63,3 +63,23 @@ clock.reconcile(lp,lp.x-1,0,dt,true,true);
 assert(lp.x<13.9,'server knockback still reconciles');
 clock.observe(60,70,301);
 assert(Math.abs(clock.sample(70)-59.925)<.001,'resume resets the clock');
+
+const {turnNow}=require('../public/models/net-motion');
+assert(turnNow(0,1,1,0)&&turnNow(0,1,0,-1)&&!turnNow(0,1,.1,1));
+const trace=createNetMotion(()=>({mode:'moon'}));
+for(let i=0;i<=2700;i++){
+  const now=i/60;
+  if(i%2===0){
+    trace.send(i,now-.06,4);trace.send(i+1,now-.04,2);
+    trace.observe(now,now,i+1);
+  }
+  if(i<=480||i>490)trace.sample(now);
+}
+const log=trace.report();
+assert(log.recent.length<=30&&log.recent.length>=29);
+assert.equal(log.recent.at(-1).ackMs,60);
+assert.equal(log.recent.at(-1).actions,6);
+assert.equal(log.incidents.length,1);
+assert.equal(log.incidents[0].after.length,3);
+assert(log.incidents[0].before.at(-1).frameMs>=180);
+console.log('PASS turn edge, cumulative ACK latency, 30s window and preserved stall');
